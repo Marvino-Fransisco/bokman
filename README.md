@@ -33,7 +33,9 @@ Both get `eslint.config.mjs`, the bokman and ESLint packages, a `lint` script wh
 | `bokman fix [dir]` | Applies the safe automatic fixes |
 | `bokman fix async [dir]` | Renames promise-returning functions to end with `Async`, with their callers |
 | `bokman add module <name> --aggregate <root>` | Writes a module with its first aggregate and tests |
-| `bokman add <kind> <name> --module <module>` | Writes an aggregate, entity, value-object, domain-service, command, query, worker, external-request or external-response |
+| `bokman add database` | Adds the Drizzle and PostgreSQL platform |
+| `bokman add <kind> <name> --module <module>` | Writes and wires an aggregate (`--crud --http`), field, entity, value-object, domain-service, command, query, controller, worker, test or provider type; see `skills/scaffold` |
+| `bokman format [dir]` | Formats with Prettier; `bokman check` fails on unformatted files when the project has a Prettier config |
 | `bokman add kernel` | Adds the shared kernel and HTTP platform to an existing project |
 | `bokman fix structure [dir] --plan` | Proposes where every file of an older layout belongs, in `bokman.structure.json` |
 | `bokman fix structure [dir]` | Applies the edited plan: moves files with Git, rewrites imports and removes barrels |

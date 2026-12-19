@@ -3,7 +3,7 @@ import { define } from "../define";
 import { isEntity, isOutbound, isRepositoryContract, pascal, plural } from "../place";
 
 const isRoot = (folders: string[]) => folders.length === 1;
-const HIGH_RISK = ["Email", "PhoneNumber", "Price", "Amount", "Currency", "Url"];
+export const HIGH_RISK = ["Email", "PhoneNumber", "Price", "Amount", "Currency", "Url"];
 const LENGTH = /(_MAX_LENGTH$|^MAX_\w*LENGTH$|MaxLength$)/;
 
 export const domainRules = [

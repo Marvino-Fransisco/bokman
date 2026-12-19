@@ -7,7 +7,7 @@ import { addModule } from "../src/commands/module";
 import { blocked } from "../src/commands/guard";
 import { scaffold } from "../src/commands/scaffold";
 import { verifyConfig } from "../src/commands/verify-config";
-import { setup } from "../src/commands/setup";
+import { addDatabase, setup } from "../src/commands/setup";
 import bokman from "../src/index";
 
 const base = mkdtempSync(path.join(tmpdir(), "bokman-setup-"));
@@ -84,6 +84,58 @@ describe("setup", () => {
     expect(lstatSync(path.join(root, ".claude/skills")).isSymbolicLink()).toBe(true);
   });
 
+  test("a generated resource is wired from the endpoint to the table", async () => {
+    const root = project();
+    run(root);
+    addDatabase(root, false);
+    addModule({ target: root, name: "billing", aggregate: "invoice", dryRun: false });
+    const add = (kind: string, name: string, extra = {}) =>
+      expect(scaffold({ target: root, kind, name, module: "billing", dryRun: false, ...extra })).toBe(0);
+    add("aggregate", "product", { crud: true, http: true, fields: "title:string,note:string?" });
+    add("aggregate", "series", { crud: true, http: true, fields: "title:string" });
+    add("field", "stock", { aggregate: "product", type: "integer" });
+    add("command", "archive-product", { aggregate: "product", http: true });
+    add("query", "search-old-products", { aggregate: "product", paged: true, http: true, controller: "old-products" });
+    add("controller", "reports");
+    add("test:worker", "cleanup");
+    const base = "modules/billing";
+    expect(read(root, `${base}/infrastructure/billing.registration.ts`)).toContain(
+      "createArchiveProductHandler(createProductRepository(db), clock)",
+    );
+    expect(read(root, `${base}/api/public/billing-module.ts`)).toContain(
+      "archiveProductAsync(request: ArchiveProductRequest, signal?: AbortSignal): Promise<void>;",
+    );
+    expect(read(root, `${base}/infrastructure/postgresql/products/configurations/product.schema.ts`)).toContain(
+      "stock: integer().notNull()",
+    );
+    expect(read(root, `${base}/infrastructure/postgresql/products/queries/get-product.query.ts`)).toContain(
+      "stock: productsTable.stock",
+    );
+    expect(read(root, `${base}/api/http/controllers/products.controller.ts`)).toContain('.post("/:id/archive"');
+    expect(read(root, "hosts/api/routes.ts")).toContain("createProductsController(billing, access)");
+    expect(read(root, "hosts/api/main.ts")).toContain("createRoutes(access, billing)");
+    const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: bokman({ root }) });
+    const results = await eslint.lintFiles(["."]);
+    expect(
+      results.flatMap((result) =>
+        result.messages.map((message) => `${path.relative(root, result.filePath)}:${message.line} ${message.message}`),
+      ),
+    ).toEqual([]);
+  });
+
+  test("add names what it cannot use and changes nothing", () => {
+    const root = project();
+    run(root);
+    addModule({ target: root, name: "billing", aggregate: "invoice", dryRun: false });
+    const before = read(root, "modules/billing/api/public/billing-module.ts");
+    const product = { target: root, kind: "aggregate", name: "product", module: "billing", crud: true, dryRun: false };
+    expect(() => scaffold(product)).toThrow("--fields");
+    expect(() => scaffold({ ...product, fields: "price:number" })).toThrow("value object");
+    expect(() => scaffold({ ...product, fields: "size:huge" })).toThrow("not a type");
+    expect(existsSync(path.join(root, "modules/billing/domain/products"))).toBe(false);
+    expect(read(root, "modules/billing/api/public/billing-module.ts")).toBe(before);
+  });
+
   test("add refuses to overwrite and changes nothing", () => {
     const root = project();
     run(root);
@@ -98,7 +150,7 @@ describe("setup", () => {
     };
     scaffold(command);
     const entity = read(root, "modules/billing/domain/invoices/invoice.entity.ts");
-    expect(() => scaffold(command)).toThrow("already exists");
+    expect(() => scaffold(command)).toThrow("nothing was changed");
     expect(() => scaffold({ ...command, name: "pay", aggregate: "receipt" })).toThrow("does not exist");
     expect(read(root, "modules/billing/domain/invoices/invoice.entity.ts")).toBe(entity);
   });

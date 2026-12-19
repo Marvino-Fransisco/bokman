@@ -1,8 +1,13 @@
-import path from "node:path";
-import { kebab, pascal, plural } from "../place";
+import { camel, kebab, pascal, plural } from "../place";
 import { UsageError } from "./context";
-import { moduleFiles } from "./module";
-import { Plan } from "./plan";
+import { Draft } from "./draft";
+import { addController, addEndpoint, addPermission } from "./endpoint";
+import { addField, parseField } from "./fields";
+import { codeOf, databaseKit, entityFile, errorFile, namesOf, repositoryContract, type Names } from "./names";
+import { addError, changeOperation, createOperation, readOperation, searchOperation } from "./operations";
+import { addPersistence, repositoryFile, repositoryMethod, type RepositoryMethod } from "./postgres";
+import { addInterfaceMember, addReturnedProperty, hasMember } from "./source";
+import { wireOperation, type Operation } from "./wire";
 
 export type ScaffoldOptions = {
   target: string;
@@ -13,46 +18,24 @@ export type ScaffoldOptions = {
   aggregates?: string;
   provider?: string;
   apiVersion?: string;
+  entity?: string;
+  type?: string;
+  fields?: string;
+  controller?: string;
+  contract?: string;
+  crud?: boolean;
+  http?: boolean;
+  permission?: boolean;
+  paged?: boolean;
   dryRun: boolean;
 };
 
-type Names = {
-  module: string;
-  M: string;
-  name: string;
-  N: string;
-  n: string;
-  root: string;
-  R: string;
-  r: string;
-  folder: string;
-  many: string;
-  base: string;
-};
-type Output = { files: Record<string, string>; edits?: Record<string, (text: string) => string>; next: string[] };
+type Item = Names & { name: string; N: string; n: string };
+type Output = { files: Record<string, string>; next: string[] };
 
 const NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/;
 const lower = (text: string) => text.slice(0, 1).toLowerCase() + text.slice(1);
-
-function namesOf(options: ScaffoldOptions): Names {
-  const module = kebab(options.module ?? "");
-  const name = kebab(options.name);
-  const root = kebab(options.aggregate ?? options.name);
-  const folder = plural(root, {});
-  return {
-    module,
-    M: pascal(module),
-    name,
-    N: pascal(name),
-    n: lower(pascal(name)),
-    root,
-    R: pascal(root),
-    r: lower(pascal(root)),
-    folder,
-    many: lower(pascal(folder)),
-    base: `modules/${module}`,
-  };
-}
+const words = (text: string) => text.replaceAll("-", " ");
 
 const failing = (subject: string, name: string) => `import { describe, expect, test } from "bun:test";
 
@@ -63,152 +46,200 @@ describe("${subject}", () => {
 });
 `;
 
-function aggregate(x: Names): Output {
-  const all = moduleFiles(x.module, x.root);
-  const kept = Object.entries(all).filter(
-    ([file]) =>
-      !file.includes("/api/") && !file.endsWith(".module-definition.ts") && !file.endsWith(".handler.test.ts"),
-  );
-  return {
-    files: Object.fromEntries(kept),
-    next: [
-      `implement ${x.R}Repository with the create-infrastructure skill`,
-      ...publish(x, `create${x.R}`, `Create${x.R}Request`, `Create${x.R}Response`),
-    ],
-  };
-}
-
-function publish(x: Names, method: string, input: string, output: string): string[] {
-  return [
-    `add ${method}Async(request: ${input}, signal?: AbortSignal): Promise<${output}> to an interface in ${x.base}/api/public`,
-    `add ${method}Async: (request, signal) => ${method}.handleAsync(request, signal) to ${x.base}/api/public/${x.module}.module.ts`,
-    `compose ${method} where the module is composed`,
+function aggregate(draft: Draft, x: Item, options: ScaffoldOptions): void {
+  const crud = options.crud ?? false;
+  if (crud && !options.fields)
+    throw new UsageError('--crud needs --fields, such as --fields "title:string,note:string?"');
+  if (options.http && !crud) throw new UsageError("--http on an aggregate needs --crud");
+  const methods: RepositoryMethod[] = [
+    "getByIdAsync",
+    "addAsync",
+    "saveAsync",
+    ...(crud ? ["removeAsync" as const] : []),
   ];
+  const signature = (method: RepositoryMethod) =>
+    method === "getByIdAsync"
+      ? `getByIdAsync(id: string, signal?: AbortSignal): Promise<${x.R} | undefined>;`
+      : `${method}(${x.r}: ${x.R}, signal?: AbortSignal): Promise<void>;`;
+  const update = crud
+    ? `\nexport function update${x.R}(${x.r}: ${x.R}, now: Date): ${x.R} {\n  return { ...${x.r}, updatedAt: now };\n}\n`
+    : "";
+  draft.create(
+    errorFile(x),
+    `import { defineError } from "@/shared-kernel/domain/errors/error-definition";\n\nexport const ${x.R}Error = {\n  notFound: defineError("NotFound", "${codeOf(x)}.NotFound", "The ${words(x.root)} was not found."),\n};\n`,
+  );
+  draft.create(
+    entityFile(x),
+    `import type { BaseEntity } from "@/shared-kernel/domain/entities/base-entity";
+
+export type ${x.R} = BaseEntity & {};
+
+export function create${x.R}(id: string, now: Date): ${x.R} {
+  return { id, createdAt: now, updatedAt: now, deletedAt: null };
+}
+${update}`,
+  );
+  draft.create(
+    repositoryContract(x),
+    `import type { ${x.R} } from "./${x.root}.entity";\n\nexport interface ${x.R}Repository {\n  ${methods.map(signature).join("\n  ")}\n}\n`,
+  );
+  const kit = databaseKit(draft);
+  if (kit) addPersistence(draft, x, kit, methods);
+  else draft.next.push(`implement ${x.R}Repository with the create-infrastructure skill`);
+  if (crud) operations(draft, x, options);
+  const fields = (options.fields ?? "")
+    .split(",")
+    .filter((item) => item.trim())
+    .map((item) => parseField(draft, x, item));
+  fields.forEach((field) => addField(draft, x, field));
+  const simple = crud && fields.every((field) => !field.valueObject || field.optional);
+  draft.create(`tests/${x.module}/domain/${x.root}.test.ts`, failing(words(x.root), "is created with valid values"));
+  if (crud)
+    draft.create(
+      `tests/${x.module}/application/${x.folder}.test.ts`,
+      simple
+        ? crudTest(
+            x,
+            fields.filter((field) => !field.optional).map((field) => `${field.name}: ${field.primitive.sample}`),
+          )
+        : failing(x.folder, "creates, updates and deletes"),
+    );
 }
 
-const repositoryOf = (x: Names) => `${x.base}/domain/${x.folder}/${x.root}-repository.ts`;
-const entityOf = (x: Names) => `${x.base}/domain/${x.folder}/${x.root}.entity.ts`;
-const errorOf = (x: Names) => `${x.base}/domain/${x.folder}/errors/${x.root}.error.ts`;
-
-function withError(x: Names, key: string, category: string, message: string) {
-  const owner = x.M === x.R ? x.M : `${x.M}.${x.R}`;
-  return (text: string) =>
-    new RegExp(`\\b${key}\\s*:`).test(text)
-      ? text
-      : text.replace(
-          /(export const \w+ = \{)/,
-          (start) => `${start}\n  ${key}: defineError("${category}", "${owner}.${pascal(kebab(key))}", "${message}"),`,
-        );
+function operations(draft: Draft, x: Item, options: ScaffoldOptions): void {
+  const get = `get-${x.root}`;
+  const search = `search-${x.folder}`;
+  const all: [string, Operation, boolean, boolean][] = [
+    [`create-${x.root}`, createOperation(draft, x), false, false],
+    [`update-${x.root}`, changeOperation(draft, x, `update-${x.root}`, `update${x.R}`), false, false],
+    [`delete-${x.root}`, changeOperation(draft, x, `delete-${x.root}`, ""), false, false],
+    [get, readOperation(draft, x, get), true, false],
+    [search, searchOperation(draft, x, search), true, true],
+  ];
+  for (const [operation, wired, reads, paged] of all) {
+    wireOperation(draft, x, wired, options.contract);
+    if (options.http)
+      addEndpoint(draft, x, { operation, reads, paged, responds: wired.response !== undefined }, options);
+  }
+  if (options.permission) addPermission(draft, x);
 }
 
-function command(x: Names): Output {
-  const application = `${x.base}/application/${x.folder}`;
-  return {
-    files: {
-      [`${application}/dtos/request/${x.name}.request.ts`]: `export type ${x.N}Request = {
-  readonly id: string;
-};
-`,
-      [`${application}/commands/${x.name}.handler.ts`]: `import type { Clock } from "@/shared-kernel/application/contracts/outbound/clock";
-import { ErrorException } from "@/shared-kernel/domain/errors/error-exception";
-import { ${x.R}Error } from "../../../domain/${x.folder}/errors/${x.root}.error";
-import type { ${x.R}Repository } from "../../../domain/${x.folder}/${x.root}-repository";
-import { ${x.n} } from "../../../domain/${x.folder}/${x.root}.entity";
-import type { ${x.N}Request } from "../dtos/request/${x.name}.request";
+function crudTest(x: Item, values: string[]): string {
+  const input = values.join(", ");
+  const application = `@/modules/${x.module}/application/${x.folder}/commands`;
+  return `import { describe, expect, test } from "bun:test";
+import { createCreate${x.R}Handler } from "${application}/create-${x.root}.handler";
+import { createDelete${x.R}Handler } from "${application}/delete-${x.root}.handler";
+import { createUpdate${x.R}Handler } from "${application}/update-${x.root}.handler";
+import type { ${x.R} } from "@/modules/${x.module}/domain/${x.folder}/${x.root}.entity";
+import type { ${x.R}Repository } from "@/modules/${x.module}/domain/${x.folder}/${x.root}-repository";
 
-export function create${x.N}Handler(${x.many}: ${x.R}Repository, clock: Clock) {
+const created = new Date("2026-01-01T00:00:00Z");
+const updated = new Date("2026-01-02T00:00:00Z");
+
+function createRepository(stored: Map<string, ${x.R}>): ${x.R}Repository {
+  const writeAsync = async (${x.r}: ${x.R}) => {
+    stored.set(${x.r}.id, ${x.r});
+  };
   return {
-    async handleAsync(request: ${x.N}Request, signal?: AbortSignal): Promise<void> {
-      const ${x.r} = await ${x.many}.getByIdAsync(request.id, signal);
-      if (!${x.r}) {
-        throw new ErrorException(${x.R}Error.notFound);
-      }
-      await ${x.many}.saveAsync(${x.n}(${x.r}, clock.now()), signal);
+    getByIdAsync: async (id) => stored.get(id),
+    addAsync: writeAsync,
+    saveAsync: writeAsync,
+    removeAsync: async (${x.r}) => {
+      stored.delete(${x.r}.id);
     },
   };
 }
-`,
-      [`tests/${x.module}/domain/${x.name}.test.ts`]: failing(x.name.replaceAll("-", " "), `changes the ${x.root}`),
-    },
-    edits: {
-      [errorOf(x)]: withError(x, "notFound", "NotFound", `The ${x.root.replaceAll("-", " ")} was not found.`),
-      [entityOf(x)]: (text) =>
-        `${text.trimEnd()}\n\nexport function ${x.n}(${x.r}: ${x.R}, now: Date): ${x.R} {\n  return { ...${x.r}, updatedAt: now };\n}\n`,
-      [repositoryOf(x)]: (text) =>
-        /\bsaveAsync\(/.test(text)
-          ? text
-          : text.replace(/\n\}\s*$/, () => `\n  saveAsync(${x.r}: ${x.R}, signal?: AbortSignal): Promise<void>;\n}\n`),
-    },
-    next: [
-      `write the rule and the change in ${x.n} of ${entityOf(x)}`,
-      `implement saveAsync in the repository when it is new`,
-      ...publish(x, x.n, `${x.N}Request`, "void"),
-    ],
-  };
+
+describe("${words(x.folder)}", () => {
+  test("are created, updated and deleted", async () => {
+    const stored = new Map<string, ${x.R}>();
+    const repository = createRepository(stored);
+
+    const { id } = await createCreate${x.R}Handler(repository, { now: () => created }).handleAsync({ ${input} });
+    expect(stored.get(id)).toMatchObject({ ${[input, "updatedAt: created"].filter(Boolean).join(", ")} });
+    await createUpdate${x.R}Handler(repository, { now: () => updated }).handleAsync({ ${["id", input].filter(Boolean).join(", ")} });
+    expect(stored.get(id)).toMatchObject({ createdAt: created, updatedAt: updated });
+    await createDelete${x.R}Handler(repository).handleAsync({ id });
+    expect(stored.size).toBe(0);
+  });
+
+  test("an unknown ${words(x.root)} is refused", async () => {
+    const remove = createDelete${x.R}Handler(createRepository(new Map()));
+    await expect(remove.handleAsync({ id: "missing" })).rejects.toThrow("${codeOf(x)}.NotFound");
+  });
+});
+`;
 }
 
-function query(x: Names): Output {
-  const application = `${x.base}/application/${x.folder}`;
-  return {
-    files: {
-      [`${application}/dtos/request/${x.name}.request.ts`]: `export type ${x.N}Request = {
-  readonly id: string;
-};
-`,
-      [`${application}/dtos/query/${x.name}.criteria.ts`]: `export type ${x.N}Criteria = {
-  readonly id: string;
-};
-`,
-      [`${application}/dtos/result/${x.name}.result.ts`]: `export type ${x.N}Result = {
-  readonly id: string;
-};
-`,
-      [`${application}/dtos/response/${x.name}.response.ts`]: `export type ${x.N}Response = {
-  readonly id: string;
-};
-`,
-      [`${application}/mappers/${x.name}.mapper.ts`]: `import type { ${x.N}Response } from "../dtos/response/${x.name}.response";
-import type { ${x.N}Result } from "../dtos/result/${x.name}.result";
-
-export function to${x.N}Response(result: ${x.N}Result): ${x.N}Response {
-  return { id: result.id };
-}
-`,
-      [`${application}/queries/${x.name}.handler.ts`]: `import type { Query } from "@/shared-kernel/application/contracts/outbound/query";
-import { ErrorException } from "@/shared-kernel/domain/errors/error-exception";
-import { ${x.R}Error } from "../../../domain/${x.folder}/errors/${x.root}.error";
-import type { ${x.N}Criteria } from "../dtos/query/${x.name}.criteria";
-import type { ${x.N}Request } from "../dtos/request/${x.name}.request";
-import type { ${x.N}Response } from "../dtos/response/${x.name}.response";
-import type { ${x.N}Result } from "../dtos/result/${x.name}.result";
-import { to${x.N}Response } from "../mappers/${x.name}.mapper";
-
-export function create${x.N}Handler(${x.n}: Query<${x.N}Criteria, ${x.N}Result | undefined>) {
-  return {
-    async handleAsync(request: ${x.N}Request, signal?: AbortSignal): Promise<${x.N}Response> {
-      const result = await ${x.n}.executeAsync({ id: request.id }, signal);
-      if (!result) {
-        throw new ErrorException(${x.R}Error.notFound);
-      }
-      return to${x.N}Response(result);
-    },
-  };
-}
-`,
-      [`tests/${x.module}/application/${x.name}.handler.test.ts`]: failing(
-        x.name.replaceAll("-", " "),
-        `returns the ${x.root}`,
-      ),
-    },
-    edits: { [errorOf(x)]: withError(x, "notFound", "NotFound", `The ${x.root.replaceAll("-", " ")} was not found.`) },
-    next: [
-      `implement create${x.N}Query(db): Query<${x.N}Criteria, ${x.N}Result | undefined> in ${x.base}/infrastructure/postgresql/${x.folder}/queries/${x.name}.query.ts`,
-      ...publish(x, x.n, `${x.N}Request`, `${x.N}Response`),
-    ],
-  };
+function command(draft: Draft, x: Item, options: ScaffoldOptions): void {
+  if (x.name === `create-${x.root}`)
+    throw new UsageError(`A command that creates the root comes with bokman add aggregate ${x.root} --crud`);
+  const entity = entityFile(x);
+  if (new RegExp(`function ${x.n}\\b`).test(draft.read(entity)))
+    throw new UsageError(`${entity} already has ${x.n}; nothing was changed`);
+  const operation = changeOperation(draft, x, x.name, x.n);
+  draft.set(
+    entity,
+    `${draft.read(entity).trimEnd()}\n\nexport function ${x.n}(${x.r}: ${x.R}, now: Date): ${x.R} {\n  return { ...${x.r}, updatedAt: now };\n}\n`,
+  );
+  if (!hasMember(draft.read(repositoryContract(x)), "saveAsync")) {
+    draft.change(
+      repositoryContract(x),
+      (text) =>
+        addInterfaceMember(text, `${x.R}Repository`, `saveAsync(${x.r}: ${x.R}, signal?: AbortSignal): Promise<void>;`),
+      `add saveAsync to ${x.R}Repository`,
+    );
+    draft.change(
+      repositoryFile(x),
+      (text) =>
+        /\beq\b/.test(text) && text.includes(`${x.many}Table`)
+          ? addReturnedProperty(text, `create${x.R}Repository`, repositoryMethod(x, "saveAsync"))
+          : undefined,
+      `implement saveAsync of ${x.R}Repository`,
+    );
+    const fakes = draft
+      .files("tests")
+      .filter((file) => draft.read(file).includes("addAsync") && draft.read(file).includes(x.R));
+    fakes.forEach((file) => draft.next.push(`add saveAsync to the repository in ${file}`));
+  }
+  draft.create(`tests/${x.module}/domain/${x.name}.test.ts`, failing(words(x.name), `changes the ${words(x.root)}`));
+  draft.next.push(`write the rule and the change in ${x.n} of ${entity}`);
+  publish(draft, x, operation, false, options);
 }
 
-function entity(x: Names): Output {
+function query(draft: Draft, x: Item, options: ScaffoldOptions): void {
+  const operation = options.paged ? searchOperation(draft, x, x.name) : readOperation(draft, x, x.name);
+  draft.create(
+    `tests/${x.module}/application/${x.name}.handler.test.ts`,
+    failing(words(x.name), options.paged ? `returns a page of ${words(x.folder)}` : `returns the ${words(x.root)}`),
+  );
+  publish(draft, x, operation, true, options);
+}
+
+function publish(draft: Draft, x: Item, operation: Operation, reads: boolean, options: ScaffoldOptions): void {
+  wireOperation(draft, x, operation, options.contract);
+  if (options.http)
+    addEndpoint(
+      draft,
+      x,
+      {
+        operation: x.name,
+        reads,
+        paged: reads && (options.paged ?? false),
+        responds: operation.response !== undefined,
+      },
+      options,
+    );
+  else if (options.permission) addPermission(draft, x);
+}
+
+function field(draft: Draft, x: Item, options: ScaffoldOptions): void {
+  if (!options.type) throw new UsageError('bokman add field needs --type, such as --type string or --type "date?"');
+  addField(draft, x, parseField(draft, x, `${options.name}:${options.type}`), options.entity && kebab(options.entity));
+}
+
+function entity(x: Item): Output {
   return {
     files: {
       [`${x.base}/domain/${x.folder}/entities/${x.name}.entity.ts`]: `import type { BaseEntity } from "@/shared-kernel/domain/entities/base-entity";
@@ -223,13 +254,13 @@ export function create${x.N}(id: string, ${x.r}Id: string, now: Date): ${x.N} {
 `,
     },
     next: [
-      `hold the children in ${x.R} and change them only through functions of ${entityOf(x)}`,
+      `hold the children in ${x.R} and change them only through functions of ${entityFile(x)}`,
       `map the table in ${x.base}/infrastructure/postgresql/${x.folder}/configurations/${x.name}.schema.ts and load it with the root`,
     ],
   };
 }
 
-function valueObject(x: Names, shared: boolean): Output {
+function valueObject(draft: Draft, x: Item, shared: boolean): Output {
   const folder = `${x.base}/domain/${shared ? "shared" : x.folder}`;
   const owner = shared ? x.N : x.R;
   const code = owner === x.M ? x.M : `${x.M}.${owner}`;
@@ -237,6 +268,7 @@ function valueObject(x: Names, shared: boolean): Output {
   const value = `${folder}/value-objects/${x.name}.ts`;
   const key = shared ? "invalid" : `invalid${x.N}`;
   const message = `The ${x.name.replaceAll("-", " ")} is invalid.`;
+  if (!shared) addError(draft, errors, key, "Validation", `${code}.${pascal(kebab(key))}`, message);
   return {
     files: {
       ...(shared
@@ -259,12 +291,11 @@ export function create${x.N}(value: string): ${x.N} {
 `,
       [`tests/${x.module}/domain/${x.name}.test.ts`]: failing(x.name.replaceAll("-", " "), "rejects an invalid value"),
     },
-    ...(shared ? {} : { edits: { [errors]: withError(x, key, "Validation", message) } }),
     next: [`replace the placeholder check in ${value} with the real rule`],
   };
 }
 
-function domainService(x: Names, roots: string[]): Output {
+function domainService(x: Item, roots: string[]): Output {
   if (roots.length < 2)
     throw new UsageError("A domain service works on at least two roots: --aggregates invoice,payment");
   const names = roots.map((root) => ({ root, R: pascal(root), r: lower(pascal(root)), folder: plural(root, {}) }));
@@ -285,7 +316,7 @@ export function ${x.n}(${names.map((item) => `${item.r}: ${item.R}`).join(", ")}
   };
 }
 
-function worker(x: Names): Output {
+function worker(x: Item): Output {
   return {
     files: {
       [`${x.base}/api/workers/${x.name}.worker.ts`]: `import { setTimeout } from "node:timers/promises";
@@ -316,7 +347,7 @@ export function create${x.N}Worker(work: (signal: AbortSignal) => Promise<unknow
   };
 }
 
-function wire(x: Names, options: ScaffoldOptions, direction: "request" | "response"): Output {
+function wire(x: Item, options: ScaffoldOptions, direction: "request" | "response"): Output {
   const version = options.apiVersion ?? "1";
   if (!options.provider || !NAME.test(options.provider) || !/^[1-9]\d*$/.test(version))
     throw new UsageError(
@@ -332,60 +363,86 @@ function wire(x: Names, options: ScaffoldOptions, direction: "request" | "respon
   };
 }
 
-function build(options: ScaffoldOptions, x: Names): Output {
-  switch (options.kind) {
-    case "aggregate":
-      return aggregate(x);
-    case "entity":
-      return entity(x);
-    case "value-object":
-      return valueObject(x, !options.aggregate);
-    case "domain-service":
-      return domainService(x, (options.aggregates ?? "").split(",").filter(Boolean).map(kebab));
-    case "command":
-      return command(x);
-    case "query":
-      return query(x);
-    case "worker":
-      return worker(x);
-    case "external-request":
-      return wire(x, options, "request");
-    case "external-response":
-      return wire(x, options, "response");
-    default:
-      throw new UsageError(`'${options.kind}' cannot be added; see bokman --help`);
-  }
+const TESTS: Record<string, (x: Item) => [string, string]> = {
+  domain: (x) => [`tests/${x.module}/domain/${x.name}.test.ts`, "keeps its rules"],
+  handler: (x) => [`tests/${x.module}/application/${x.name}.handler.test.ts`, "does what the request asks"],
+  repository: (x) => [`tests/${x.module}/infrastructure/${x.name}-repository.test.ts`, "stores and loads the root"],
+  query: (x) => [`tests/${x.module}/infrastructure/${x.name}.query.test.ts`, "reads the rows"],
+  controller: (x) => [
+    `tests/${x.module}/api/http/${x.name}.controller.test.ts`,
+    "answers in the envelope and checks access",
+  ],
+  worker: (x) => [`tests/${x.module}/api/workers/${x.name}.worker.test.ts`, "runs until it is stopped"],
+  integration: (x) => [`tests/${x.module}/integration/${x.name}.test.ts`, "works through the public API"],
+  e2e: (x) => [`tests/e2e/${x.name}.test.ts`, "works across the hosts"],
+};
+
+function addTest(draft: Draft, kind: string, x: Item): void {
+  const build = TESTS[kind];
+  if (!build) throw new UsageError(`Use: bokman add test <${Object.keys(TESTS).join(" | ")}> <name> --module <module>`);
+  const [file, name] = build(x);
+  draft.create(file, failing(words(x.name), name));
+  draft.next.push("write the test; the testing skill says what belongs in it");
+}
+
+function files(draft: Draft, options: ScaffoldOptions, x: Item): void {
+  const build = (): Output => {
+    switch (options.kind) {
+      case "entity":
+        return entity(x);
+      case "value-object":
+        return valueObject(draft, x, !options.aggregate);
+      case "domain-service":
+        return domainService(x, (options.aggregates ?? "").split(",").filter(Boolean).map(kebab));
+      case "worker":
+        return worker(x);
+      case "external-request":
+        return wire(x, options, "request");
+      case "external-response":
+        return wire(x, options, "response");
+      default:
+        throw new UsageError(`'${options.kind}' cannot be added; see bokman --help`);
+    }
+  };
+  const output = build();
+  Object.entries(output.files).forEach(([file, text]) => draft.create(file, text));
+  draft.next.push(...output.next);
+  if (options.kind === "entity")
+    (options.fields ?? "")
+      .split(",")
+      .filter((item) => item.trim())
+      .forEach((item) => addField(draft, x, parseField(draft, x, item), x.name));
 }
 
 export function scaffold(options: ScaffoldOptions): number {
-  if (!NAME.test(options.name) || !options.module || !NAME.test(options.module))
-    throw new UsageError(`Use: bokman add ${options.kind} <name> --module <module>`);
-  const needsRoot = /^(entity|command|query)$/.test(options.kind);
-  if (needsRoot && !options.aggregate) throw new UsageError(`bokman add ${options.kind} needs --aggregate <root>`);
+  const [kind, testKind] = options.kind.split(":") as [string, string?];
+  const end = kind === "test" && testKind === "e2e";
+  if (!NAME.test(options.name) || (!end && (!options.module || !NAME.test(options.module))))
+    throw new UsageError(`Use: bokman add ${kind} <name> --module <module>`);
+  if (/^(entity|command|query|field)$/.test(kind) && !options.aggregate)
+    throw new UsageError(`bokman add ${kind} needs --aggregate <root>`);
   if (options.aggregate && !NAME.test(options.aggregate))
     throw new UsageError("--aggregate takes the root, such as invoice");
-  const x = namesOf(options);
-  const plan = new Plan(path.resolve(options.target), options.dryRun);
-  if (!plan.exists(x.base))
+  const name = kebab(options.name);
+  const x: Item = {
+    ...namesOf(options.module ?? "", options.aggregate ?? options.name),
+    name,
+    N: pascal(name),
+    n: camel(name),
+  };
+  const draft = new Draft(options.target, options.dryRun);
+  if (!end && !draft.exists(x.base))
     throw new UsageError(`${x.base} does not exist; start with bokman add module ${x.module} --aggregate <root>`);
-  if (options.aggregate && !plan.exists(entityOf(x)))
+  if (options.aggregate && !draft.exists(entityFile(x)))
     throw new UsageError(
-      `${entityOf(x)} does not exist; start with bokman add aggregate ${x.root} --module ${x.module}`,
+      `${entityFile(x)} does not exist; start with bokman add aggregate ${x.root} --module ${x.module}`,
     );
-  const output = build(options, x);
-  const edits = Object.entries(output.edits ?? {});
-  const taken = Object.keys(output.files).find((file) => plan.exists(file));
-  if (taken) throw new UsageError(`${taken} already exists; nothing was changed`);
-  const missing = edits.find(([file]) => !plan.exists(file));
-  if (missing) throw new UsageError(`${missing[0]} does not exist; nothing was changed`);
-  for (const [file, content] of Object.entries(output.files)) plan.write(file, content);
-  for (const [file, change] of edits) {
-    const before = plan.read(file);
-    const after = change(before);
-    if (after !== before) plan.write(file, after);
-  }
-  console.log(
-    `${options.dryRun ? "PLAN" : "CREATED"} ${options.kind} ${x.name}\n${plan.lines.join("\n")}\nNext:\n${output.next.map((item) => `- ${item}`).join("\n")}`,
-  );
-  return 0;
+  if (kind === "aggregate") aggregate(draft, x, options);
+  else if (kind === "command") command(draft, x, options);
+  else if (kind === "query") query(draft, x, options);
+  else if (kind === "field") field(draft, x, options);
+  else if (kind === "controller") addController(draft, x, name.replace(/-controller$/, ""), options.contract);
+  else if (kind === "test") addTest(draft, testKind ?? "", x);
+  else files(draft, options, x);
+  return draft.commit(`${kind} ${name}`);
 }

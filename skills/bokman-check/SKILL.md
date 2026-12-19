@@ -9,7 +9,7 @@ description: Run and read the bokman checks (architecture, quality, style and ty
 bokman check [dir]
 ```
 
-It lints the project and runs its TypeScript compiler, then ends with `CHECK OK` or `CHECK FAILED`. Warnings come from groups in `report` mode and do not fail the check; errors do.
+It lints the project, runs its TypeScript compiler and, when the project has a Prettier config, checks the format (`bokman format` fixes it), then ends with `CHECK OK` or `CHECK FAILED`. Warnings come from groups in `report` mode and do not fail the check; errors do.
 
 - Fix the cause in the code. Never turn a group down, add an ignore or delete a test to get `CHECK OK`. Inline `eslint-disable` comments have no effect.
 - Do not add warnings to a project in `report` mode: compare the count before and after your change.

@@ -1,7 +1,8 @@
-import path from "node:path";
 import { kebab, pascal, plural } from "../place";
 import { UsageError } from "./context";
-import { Plan } from "./plan";
+import { Draft } from "./draft";
+import { databaseKit, namesOf } from "./names";
+import { addPersistence, registration } from "./postgres";
 
 export type ModuleOptions = { target: string; name: string; aggregate: string; dryRun: boolean };
 
@@ -125,7 +126,7 @@ describe("${root}", () => {
 });
 `,
     [`tests/${module}/application/create-${root}.handler.test.ts`]: `import { describe, expect, test } from "bun:test";
-import { compose${M}Module } from "@/modules/${module}/${module}.module-definition";
+import { createCreate${R}Handler } from "@/modules/${module}/application/${folder}/commands/create-${root}.handler";
 import type { ${R} } from "@/modules/${module}/domain/${folder}/${root}.entity";
 
 describe("create ${root}", () => {
@@ -137,8 +138,8 @@ describe("create ${root}", () => {
         stored.push(item);
       },
     };
-    const module = compose${M}Module(repository, { now: () => new Date("2026-01-01T00:00:00Z") });
-    const response = await module.create${R}Async({ name: "First" });
+    const handler = createCreate${R}Handler(repository, { now: () => new Date("2026-01-01T00:00:00Z") });
+    const response = await handler.handleAsync({ name: "First" });
     expect(stored.map((item) => item.id)).toEqual([response.id]);
   });
 });
@@ -149,15 +150,23 @@ describe("create ${root}", () => {
 export function addModule(options: ModuleOptions): number {
   if (!NAME.test(options.name) || !NAME.test(options.aggregate))
     throw new UsageError("Names use letters, digits and dashes, such as billing or price-list");
-  const plan = new Plan(path.resolve(options.target), options.dryRun);
-  if (!plan.exists("shared-kernel/domain/errors/error-exception.ts"))
+  const draft = new Draft(options.target, options.dryRun);
+  if (!draft.exists("shared-kernel/domain/errors/error-exception.ts"))
     throw new UsageError("This project has no bokman shared kernel; run bokman add kernel first");
-  const files = moduleFiles(options.name, options.aggregate);
-  const taken = Object.keys(files).find((file) => plan.exists(file));
-  if (taken) throw new UsageError(`${taken} already exists; nothing was changed`);
-  for (const [file, content] of Object.entries(files)) plan.write(file, content);
-  console.log(
-    `${options.dryRun ? "PLAN" : "CREATED"} module ${kebab(options.name)}\n${plan.lines.join("\n")}\nNext: implement ${pascal(kebab(options.aggregate))}Repository in infrastructure, compose the module in hosts, then run bokman check`,
+  const x = namesOf(options.name, options.aggregate);
+  const kit = databaseKit(draft);
+  const definition = `${x.base}/${x.module}.module-definition.ts`;
+  const files = Object.entries(moduleFiles(options.name, options.aggregate)).filter(
+    ([file]) => !kit || file !== definition,
   );
-  return 0;
+  for (const [file, content] of files) draft.create(file, content);
+  if (kit) {
+    addPersistence(draft, x, kit, ["getByIdAsync", "addAsync"], "name: text().notNull()");
+    for (const [file, content] of Object.entries(registration(x, kit))) draft.create(file, content);
+  } else draft.next.push(`implement ${x.R}Repository in infrastructure`);
+  draft.next.push(
+    "add an endpoint with bokman add command, query or aggregate and --http; it composes the module in the API host",
+    "run bokman check and the tests",
+  );
+  return draft.commit(`module ${x.module}`);
 }

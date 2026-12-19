@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
+import { unformatted } from "./format";
 
 const CONFIG = /^eslint\.config\.[cm]?[jt]s$/;
 
@@ -42,16 +43,21 @@ export async function check(directory: string, hook: boolean): Promise<number> {
   const errors = results.reduce((total, result) => total + result.errorCount, 0);
   const warnings = results.reduce((total, result) => total + result.warningCount, 0);
   const compiler = types(target);
+  const layout = unformatted(target);
+  const format =
+    layout.length > 0 ? `Not formatted, run bokman format:\n${layout.map((file) => `  ${file}`).join("\n")}` : "";
   const shown = hook ? ESLint.getErrorResults(results) : results;
-  const output = [await (await eslint.loadFormatter("stylish")).format(shown), compiler].filter(Boolean).join("\n");
-  const failed = errors > 0 || compiler !== "";
+  const output = [await (await eslint.loadFormatter("stylish")).format(shown), compiler, format]
+    .filter(Boolean)
+    .join("\n");
+  const failed = errors > 0 || compiler !== "" || format !== "";
   if (hook) {
     if (failed) console.error(output);
     return failed ? 2 : 0;
   }
   if (output) console.log(output);
   console.log(
-    `CHECK ${failed ? "FAILED" : "OK"}: ${errors} errors, ${warnings} warnings, types ${compiler ? "failed" : "ok"}`,
+    `CHECK ${failed ? "FAILED" : "OK"}: ${errors} errors, ${warnings} warnings, types ${compiler ? "failed" : "ok"}, format ${format ? "failed" : "ok"}`,
   );
   return failed ? 1 : 0;
 }

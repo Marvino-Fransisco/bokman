@@ -8,12 +8,19 @@ const USAGE = `Usage:
   bokman add module <name> --aggregate <root> [--dry-run]
   bokman check config [dir]
   bokman add kernel [--dry-run]
-  bokman add aggregate <name> --module <module>
-  bokman add <entity | command | query> <name> --module <module> --aggregate <root>
+  bokman add database [--dry-run]
+  bokman add aggregate <name> --module <module> [--crud [--http]] [--fields "title:string,note:string?"]
+  bokman add entity <name> --module <module> --aggregate <root> [--fields "quantity:integer"]
+  bokman add field <name> --module <module> --aggregate <root> --type <type> [--entity <child>]
+  bokman add command <name> --module <module> --aggregate <root> [--http | --permission]
+  bokman add query <name> --module <module> --aggregate <root> [--paged] [--http]
+  bokman add controller <name> --module <module>
+  bokman add test <kind> <name> --module <module>
   bokman add value-object <name> --module <module> [--aggregate <root>]
   bokman add domain-service <name> --module <module> --aggregates <root>,<root>
   bokman add worker <name> --module <module>
   bokman add <external-request | external-response> <name> --module <module> --provider <provider> [--api-version 1]
+  bokman format [dir]
   bokman fix [dir]
   bokman fix async [dir]
   bokman fix structure [dir] [--plan]
@@ -43,6 +50,15 @@ async function run(): Promise<number> {
       module: { type: "string" },
       aggregates: { type: "string" },
       provider: { type: "string" },
+      entity: { type: "string" },
+      type: { type: "string" },
+      fields: { type: "string" },
+      controller: { type: "string" },
+      contract: { type: "string" },
+      crud: { type: "boolean" },
+      http: { type: "boolean" },
+      permission: { type: "boolean" },
+      paged: { type: "boolean" },
       "no-install": { type: "boolean" },
       "dry-run": { type: "boolean" },
       aggregate: { type: "string" },
@@ -52,7 +68,7 @@ async function run(): Promise<number> {
       "api-version": { type: "string" },
     },
   });
-  const [command, first, second] = positionals;
+  const [command, first, second, third] = positionals;
   if (values.version) {
     console.log(version);
     return 0;
@@ -78,6 +94,16 @@ async function run(): Promise<number> {
     return (await import("./commands/verify-config")).verifyConfig(second ?? ".");
   if (command === "check") return (await import("./commands/check")).check(first ?? ".", values.hook ?? false);
   if (command === "add" && first === "kernel") return (await import("./commands/setup")).addKernel(".", dryRun);
+  if (command === "add" && first === "database") return (await import("./commands/setup")).addDatabase(".", dryRun);
+  if (command === "format") return (await import("./commands/format")).format(first ?? ".");
+  if (command === "add" && first === "test" && second && third)
+    return (await import("./commands/scaffold")).scaffold({
+      target: ".",
+      kind: `test:${second}`,
+      name: third,
+      dryRun,
+      ...(values.module ? { module: values.module } : {}),
+    });
   if (command === "add" && first === "module" && second && values.aggregate)
     return (await import("./commands/module")).addModule({
       target: ".",

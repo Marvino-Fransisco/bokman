@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { packageRoot, packageSpec } from "./context";
+import { packageRoot, packageSpec, UsageError } from "./context";
 import { filesBelow, Plan } from "./plan";
 import { installSkills } from "./skills";
 
@@ -25,6 +25,7 @@ const BLOCK = /<!-- bokman:begin -->[\s\S]*?<!-- bokman:end -->/;
 const RENAMED: Record<string, string> = {
   gitignore: ".gitignore",
   editorconfig: ".editorconfig",
+  "prettierrc.json": ".prettierrc.json",
   "env.example": ".env.example",
 };
 const CONFIGS = ["js", "mjs", "cjs", "ts", "mts", "cts"].map((extension) => `eslint.config.${extension}`);
@@ -64,6 +65,29 @@ function bootstrap(plan: Plan): void {
     plan.create(RENAMED[file] ?? file, readFileSync(path.join(source, file), "utf8"));
 }
 
+const PRETTIER = "3.10.3";
+const DRIZZLE = "1.0.0-rc.6";
+
+export function addDatabase(target: string, dryRun: boolean): number {
+  const plan = new Plan(path.resolve(target), dryRun);
+  if (!plan.exists("shared-kernel/application/contracts/outbound/unit-of-work.ts") || !plan.exists("package.json"))
+    throw new UsageError("This project has no bokman shared kernel; run bokman setup or bokman add kernel first");
+  const source = path.join(packageRoot, "template-database");
+  for (const file of filesBelow(source)) plan.create(file, readFileSync(path.join(source, file), "utf8"));
+  const value: Manifest = JSON.parse(plan.read("package.json"));
+  value.scripts = { "db:generate": "drizzle-kit generate", "db:migrate": "drizzle-kit migrate", ...value.scripts };
+  value.dependencies = { "drizzle-orm": DRIZZLE, postgres: "^3.4.9", zod: "^4.5.4", ...value.dependencies };
+  value.devDependencies = { "drizzle-kit": DRIZZLE, ...value.devDependencies };
+  plan.write("package.json", JSON.stringify(value, null, 2) + "\n");
+  const example = ".env.example";
+  if (!plan.exists(example) || !plan.read(example).includes("DATABASE_URL="))
+    plan.write(example, `${plan.exists(example) ? plan.read(example) : ""}DATABASE_URL=\n`);
+  console.log(
+    `${dryRun ? "PLAN" : "CREATED"} database\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- set DATABASE_URL\n- modules added from now on get their tables and repositories`,
+  );
+  return 0;
+}
+
 export function addKernel(target: string, dryRun: boolean): number {
   const plan = new Plan(path.resolve(target), dryRun);
   const source = path.join(packageRoot, "template");
@@ -89,6 +113,7 @@ function manifest(plan: Plan, fresh: boolean): void {
       };
   const scripts = {
     lint: "bokman check",
+    ...(fresh ? { format: "bokman format" } : {}),
     typecheck: "tsc --noEmit",
     ...(fresh ? { start: "bun hosts/api/main.ts", dev: "bun --watch hosts/api/main.ts", test: "bun test" } : {}),
   };
@@ -96,7 +121,7 @@ function manifest(plan: Plan, fresh: boolean): void {
   if (fresh) value.dependencies = { elysia: "^1.4.30", zod: "^4.5.4", ...value.dependencies };
   value.devDependencies = {
     eslint: "^10.17.0",
-    ...(fresh ? { "@types/bun": "^1.4.0", typescript: "^7.0.2" } : {}),
+    ...(fresh ? { "@types/bun": "^1.4.0", prettier: PRETTIER, typescript: "^7.0.2" } : {}),
     ...value.devDependencies,
   };
   if (!value.dependencies?.["bokman"]) value.devDependencies["bokman"] ??= packageSpec(plan.target);
