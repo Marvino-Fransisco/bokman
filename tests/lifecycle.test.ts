@@ -9,6 +9,7 @@ import { examine } from "../src/commands/doctor";
 import { Plan } from "../src/commands/plan";
 import { setup } from "../src/commands/setup";
 import { uninstall } from "../src/commands/uninstall";
+import bokmanForPi from "../src/pi";
 
 const base = mkdtempSync(path.join(tmpdir(), "bokman-lifecycle-"));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
@@ -53,6 +54,8 @@ describe("setup and uninstall", () => {
     expect(read(root, ".claude/settings.json")).toContain("guard");
     expect(read(root, ".codex/hooks.json")).toContain("check --hook");
     expect(read(root, ".mcp.json")).toContain("mcp-debugger");
+    expect(read(root, ".pi/extensions/bokman.js")).toContain("bokman/pi");
+    expect(JSON.parse(read(root, ".pi-lens.json"))).toEqual({ autofix: { enabled: false } });
     expect(await uninstall(root, { only: [], yes: true, dryRun: false })).toBe(0);
     expect(git(root, "status", "--porcelain").stdout).toBe("");
   });
@@ -95,6 +98,44 @@ describe("setup and uninstall", () => {
   test("unknown components and modes are named", () => {
     expect(() => parseComponents("rules,nope")).toThrow("'nope' is not a component");
     expect(() => parseModes("sonar=hard")).toThrow("'sonar=hard' is not a mode");
+  });
+});
+
+describe("pi", () => {
+  test("uninstall keeps the pi-lens setting of the project", async () => {
+    const root = project({ "package.json": "{}\n", ".pi-lens.json": json({ autofix: { enabled: true } }) });
+    setup({ target: root, ...everything });
+    await uninstall(root, { only: ["pi"], yes: true, dryRun: false });
+    expect(existsSync(path.join(root, ".pi"))).toBe(false);
+    expect(JSON.parse(read(root, ".pi-lens.json"))).toEqual({ autofix: { enabled: true } });
+  });
+
+  test("the extension blocks secrets and continues once when the check fails", async () => {
+    const handlers = new Map<string, (event: never, context: undefined) => Promise<unknown>>();
+    const calls: string[][] = [];
+    const pi = {
+      on: (name: string, handler: (event: never, context: undefined) => Promise<unknown>) => {
+        handlers.set(name, handler);
+      },
+      exec: async (command: string, args: string[]) => {
+        calls.push([command, ...args]);
+        return { code: 2, stdout: "", stderr: "BKM011 here" };
+      },
+    };
+    bokmanForPi(pi, "/project");
+    const send = (name: string, event: object) => handlers.get(name)!(event as never, undefined);
+    expect(await send("tool_call", { toolName: "read", input: { path: ".env" } })).toMatchObject({ block: true });
+    expect(await send("tool_call", { toolName: "read", input: { path: "a.ts" } })).toBeUndefined();
+    await send("before_agent_start", { messageType: "user" });
+    const first = (await send("agent_before_settle", { entries: ["mine"] })) as {
+      continue: boolean;
+      entries: unknown[];
+    };
+    expect(first.continue).toBe(true);
+    expect(JSON.stringify(first.entries)).toContain("BKM011 here");
+    expect(first.entries[0]).toBe("mine");
+    expect(await send("agent_before_settle", { entries: [] })).toBeUndefined();
+    expect(calls).toHaveLength(1);
   });
 });
 

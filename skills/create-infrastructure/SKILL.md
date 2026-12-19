@@ -16,6 +16,7 @@ Check `platform` first: a capability that already exists there only needs a cont
 | Raw SQL | a constant in `infrastructure/postgresql/<aggregates>/sql` |
 | Provider of a module | `infrastructure/<provider>/<provider>-<capability>.ts`, or in `v<N>` when it uses wire types |
 | Provider wire types | `infrastructure/<provider>/v1/dtos/{request,response}` |
+| Script of a technology, such as Lua for Redis | a constant in `infrastructure/<technology>/scripts` |
 | Technology every module may use | `platform/<capability>/<technology>` |
 
 1. Write the contract in `application/<aggregate or common>/contracts/outbound`, or use the repository contract beside the root. Name it after the capability, never after the provider.
@@ -23,5 +24,7 @@ Check `platform` first: a capability that already exists there only needs a cont
 3. Pass typed options in. Only `configurations`, registrations and hosts read the environment.
 4. Pass the `AbortSignal` on, and translate an expected provider failure to an `ErrorException` with the original as its cause.
 5. Compose the adapter in the host or in `infrastructure/<module>.registration.ts`.
+
+`bokman add firewall` writes `platform/caching/redis` and a complete module on Redis; read it as an example.
 
 An adapter serves one module, declares no interface and has no helper functions.

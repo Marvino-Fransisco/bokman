@@ -26,7 +26,7 @@ import { type Difference, differences, general, record, type Recording, type Rec
 import { endpointsOf, requireScenarios, storedScenarios, writeScenarios } from "./scenarios";
 import { codeProblems, reason, workOf, workText } from "./work";
 
-export type RefactorOptions = { check: boolean; table?: string };
+export type RefactorOptions = { check: boolean; node?: string };
 
 const SHOWN = 40;
 const TAIL = 25;
@@ -69,7 +69,7 @@ function start(root: string): number {
 }
 
 function writeAnalysis(root: string, analysis: Analysis): void {
-  const graph = { tables: analysis.tables, endpoints: analysis.endpoints };
+  const graph = { tables: analysis.tables, capabilities: analysis.capabilities, endpoints: analysis.endpoints };
   save(root, `${FOLDER}/graph.json`, `${JSON.stringify(graph, null, 2)}\n`);
   const plan = propose(root, analysis);
   const levels = [...new Set(plan.modules.map((module) => module.level))];
@@ -77,7 +77,7 @@ function writeAnalysis(root: string, analysis: Analysis): void {
     (level) =>
       `Level ${level}: ${plan.modules
         .filter((module) => module.level === level)
-        .map((module) => `${module.name} (${module.tables.join(", ")})`)
+        .map((module) => `${module.name} (${[...module.tables, ...module.capabilities].join(", ")})`)
         .join("; ")}`,
   );
   save(
@@ -85,7 +85,9 @@ function writeAnalysis(root: string, analysis: Analysis): void {
     `${FOLDER}/levels.md`,
     `# Levels\n\nA module may start when the levels below it are done.\n\n${text.map((line) => `- ${line}`).join("\n")}\n`,
   );
-  console.log(`ANALYZED ${analysis.tables.length} tables, ${analysis.endpoints.length} endpoints\n${text.join("\n")}`);
+  console.log(
+    `ANALYZED ${analysis.tables.length} tables, ${analysis.capabilities.length} capabilities, ${analysis.endpoints.length} endpoints\n${text.join("\n")}`,
+  );
   if (analysis.tables.length === 0)
     console.log("! no Drizzle, Prisma or TypeORM table was found, so there is nothing to order");
 }
@@ -287,11 +289,13 @@ function status(root: string): number {
   return 0;
 }
 
-function why(analysis: Analysis, file: string | undefined, table: string | undefined): number {
-  if (!file || !table) throw new UsageError("Use: bokman refactor why <file> --table <table>");
+function why(analysis: Analysis, file: string | undefined, node: string | undefined): number {
+  if (!file || !node) throw new UsageError("Use: bokman refactor why <file> --node <table or capability>");
+  if (![...analysis.tables, ...analysis.capabilities].some((item) => item.id === node))
+    throw new UsageError(`${node} is not a table or capability of this project`);
   if (!analysis.project.modules.has(file)) throw new UsageError(`${file} is not a source file of this project`);
-  const route = reason(analysis, file, table);
-  console.log(route ? route.join("\n  -> ") : `${file} does not reach ${table}`);
+  const route = reason(analysis, file, node);
+  console.log(route ? route.join("\n  -> ") : `${file} does not reach ${node}`);
   return route ? 0 : 1;
 }
 
@@ -314,5 +318,5 @@ export async function refactor(
   if (verb === "scenarios") return scenarios(root, analysis, name, options.check);
   if (verb === "baseline") return baseline(root, analysis, name);
   if (verb === "verify") return verify(root, analysis, name);
-  return why(analysis, name, options.table);
+  return why(analysis, name, options.node);
 }

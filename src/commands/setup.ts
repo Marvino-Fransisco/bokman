@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { installDebugger, installHooks, installLanguageServer } from "./agents";
+import { installDebugger, installHooks, installLanguageServer, installPi, PI_LENS } from "./agents";
 import type { Component, Mode, Modes } from "./components";
 import { GROUPS } from "./components";
 import { packageRoot, packageSpec, UsageError } from "./context";
@@ -260,6 +260,7 @@ export function applySetup(options: SetupOptions, dryRun: boolean): { plan: Plan
   instructions(plan);
   if (has("hooks")) installHooks(plan, "claude");
   if (has("codex")) installHooks(plan, "codex", gitPrefix(target));
+  if (has("pi") && installPi(plan)) created.add(PI_LENS);
   if (has("debugger")) installDebugger(plan);
   if (has("lsp")) installLanguageServer(plan);
   writeLock(plan, { files, packages: [...packages], created: [...created] });

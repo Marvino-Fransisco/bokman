@@ -1,6 +1,7 @@
 export type ApiFailure = {
   readonly code: string;
   readonly message: string;
+  readonly details?: Readonly<Record<string, string | number>>;
 };
 
 export type ApiResponse<T> = {

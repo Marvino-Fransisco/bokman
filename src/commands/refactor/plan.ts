@@ -5,12 +5,13 @@ import { UsageError } from "../context";
 import { type Analysis, components } from "./analysis";
 
 export type Status = "pending" | "active" | "done";
-export type Slice = { name: string; status: Status; tables: string[] };
+export type Slice = { name: string; status: Status; tables: string[]; capabilities: string[] };
 export type PlanModule = {
   name: string;
   level: number;
   status: Status;
   tables: string[];
+  capabilities: string[];
   dependsOn: string[];
   normalize: string[];
   ignoredEndpoints: Record<string, string>;
@@ -28,7 +29,13 @@ export type RefactorPlan = {
   extraEdges: Edge[];
   modules: PlanModule[];
 };
-export type Scope = { module: PlanModule; slice: Slice | undefined; tables: string[]; name: string };
+export type Scope = {
+  module: PlanModule;
+  slice: Slice | undefined;
+  tables: string[];
+  capabilities: string[];
+  name: string;
+};
 
 export const FOLDER = "refactor";
 const PLAN = `${FOLDER}/plan.json`;
@@ -41,8 +48,14 @@ export function save(root: string, file: string, text: string): void {
 export const savePlan = (root: string, plan: RefactorPlan) => save(root, PLAN, `${JSON.stringify(plan, null, 2)}\n`);
 export function loadPlan(root: string): RefactorPlan {
   if (!existsSync(path.join(root, PLAN))) throw new UsageError(`There is no ${PLAN}; run bokman refactor plan first`);
-  return JSON.parse(readFileSync(path.join(root, PLAN), "utf8")) as RefactorPlan;
+  const plan = JSON.parse(readFileSync(path.join(root, PLAN), "utf8")) as RefactorPlan;
+  for (const part of plan.modules.flatMap((module) => [module, ...module.slices])) {
+    part.tables ??= [];
+    part.capabilities ??= [];
+  }
+  return plan;
 }
+const nodesOf = (part: Pick<Slice, "tables" | "capabilities">) => [...part.tables, ...part.capabilities];
 export const hasPlan = (root: string) => existsSync(path.join(root, PLAN));
 
 const singular = (word: string) =>
@@ -52,7 +65,7 @@ const singular = (word: string) =>
     .replace(/([^s])s$/, "$1");
 
 function dependencies(plan: RefactorPlan, analysis: Analysis): Map<string, string[]> {
-  const owner = new Map(plan.modules.flatMap((module) => module.tables.map((table) => [table, module.name] as const)));
+  const owner = new Map(plan.modules.flatMap((module) => nodesOf(module).map((node) => [node, module.name] as const)));
   const ignored = new Set(plan.ignoredEdges.map((edge) => `${edge.from}>${edge.to}`));
   const edges = [
     ...analysis.tables.flatMap((table) => table.references.map((to) => ({ from: table.id, to }))),
@@ -137,17 +150,23 @@ export function propose(root: string, analysis: Analysis): RefactorPlan {
     extraEdges: [],
     modules: [],
   };
-  plan.modules = [...moduleNames(analysis)].map(([name, tables]) => ({
+  const empty = (name: string): PlanModule => ({
     name,
     level: 0,
     status: "pending",
-    tables,
+    tables: [],
+    capabilities: [],
     dependsOn: [],
     normalize: [],
     ignoredEndpoints: {},
     writeExceptions: {},
     slices: [],
-  }));
+  });
+  plan.modules = [...moduleNames(analysis)].map(([name, tables]) => ({ ...empty(name), tables }));
+  for (const { id } of analysis.capabilities) {
+    const taken = plan.modules.some((module) => module.name === id);
+    plan.modules.push({ ...empty(taken ? `${id}-adapter` : id), capabilities: [id] });
+  }
   refresh(plan, analysis);
   return plan;
 }
@@ -155,19 +174,20 @@ export function propose(root: string, analysis: Analysis): RefactorPlan {
 function sliceProblems(module: PlanModule): string[] {
   if (module.slices.length === 0) return [];
   const label = `module '${module.name}'`;
-  const members = module.slices.flatMap((slice) => slice.tables);
+  const own = nodesOf(module);
+  const members = module.slices.flatMap(nodesOf);
   const open = module.slices.findIndex((slice) => slice.status !== "done");
   return [
     ...module.slices
       .filter((slice) => !NAME.test(slice.name))
       .map((slice) => `${label}: the slice '${slice.name}' needs a kebab-case name`),
     ...module.slices
-      .filter((slice) => slice.tables.length === 0)
-      .map((slice) => `${label}: the slice '${slice.name}' has no tables`),
-    ...module.tables.filter((table) => !members.includes(table)).map((table) => `${label}: '${table}' is in no slice`),
+      .filter((slice) => nodesOf(slice).length === 0)
+      .map((slice) => `${label}: the slice '${slice.name}' has no tables or capabilities`),
+    ...own.filter((node) => !members.includes(node)).map((node) => `${label}: '${node}' is in no slice`),
     ...members
-      .filter((table) => !module.tables.includes(table))
-      .map((table) => `${label}: '${table}' is in a slice but not in the module`),
+      .filter((node) => !own.includes(node))
+      .map((node) => `${label}: '${node}' is in a slice but not in the module`),
     ...members
       .filter((table, index) => members.indexOf(table) !== index)
       .map((table) => `${label}: '${table}' is in two slices`),
@@ -179,8 +199,11 @@ function sliceProblems(module: PlanModule): string[] {
 }
 
 export function problemsOf(root: string, plan: RefactorPlan, analysis: Analysis): string[] {
-  const known = new Set(analysis.tables.map((table) => table.id));
-  const owned = plan.modules.flatMap((module) => module.tables);
+  const tables = new Set(analysis.tables.map((table) => table.id));
+  const capabilities = new Set(analysis.capabilities.map((item) => item.id));
+  const owned = plan.modules.flatMap(nodesOf);
+  const listed = (key: "tables" | "capabilities") =>
+    plan.modules.flatMap((module) => [module, ...module.slices]).flatMap((part) => part[key]);
   const copy = structuredClone(plan);
   const cycles = refresh(copy, analysis);
   const fresh = new Map(copy.modules.map((module) => [module.name, module]));
@@ -192,7 +215,7 @@ export function problemsOf(root: string, plan: RefactorPlan, analysis: Analysis)
       .map(([name]) => `${label} '${name}' needs a reason`);
   return [
     ...(plan.start ? [] : ["start is empty: the command that starts the API"]),
-    ...(known.size > 0 && !plan.database
+    ...(tables.size > 0 && !plan.database
       ? ["database is empty, but the project has tables; without it the recorder would use the real database"]
       : []),
     ...(plan.database && !texts.some((text) => text.includes(plan.database!.variable))
@@ -207,9 +230,18 @@ export function problemsOf(root: string, plan: RefactorPlan, analysis: Analysis)
     ...plan.modules
       .filter((module, index) => plan.modules.findIndex((item) => item.name === module.name) !== index)
       .map((module) => `module '${module.name}' is declared twice`),
-    ...owned.filter((table) => !known.has(table)).map((table) => `'${table}' is not a table of this project`),
-    ...owned.filter((table, index) => owned.indexOf(table) !== index).map((table) => `'${table}' is in two modules`),
-    ...[...known].filter((table) => !owned.includes(table)).map((table) => `'${table}' is in no module`),
+    ...new Set(
+      [
+        ...listed("tables").map((id) => [id, tables, capabilities, "table", "capabilities"] as const),
+        ...listed("capabilities").map((id) => [id, capabilities, tables, "capability", "tables"] as const),
+      ]
+        .filter(([id, known]) => !known.has(id))
+        .map(([id, , other, kind, place]) =>
+          other.has(id) ? `'${id}' belongs under ${place}` : `'${id}' is not a ${kind} of this project`,
+        ),
+    ),
+    ...owned.filter((node, index) => owned.indexOf(node) !== index).map((node) => `'${node}' is in two modules`),
+    ...[...tables, ...capabilities].filter((node) => !owned.includes(node)).map((node) => `'${node}' is in no module`),
     ...cycles.map(
       (cycle) =>
         `${cycle.join(", ")} depend on each other; merge them, or list one foreign key in ignoredEdges with a reason`,
@@ -251,16 +283,17 @@ export function activeScope(plan: RefactorPlan, name?: string): Scope {
   return {
     module,
     slice,
-    tables: slice?.tables ?? module.tables,
+    tables: (slice ?? module).tables,
+    capabilities: (slice ?? module).capabilities,
     name: slice ? `${module.name}/${slice.name}` : module.name,
   };
 }
 
-export const movedTables = (plan: RefactorPlan) =>
+export const movedNodes = (plan: RefactorPlan) =>
   new Set(
     plan.modules.flatMap((module) =>
       module.status === "done"
-        ? module.tables
-        : module.slices.filter((slice) => slice.status === "done").flatMap((slice) => slice.tables),
+        ? nodesOf(module)
+        : module.slices.filter((slice) => slice.status === "done").flatMap(nodesOf),
     ),
   );

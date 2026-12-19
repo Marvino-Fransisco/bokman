@@ -9,6 +9,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./pi": "./dist/pi.js",
     "./tsconfig.json": "./tsconfig.strict.json"
   },
   "bin": {
@@ -18,6 +19,7 @@
     "dist",
     "template",
     "template-database",
+    "template-firewall",
     "skills",
     "tsconfig.strict.json",
     "README.md",
@@ -28,7 +30,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test --timeout 60000 ./tests",
     "check": "bun run typecheck && bun run test && bun run build",
-    "format": "prettier --write \"{src,tests,scripts,template,template-database}/**/*.ts\""
+    "format": "prettier --write \"{src,tests,scripts,template,template-database,template-firewall}/**/*.ts\""
   },
   "peerDependencies": {
     "eslint": "^9.0.0 || ^10.0.0"

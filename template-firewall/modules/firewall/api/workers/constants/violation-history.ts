@@ -1,0 +1,3 @@
+export const VIOLATION_BATCH_SIZE = 100;
+export const VIOLATION_RETRY_DELAY_MS = 5000;
+export const VIOLATION_WRITE_TIMEOUT_MS = 10_000;

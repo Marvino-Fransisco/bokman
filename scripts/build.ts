@@ -1,10 +1,13 @@
+import { spawnSync } from "node:child_process";
 import { rm, writeFile, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { architectureRules } from "../src/rules/index";
 import { cases, type Source } from "../tests/cases";
 
 await rm("dist", { recursive: true, force: true });
 const result = await Bun.build({
-  entrypoints: ["src/index.ts", "src/cli.ts"],
+  entrypoints: ["src/index.ts", "src/cli.ts", "src/pi.ts"],
   outdir: "dist",
   target: "node",
   format: "esm",
@@ -13,6 +16,24 @@ const result = await Bun.build({
   minify: { whitespace: true, syntax: true },
 });
 if (!result.success) throw new AggregateError(result.logs, "Build failed");
+const { NODE_ENV: _, ...environment } = process.env;
+const unset = spawnSync(
+  "node",
+  [
+    path.resolve("dist/cli.js"),
+    "reset",
+    "firewall",
+    "--ip",
+    "127.0.0.1",
+    "--redis",
+    "redis://127.0.0.1:1",
+    "--prefix",
+    "a",
+  ],
+  { cwd: tmpdir(), env: environment as NodeJS.ProcessEnv, encoding: "utf8" },
+);
+if (!unset.stderr.startsWith("Refused: this runs only in development"))
+  throw new Error("The build fixed NODE_ENV, so bokman reset would run outside development");
 
 await writeFile(
   "dist/index.d.ts",

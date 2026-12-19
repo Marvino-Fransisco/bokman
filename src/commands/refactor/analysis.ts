@@ -4,11 +4,18 @@ import ts from "typescript";
 import { Project } from "../imports";
 import { outputOf } from "../output";
 import { findAll } from "../source";
+import { type Capability, capabilitiesOf } from "./capabilities";
 
 export type Table = { id: string; file: string; symbol: string; references: string[] };
 export type Endpoint = { method: string; route: string; file: string };
 export type Use = { table: string; file: string; line: number; writes: boolean };
-export type Analysis = { project: Project; tables: Table[]; endpoints: Endpoint[]; uses: Use[] };
+export type Analysis = {
+  project: Project;
+  tables: Table[];
+  capabilities: Capability[];
+  endpoints: Endpoint[];
+  uses: Use[];
+};
 
 const VERBS = new Set(["get", "post", "put", "patch", "delete"]);
 const WRITES = /^(insert|update|delete|create|createMany|updateMany|deleteMany|upsert|save|remove|softDelete|restore)$/;
@@ -225,6 +232,11 @@ export function analyze(root: string): Analysis {
   return {
     project,
     tables,
+    capabilities: capabilitiesOf(
+      files,
+      new Set(tables.map((table) => table.id)),
+      new Set([...uses.map((use) => use.file), ...owners]),
+    ),
     endpoints: files
       .flatMap((item) => endpointsIn(item.file, item.source))
       .sort((a, b) => `${a.route} ${a.method}`.localeCompare(`${b.route} ${b.method}`)),

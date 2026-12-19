@@ -1,0 +1,2 @@
+export const UNAVAILABLE_RETRY_MS = 5000;
+export const FAIL_OPEN_WARNING_MS = 30_000;

@@ -12,6 +12,7 @@ export const COMPONENTS = {
   database: ["PostgreSQL with Drizzle", "Connection, unit of work and migrations; generated modules get their tables"],
   hooks: ["Claude Code hooks", "Runs the check before the agent stops and keeps it out of .env files"],
   codex: ["Codex hooks", "The same two hooks for Codex, which asks you to trust them once"],
+  pi: ["pi extension", "The same check and .env guard for pi; pi-lens shows the rules but does not fix code by itself"],
   debugger: ["Debugger for agents", "mcp-debugger in .mcp.json: breakpoints and variables, started with npx"],
   lsp: [
     "TypeScript language server for Claude Code",

@@ -2,7 +2,19 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { DEBUGGER_PACKAGE, HOOK_FILES, hasDebugger, hasHook, hasLanguageServer, LSP, type HookAgent } from "./agents";
+import {
+  DEBUGGER_PACKAGE,
+  HOOK_FILES,
+  hasDebugger,
+  hasHook,
+  hasLanguageServer,
+  hasPi,
+  LSP,
+  type HookAgent,
+  PI_EXTENSION,
+  PI_LENS,
+  piFixesCode,
+} from "./agents";
 import { COMPONENTS, GROUPS, type Component } from "./components";
 import { packageRoot, version } from "./context";
 import { LOCK, readLock } from "./lock";
@@ -221,6 +233,34 @@ function hooks(plan: Plan, agent: HookAgent): Finding[] {
   return found.all;
 }
 
+function piAgent(plan: Plan): Finding[] {
+  const found = new Findings(COMPONENTS.pi[0]);
+  found.add(
+    plan.read(PI_EXTENSION).includes("bokman/pi"),
+    `Check and .env guard in ${PI_EXTENSION}; pi loads it once you trust the project`,
+    `${PI_EXTENSION} does not load bokman`,
+    "bokman setup --only pi",
+  );
+  found.add(
+    !piFixesCode(plan),
+    "pi-lens reports and does not fix code by itself",
+    `${PI_LENS} lets pi-lens change code by itself`,
+    'set "autofix": { "enabled": false }',
+    "warn",
+  );
+  const packages = outputOf("pi", ["list"]);
+  found.add(packages !== undefined, "pi is on the PATH", "pi is not on the PATH", "https://pi.dev", "warn");
+  if (packages !== undefined)
+    found.add(
+      packages.includes("pi-lens"),
+      "pi-lens is installed",
+      "pi-lens is not installed, so pi sees a violation only when it stops",
+      "pi install npm:pi-lens",
+      "warn",
+    );
+  return found.all;
+}
+
 function agentTools(plan: Plan, component: "debugger" | "lsp"): Finding[] {
   const found = new Findings(COMPONENTS[component][0]);
   if (component === "debugger") {
@@ -263,6 +303,7 @@ export function installedComponents(plan: Plan): Component[] {
     database: plan.exists("platform/persistence/drizzle-unit-of-work.ts"),
     hooks: hasHook(plan, "claude", "Stop") || hasHook(plan, "claude", "PreToolUse"),
     codex: hasHook(plan, "codex", "Stop") || hasHook(plan, "codex", "PreToolUse"),
+    pi: hasPi(plan),
     debugger: hasDebugger(plan),
     lsp: hasLanguageServer(plan),
   };
@@ -275,6 +316,7 @@ async function checkComponent(plan: Plan, component: Component): Promise<Finding
   if (component === "format") return format(plan);
   if (component === "hooks") return hooks(plan, "claude");
   if (component === "codex") return hooks(plan, "codex");
+  if (component === "pi") return piAgent(plan);
   if (component === "database") return [];
   return agentTools(plan, component);
 }

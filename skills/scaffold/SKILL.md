@@ -26,6 +26,10 @@ bokman add <kind> <name> --module <module> [--dry-run]
 
 `--aggregate` takes the root (`invoice`), not the folder.
 
+## Firewall
+
+`bokman add firewall` writes and wires the whole Firewall module. The gate must be used before the routes: a route added before it never gives its place back. The `FIREWALL_*` variables in `firewall.options.ts` change the limits; with `FIREWALL_FAIL_MODE=Closed` (the default) the API answers 503 while Redis is down. During development `bokman reset firewall --ip <address>` lifts a ban, and `--all` clears everything.
+
 ## Wiring
 
 Commands, queries and CRUD are added to the public interface, the facade and the composition of the module. A module with several public interfaces needs `--contract <name>`. Workers, value objects, services and children are not wired.

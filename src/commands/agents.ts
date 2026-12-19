@@ -10,6 +10,13 @@ export const DEBUGGER = "mcp-debugger";
 export const DEBUGGER_PACKAGE = "@debugmcp/mcp-debugger@0.27.1";
 export const LSP = "typescript-lsp@claude-plugins-official";
 const MCP = ".mcp.json";
+export const PI_EXTENSION = ".pi/extensions/bokman.js";
+export const PI_LENS = ".pi-lens.json";
+const PI_SOURCE = `import { fileURLToPath } from "node:url";
+import bokman from "bokman/pi";
+
+export default (pi) => bokman(pi, fileURLToPath(new URL("../..", import.meta.url)));
+`;
 const MARKERS: Record<Event, RegExp> = {
   Stop: /bokman\/dist\/cli\.js\W+check --hook/,
   PreToolUse: /bokman\/dist\/cli\.js\W+guard/,
@@ -66,6 +73,31 @@ export function removeHooks(plan: Plan, agent: HookAgent): void {
       else if (value.hooks) delete value.hooks[event];
     }
     if (value.hooks && Object.keys(value.hooks).length === 0) delete value.hooks;
+  });
+}
+
+export const hasPi = (plan: Plan): boolean => plan.exists(PI_EXTENSION);
+export const piFixesCode = (plan: Plan): boolean => json(plan, PI_LENS).autofix?.enabled !== false;
+
+export function installPi(plan: Plan): boolean {
+  if (hasPi(plan) && plan.read(PI_EXTENSION) === PI_SOURCE) plan.note("=", `${PI_EXTENSION} unchanged`);
+  else plan.write(PI_EXTENSION, PI_SOURCE);
+  if (json(plan, PI_LENS).autofix?.enabled !== undefined) {
+    plan.note("=", `${PI_LENS} keeps its own autofix setting`);
+    return false;
+  }
+  plan.json(PI_LENS, (value) => {
+    value.autofix = { ...value.autofix, enabled: false };
+  });
+  return true;
+}
+
+export function removePi(plan: Plan, ownsLens: boolean): void {
+  if (hasPi(plan)) plan.remove(PI_EXTENSION);
+  if (!ownsLens || !plan.exists(PI_LENS)) return;
+  plan.json(PI_LENS, (value) => {
+    delete value.autofix?.enabled;
+    if (value.autofix && Object.keys(value.autofix).length === 0) delete value.autofix;
   });
 }
 

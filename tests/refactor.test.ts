@@ -64,6 +64,56 @@ describe("refactor", () => {
     expect(codeProblems(analysis, plan, scope, true)).toEqual(["modules/user/ does not exist"]);
   });
 
+  test("a technology is a node of its own, with its adapter, its users and its own module", () => {
+    const root = project({
+      "src/mail.ts":
+        'import nodemailer from "nodemailer";\nexport const send = () => nodemailer.createTransport({});\n',
+      "src/events.ts": 'import { RedisClient } from "bun";\nexport const events = new RedisClient();\n',
+      "src/users.ts":
+        'import { send } from "./mail";\nimport { users } from "./schema";\nexport const addUser = (db: any) => { send(); return db.insert(users).values({}); };\n',
+      "src/orders.ts":
+        'import amqp from "amqplib";\nimport { orders } from "./schema";\nexport const order = (db: any) => { amqp.connect(""); return db.insert(orders).values({}); };\n',
+    });
+    const analysis = analyze(root);
+    expect(analysis.capabilities).toEqual([
+      { id: "email", files: ["src/mail.ts"], users: [] },
+      { id: "rabbit-mq", files: [], users: ["src/orders.ts"] },
+      { id: "redis", files: ["src/events.ts"], users: [] },
+    ]);
+    const plan = propose(root, analysis);
+    expect(plan.modules.map((item) => [item.name, item.level, item.capabilities])).toEqual([
+      ["email", 0, ["email"]],
+      ["rabbit-mq", 0, ["rabbit-mq"]],
+      ["redis", 0, ["redis"]],
+      ["user", 0, []],
+      ["order", 1, []],
+    ]);
+    expect(problemsOf(root, plan, analysis)).toEqual([]);
+    module(plan, "user").status = "active";
+    expect([...workOf(analysis, plan, activeScope(plan)).mixed]).toEqual([["src/users.ts", ["email"]]]);
+    module(plan, "user").status = "pending";
+    module(plan, "email").status = "active";
+    const scope = activeScope(plan);
+    const work = workOf(analysis, plan, scope);
+    expect([work.move, work.callers]).toEqual([["src/mail.ts"], ["src/users.ts"]]);
+    expect(endpointsOf(analysis, scope).map((item) => item.route)).toEqual(["/users", "/users/:id"]);
+    expect(reason(analysis, "src/user.routes.ts", "email")).toEqual([
+      "src/user.routes.ts",
+      "src/users.ts",
+      "src/mail.ts",
+    ]);
+    module(plan, "email").status = "done";
+    module(plan, "user").status = "active";
+    expect(workOf(analysis, plan, activeScope(plan)).move).toEqual(["src/users.ts"]);
+    const [redis, rabbit] = [module(plan, "redis"), module(plan, "rabbit-mq")];
+    redis.tables = redis.capabilities;
+    redis.capabilities = [];
+    rabbit.capabilities = [];
+    const problems = problemsOf(root, plan, analysis);
+    expect(problems).toContain("'redis' belongs under capabilities");
+    expect(problems).toContain("'rabbit-mq' is in no module");
+  });
+
   test("reads Prisma and TypeORM models", () => {
     const prisma = `model User {\n  id String @id\n  posts Post[]\n}\nmodel Post {\n  id String @id\n  userId String\n  user User @relation(fields: [userId], references: [id])\n  @@map("posts")\n}\n`;
     const entity = `@Entity("tags") export class Tag { @ManyToOne(() => Owner) owner: Owner; }\n@Entity("owners") export class Owner { @OneToMany(() => Tag) tags: Tag[]; }\n`;

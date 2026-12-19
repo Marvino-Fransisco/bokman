@@ -33,7 +33,7 @@ bokman setup --yes --only rules,skills,format,hooks --mode architecture=strict,s
 | `skills` | Agent skills in `.agents/skills`, linked from `.claude/skills` |
 | `format` | Prettier; `bokman check` then fails on unformatted files |
 | `database` | PostgreSQL with Drizzle, for projects with the shared kernel |
-| `hooks`, `codex` | Claude Code or Codex runs the check before it stops, and may not read or change `.env` files |
+| `hooks`, `codex`, `pi` | Claude Code, Codex or pi runs the check before it stops, and may not read or change `.env` files. Codex asks you to trust the hooks (`/hooks`), pi to trust the project. With `pi`, pi-lens shows the rules on every edit and does not fix code by itself |
 | `debugger` | `mcp-debugger` in `.mcp.json`, started with `npx` |
 | `lsp` | The `typescript-lsp` plugin of Claude Code; needs `typescript-language-server` on the PATH |
 
@@ -57,6 +57,8 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman fix async [dir]` | Renames promise-returning functions to end with `Async`, with their callers |
 | `bokman add module <name> --aggregate <root>` | Writes a module with its first aggregate and tests |
 | `bokman add database` | Adds the Drizzle and PostgreSQL platform |
+| `bokman add firewall` | Adds the Firewall module: rate limits, a limit on running requests and growing bans in Redis, the ban history in PostgreSQL, and endpoints to list and lift bans. Needs Bun and `bokman add database` |
+| `bokman reset firewall --ip <address>` | Clears the counters, bans and strikes of one visitor (`--user <id>`) or of everybody (`--all`). Only in development and only on a local Redis |
 | `bokman add <kind> <name> --module <module>` | Writes and wires an aggregate (`--crud --http`), field, entity, value-object, domain-service, command, query, controller, worker, test or provider type; see `skills/scaffold` |
 | `bokman format [dir]` | Formats with Prettier; `bokman check` fails on unformatted files when the project has a Prettier config |
 | `bokman add kernel` | Adds the shared kernel and HTTP platform to an existing project |

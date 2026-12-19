@@ -4,6 +4,7 @@ import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { addModule } from "../src/commands/module";
+import { addFirewall } from "../src/commands/firewall";
 import { blocked } from "../src/commands/guard";
 import { scaffold } from "../src/commands/scaffold";
 import { verifyConfig } from "../src/commands/verify-config";
@@ -52,6 +53,43 @@ describe("setup", () => {
       ),
     ).toEqual([]);
     expect(read(root, "eslint.config.mjs")).toContain('architecture: "strict"');
+  });
+
+  test("the firewall follows the rules and goes around every route of the host", async () => {
+    const root = project();
+    run(root);
+    expect(() => addFirewall(root, false)).toThrow("bokman add database first");
+    addDatabase(root, false);
+    addModule({ target: root, name: "billing", aggregate: "invoice", dryRun: false });
+    scaffold({
+      target: root,
+      kind: "query",
+      name: "find-invoice",
+      module: "billing",
+      aggregate: "invoice",
+      http: true,
+      dryRun: false,
+    });
+    expect(addFirewall(root, false)).toBe(0);
+    const main = read(root, "hosts/api/main.ts");
+    expect(main.match(/const db = /g)).toHaveLength(1);
+    expect(main.indexOf("createRequestGatePlugin(createFirewallGate")).toBeLessThan(main.indexOf("createApi(options"));
+    expect(main).toContain("createRoutes(access, billing, firewall)");
+    expect(read(root, "hosts/api/routes.ts")).toContain("createFirewallBansController(firewall, access)");
+    expect(read(root, ".env.example")).toContain("REDIS_KEY_PREFIX=project-");
+    expect(() => addFirewall(root, false)).toThrow("modules/firewall already exists");
+    const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: bokman({ root }) });
+    const results = await eslint.lintFiles([
+      "modules/firewall",
+      "platform",
+      "hosts",
+      "tests/firewall",
+      "tests/platform",
+    ]);
+    expect(results.length).toBeGreaterThan(70);
+    expect(
+      results.flatMap((result) => result.messages.map((item) => `${result.filePath}:${item.line} ${item.message}`)),
+    ).toEqual([]);
   });
 
   test("an existing project keeps its files and starts in report mode", () => {
@@ -169,12 +207,15 @@ describe("setup", () => {
       ["Grep", { glob: ".env*" }],
       ["Glob", { pattern: "**/.env" }],
       ["MultiEdit", { edits: [{ file_path: ".env" }] }],
+      ["apply_patch", { command: "*** Begin Patch\n*** Update File: api/.env\n+A=1\n*** End Patch" }],
+      ["apply_patch", { command: "*** Begin Patch\n*** Update File: a.txt\n*** Move to: .env.local\n*** End Patch" }],
     ] as const)
       expect(blocked(tool, input)).toBe(true);
     for (const [tool, input] of [
       ["Read", { file_path: "/a/.env.example" }],
       ["Bash", { command: "echo process.env.PORT" }],
       ["Read", { file_path: "src/env.options.ts" }],
+      ["apply_patch", { command: "*** Begin Patch\n*** Update File: README.md\n+Copy it to .env\n*** End Patch" }],
     ] as const)
       expect(blocked(tool, input)).toBe(false);
   });

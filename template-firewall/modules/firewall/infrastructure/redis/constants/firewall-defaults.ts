@@ -1,0 +1,9 @@
+export const DEFAULT_TOKEN_LIMIT = 120;
+export const DEFAULT_TOKENS_PER_SECOND = 8;
+export const DEFAULT_CONCURRENCY_LIMIT = 64;
+export const DEFAULT_STORE_TIMEOUT_MS = 100;
+export const DEFAULT_IN_FLIGHT_SECONDS = 35;
+export const DEFAULT_BAN_REQUESTS_PER_MINUTE = 900;
+export const DEFAULT_STRIKE_RESET_DAYS = 30;
+export const MS_PER_SECOND = 1000;
+export const SECONDS_PER_DAY = 86_400;

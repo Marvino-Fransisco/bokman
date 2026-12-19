@@ -28,13 +28,14 @@ A step is done only when its command says so. Never change `status` in `refactor
 Once:
 
 1. `bokman refactor start` switches to the branch `<repository>-bokman-refactor` and adds the shared kernel. Commit.
-2. `bokman refactor analyze` reads the tables (Drizzle, Prisma, TypeORM), their foreign keys and the endpoints, and writes `refactor/levels.md`.
+2. `bokman refactor analyze` reads the tables (Drizzle, Prisma, TypeORM), their foreign keys, the endpoints and the capabilities (outside technologies such as `rabbit-mq`, `redis`, `email` or `s3-storage`, found by their package), and writes `refactor/levels.md`.
 3. `bokman refactor plan` writes `refactor/plan.json`. This is the judgement step; review it with the user:
    - the name of each module and the tables it owns; merge modules that are one business concept;
+   - `capabilities`: each starts as a module of its own. Keep it that way when several modules use it, or move it to the module that owns it;
    - `database`: the variable the app reads its URL from, and the commands that migrate and seed an empty PostgreSQL;
    - `environment`: test values the app needs to start. The app also reads its own `.env`, so replace every key of a payment, mail or other outside service with a harmless value;
    - `ignoredEdges` and `extraEdges` (`from`, `to`, `reason`) when a foreign key should not order the modules, or a hidden dependency should;
-   - `slices` (`name`, `status: "pending"`, `tables`) for a module too large for one step; list first the slices the others need.
+   - `slices` (`name`, `status: "pending"`, `tables`, `capabilities`) for a module too large for one step; list first the slices the others need.
    Run `bokman refactor plan` again to refresh the levels, then `bokman refactor plan --check`. Commit.
 
 For each module or slice:
@@ -45,7 +46,7 @@ For each module or slice:
 4. Do the work list. Create code with `bokman add`. Routes stay where they are and call the public interface of the module; tables keep their names.
 5. `bokman refactor verify <module>` checks the old code, the rules, the tests and `bokman doctor`, records again and compares. It marks the module done. Commit.
 
-`bokman refactor why <file> --table <table>` shows how a file reaches a table.
+`bokman refactor why <file> --node <table or capability>` shows how a file reaches a table or technology.
 
 ## When a check fails
 

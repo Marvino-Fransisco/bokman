@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { HOOK_FILES, removeDebugger, removeHooks, removeLanguageServer } from "./agents";
+import { HOOK_FILES, PI_LENS, removeDebugger, removeHooks, removeLanguageServer, removePi } from "./agents";
 import type { Component } from "./components";
 import { packageRoot } from "./context";
 import { installedComponents } from "./doctor";
@@ -73,6 +73,7 @@ function removePackages(plan: Plan, all: boolean, chosen: Set<Component>): void 
 export function applyUninstall(plan: Plan, chosen: Set<Component>, all: boolean): void {
   if (chosen.has("hooks") && plan.exists(HOOK_FILES.claude)) removeHooks(plan, "claude");
   if (chosen.has("codex") && plan.exists(HOOK_FILES.codex)) removeHooks(plan, "codex");
+  if (chosen.has("pi")) removePi(plan, readLock(plan)?.created?.includes(PI_LENS) ?? false);
   if (chosen.has("debugger")) removeDebugger(plan);
   if (chosen.has("lsp") && plan.exists(HOOK_FILES.claude)) removeLanguageServer(plan);
   if (chosen.has("rules")) removeRules(plan);
@@ -90,7 +91,9 @@ export function applyUninstall(plan: Plan, chosen: Set<Component>, all: boolean)
   writeLock(plan, {
     files: chosen.has("skills") ? {} : (lock?.files ?? {}),
     packages: (lock?.packages ?? []).filter((name) => !dropped.includes(name)),
-    created: (lock?.created ?? []).filter((file) => !(chosen.has("format") && file === PRETTIER_CONFIG)),
+    created: (lock?.created ?? []).filter(
+      (file) => !(chosen.has("format") && file === PRETTIER_CONFIG) && !(chosen.has("pi") && file === PI_LENS),
+    ),
   });
 }
 

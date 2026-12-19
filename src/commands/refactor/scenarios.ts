@@ -23,6 +23,8 @@ const folderOf = (scope: Scope) => `${FOLDER}/scenarios/${scope.name}`;
 
 export function endpointsOf(analysis: Analysis, scope: Scope): Endpoint[] {
   const files = new Set(analysis.uses.filter((use) => scope.tables.includes(use.table)).map((use) => use.file));
+  for (const item of analysis.capabilities)
+    if (scope.capabilities.includes(item.id)) [...item.files, ...item.users].forEach((file) => files.add(file));
   for (const table of analysis.tables) if (scope.tables.includes(table.id)) files.add(table.file);
   const seen = new Set<string>();
   return analysis.endpoints.filter((endpoint) => {

@@ -15,11 +15,13 @@ const USAGE = `Usage:
   bokman check [dir]
   bokman refactor <start | analyze | plan [--check] | next | status>
   bokman refactor <scenarios [--check] | baseline | verify> <module>
-  bokman refactor why <file> --table <table>
+  bokman refactor why <file> --node <table or capability>
   bokman add module <name> --aggregate <root> [--dry-run]
   bokman check config [dir]
   bokman add kernel [--dry-run]
   bokman add database [--dry-run]
+  bokman add firewall [--dry-run]
+  bokman reset firewall (--all | --user <id> | --ip <address>) [--redis <url>] [--environment development] [--prefix <prefix>] [--yes]
   bokman add aggregate <name> --module <module> [--crud [--http]] [--fields "title:string,note:string?"]
   bokman add entity <name> --module <module> --aggregate <root> [--fields "quantity:integer"]
   bokman add field <name> --module <module> --aggregate <root> --type <type> [--entity <child>]
@@ -38,7 +40,7 @@ const USAGE = `Usage:
   bokman list
   bokman explain <BKMnnn>
 
-Components: rules, skills, format, database, hooks, codex, debugger, lsp`;
+Components: rules, skills, format, database, hooks, codex, pi, debugger, lsp`;
 
 async function rules(command: string, id: string | undefined): Promise<number> {
   const { architectureRules } = await import("./rules/index");
@@ -66,6 +68,13 @@ async function run(): Promise<number> {
       yes: { type: "boolean", short: "y" },
       check: { type: "boolean" },
       table: { type: "string" },
+      node: { type: "string" },
+      all: { type: "boolean" },
+      user: { type: "string" },
+      ip: { type: "string" },
+      redis: { type: "string" },
+      environment: { type: "string" },
+      prefix: { type: "string" },
       only: { type: "string" },
       mode: { type: "string" },
       "skills-conflict": { type: "string" },
@@ -132,7 +141,7 @@ async function run(): Promise<number> {
   if (command === "refactor")
     return (await import("./commands/refactor/index")).refactor(first, second, {
       check: values.check ?? false,
-      ...(values.table ? { table: values.table } : {}),
+      ...((values.node ?? values.table) ? { node: values.node ?? values.table } : {}),
     });
   if (command === "clean")
     return (await import("./commands/clean")).clean(positionals.slice(1), {
@@ -152,6 +161,17 @@ async function run(): Promise<number> {
   if (command === "check") return (await import("./commands/check")).check(first ?? ".", values.hook ?? false);
   if (command === "add" && first === "kernel") return (await import("./commands/setup")).addKernel(".", dryRun);
   if (command === "add" && first === "database") return (await import("./commands/setup")).addDatabase(".", dryRun);
+  if (command === "add" && first === "firewall") return (await import("./commands/firewall")).addFirewall(".", dryRun);
+  if (command === "reset")
+    return (await import("./commands/reset")).reset(first, {
+      all: values.all ?? false,
+      yes: values.yes ?? false,
+      ...(values.user === undefined ? {} : { user: values.user }),
+      ...(values.ip === undefined ? {} : { ip: values.ip }),
+      ...(values.redis ? { redis: values.redis } : {}),
+      ...(values.environment ? { environment: values.environment } : {}),
+      ...(values.prefix ? { prefix: values.prefix } : {}),
+    });
   if (command === "format") return (await import("./commands/format")).format(first ?? ".");
   if (command === "add" && first === "test" && second && third)
     return (await import("./commands/scaffold")).scaffold({

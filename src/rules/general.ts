@@ -300,7 +300,7 @@ export const generalRules = [
         if (
           item.kind === "const" &&
           /^[A-Z][A-Z0-9_]+$/.test(item.name) &&
-          !/^(constants|enumerations|permissions|configurations|sql|errors)$/.test(place.folder)
+          !/^(constants|enumerations|permissions|configurations|sql|scripts|errors)$/.test(place.folder)
         )
           scope.report(item.node, `Constant '${item.name}' is outside constants.`);
       }
