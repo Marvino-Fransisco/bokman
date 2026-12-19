@@ -237,7 +237,7 @@ function gitPrefix(target: string): string {
 export const defaultComponents = (fresh: boolean): Component[] =>
   fresh ? ["rules", "skills", "format"] : ["rules", "skills"];
 
-export function applySetup(options: SetupOptions, dryRun: boolean): { plan: Plan; fresh: boolean; mode: Mode } {
+export function applySetup(options: SetupOptions, dryRun: boolean): { plan: Plan; fresh: boolean; modes: string } {
   const target = path.resolve(options.target);
   const fresh = isEmpty(target);
   const mode = options.mode ?? (fresh ? "strict" : "report");
@@ -265,14 +265,17 @@ export function applySetup(options: SetupOptions, dryRun: boolean): { plan: Plan
   writeLock(plan, { files, packages: [...packages], created: [...created] });
   if (!fresh && plan.exists("tsconfig.json") && !plan.read("tsconfig.json").includes("bokman/tsconfig.json"))
     plan.note("!", 'tsconfig.json kept: add "extends": "bokman/tsconfig.json" for the strict compiler options');
-  return { plan, fresh, mode };
+  const file = eslintConfig(plan);
+  const modes = file ? currentModes(plan.read(file)) : {};
+  const text = GROUPS.flatMap((group) => (modes[group] ? [`${group} ${modes[group]}`] : [])).join(", ");
+  return { plan, fresh, modes: text || `every group ${mode}` };
 }
 
 export function setup(options: SetupOptions): number {
-  const { plan, fresh, mode } = applySetup(options, options.dryRun);
+  const { plan, fresh, modes } = applySetup(options, options.dryRun);
   const { target } = plan;
   console.log(
-    `${options.dryRun ? "PLAN" : "SETUP"} ${fresh ? "new" : "existing"} project, ${mode} mode: ${target}\n${plan.lines.join("\n")}`,
+    `${options.dryRun ? "PLAN" : "SETUP"} ${fresh ? "new" : "existing"} project in ${target} (${modes})\n${plan.lines.join("\n")}`,
   );
   if (options.dryRun) return 0;
   const tool = manager(target);
