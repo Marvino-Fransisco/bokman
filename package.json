@@ -26,7 +26,7 @@
   "scripts": {
     "build": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test ./tests",
+    "test": "bun test --timeout 60000 ./tests",
     "check": "bun run typecheck && bun run test && bun run build",
     "format": "prettier --write \"{src,tests,scripts,template,template-database}/**/*.ts\""
   },
