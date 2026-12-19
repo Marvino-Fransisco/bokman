@@ -4,7 +4,7 @@ import path from "node:path";
 import { UsageError } from "./context";
 
 const CONFIG = /^(\.prettierrc(\..+)?|prettier\.config\.[cm]?[jt]s)$/;
-const PATTERNS = ["**/*.{ts,mts,cts,js,mjs,cjs}", "!**/{dist,migrations}/**"];
+const PATTERNS = ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "!**/{dist,migrations}/**"];
 
 const hasConfig = (target: string) => readdirSync(target).some((name) => CONFIG.test(name));
 const binary = (target: string) => path.join(target, "node_modules", ".bin", "prettier");

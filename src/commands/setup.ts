@@ -6,6 +6,7 @@ import type { Component, Mode, Modes } from "./components";
 import { GROUPS } from "./components";
 import { packageRoot, packageSpec, UsageError } from "./context";
 import { readLock, writeLock } from "./lock";
+import { isFrontend } from "./frontend";
 import { filesBelow, Plan } from "./plan";
 import { installSkills } from "./skills";
 
@@ -49,9 +50,20 @@ This project follows the bokman rules. Before writing code, use the \`layer-resp
 End a code change with a reading order: group the files by feature, number them dependency-first, and give each its path and a one-line role.
 <!-- bokman:end -->`;
 
-const config = (modes: Modes) => `import bokman from "bokman";
+const frontendAgents = agents
+  .replace("## Architecture", "## Frontend")
+  .replace(
+    "use the `layer-responsibilities` skill to decide where it belongs",
+    "use the `bokman-frontend` skill to decide where it belongs",
+  )
+  .replace(
+    "and the tests; `bokman explain BKMnnn` and the `bokman-rules` skill explain",
+    "and the build; `bokman explain BKUnnn` explains",
+  );
 
-export default bokman({
+const config = (modes: Modes, frontend = false) => `import ${frontend ? "{ react }" : "bokman"} from "bokman";
+
+export default ${frontend ? "react" : "bokman"}({
   root: import.meta.dirname,
 ${GROUPS.map((group) => `  ${group}: "${modes[group]}",`).join("\n")}
 });
@@ -69,7 +81,7 @@ export function currentModes(text: string): Partial<Modes> {
 }
 export const isGenerated = (text: string) => {
   const modes = currentModes(text);
-  return GROUPS.every((group) => modes[group]) && text === config(modes as Modes);
+  return GROUPS.every((group) => modes[group]) && [config(modes as Modes), config(modes as Modes, true)].includes(text);
 };
 
 export const isEmpty = (target: string) =>
@@ -174,10 +186,11 @@ function manifest(plan: Plan, fresh: boolean, has: (component: Component) => boo
 }
 
 function instructions(plan: Plan): void {
+  const block = isFrontend(plan.target) ? frontendAgents : agents;
   const before = plan.exists("AGENTS.md") ? plan.read("AGENTS.md") : "";
   const after = BLOCK.test(before)
-    ? before.replace(BLOCK, () => agents)
-    : `${before.trimEnd()}${before.trim() ? "\n\n" : ""}${agents}\n`;
+    ? before.replace(BLOCK, () => block)
+    : `${before.trimEnd()}${before.trim() ? "\n\n" : ""}${block}\n`;
   if (after === before) plan.note("=", "AGENTS.md unchanged");
   else plan.write("AGENTS.md", after);
   if (!plan.exists("CLAUDE.md")) plan.write("CLAUDE.md", "@AGENTS.md\n");
@@ -196,7 +209,7 @@ function rules(plan: Plan, options: SetupOptions, fallback: Mode): void {
   if (!existing)
     return plan.write(
       "eslint.config.mjs",
-      config({ architecture: fallback, sonar: fallback, style: fallback, ...wanted }),
+      config({ architecture: fallback, sonar: fallback, style: fallback, ...wanted }, isFrontend(plan.target)),
     );
   const before = plan.read(existing);
   if (!before.includes("bokman"))

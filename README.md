@@ -1,6 +1,6 @@
 # bokman
 
-Architecture, Sonar and compiler rules for modular TypeScript backends, shipped as one ESLint config.
+Architecture, Sonar and compiler rules for modular TypeScript backends and Next.js frontends, with a React component library, behind one `bokman` command.
 
 ## Install
 
@@ -65,6 +65,40 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman fix structure [dir] --plan` | Proposes where every file of an older layout belongs, in `bokman.structure.json` |
 | `bokman fix structure [dir]` | Applies the edited plan: moves files with Git, rewrites imports and removes barrels |
 | `bokman list`, `bokman explain <BKMnnn>` | Shows the rules |
+
+## Frontend
+
+Setup sees a Next.js project by its `next` dependency and turns on the `BKU` rules instead of the backend ones. `bokman check` uses the ESLint version of the project.
+
+| Command | Does |
+| --- | --- |
+| `bokman add ui` | Installs `bokman-ui`, the library in [ui](ui), and its styles |
+| `bokman add view <name> --module <module>` | Writes a view in `src/modules/<module>/views` and exports it |
+| `bokman add component <name>` | Writes a component in the library, inside this repository |
+| `bokman explain <BKUnnn>` | Why a rule exists and how to fix it |
+
+```js
+import { react } from "bokman";
+
+export default react({ root: import.meta.dirname });
+```
+
+```text
+src/app/                     routes only: read the address, render a view
+src/modules/<module>/
+  index.ts                   the only way into the module
+  views/  components/  api/  lib/
+```
+
+The library is built on [Radix](https://www.radix-ui.com/primitives) and styled with Tailwind tokens. `cd ui && bun install && bun run storybook` shows every component on <http://127.0.0.1:6006>. The linter enforces the files of a component:
+
+```text
+ui/components/<name>/
+  index.ts  type.ts  <name>.tsx  <name>.stories.tsx     required
+  variants.ts  context.ts  hook.ts  resolver.ts  constants.ts  scale.ts     only these, when needed
+```
+
+Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on. After a change in `ui`, raise its version and install it again in the project.
 
 ## Configuration
 

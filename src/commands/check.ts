@@ -1,21 +1,40 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { ESLint } from "eslint";
 import type { Group } from "./components";
 import { unformatted } from "./format";
+import { isFrontend } from "./frontend";
 
 const CONFIG = /^eslint\.config\.[cm]?[jt]s$/;
 
+async function presetFor(target: string) {
+  const { default: bokman, react } = await import("../index");
+  return isFrontend(target) ? react : bokman;
+}
+
+async function ownEslint(target: string): Promise<typeof ESLint> {
+  try {
+    const file = createRequire(path.join(target, "package.json")).resolve("eslint");
+    const module = await import(pathToFileURL(file).href);
+    return module.ESLint ?? module.default.ESLint;
+  } catch {
+    return ESLint;
+  }
+}
+
 async function load(target: string, fixes = false): Promise<ESLint> {
   const { readdirSync } = await import("node:fs");
-  if (readdirSync(target).some((name) => CONFIG.test(name))) return new ESLint({ cwd: target, fix: fixes });
-  const { default: bokman } = await import("../index");
+  if (readdirSync(target).some((name) => CONFIG.test(name)))
+    return new (await ownEslint(target))({ cwd: target, fix: fixes });
+  const preset = await presetFor(target);
   return new ESLint({
     cwd: target,
     fix: fixes,
     overrideConfigFile: true,
-    overrideConfig: bokman({ root: target, architecture: "report", sonar: "report", style: "report" }),
+    overrideConfig: preset({ root: target, architecture: "report", sonar: "report", style: "report" }),
   });
 }
 
@@ -32,19 +51,19 @@ export async function fix(directory: string): Promise<number> {
 export type Counts = Record<Group, number>;
 
 const groupOf = (rule: string): Group =>
-  /^bokman\/(bkm|ca)/.test(rule)
+  /^bokman\/(bkm|bku|ca)/.test(rule)
     ? "architecture"
     : /^bokman\/s\d|no-empty|no-magic|^max-|no-unused-vars/.test(rule)
       ? "sonar"
       : "style";
 
 export async function measure(target: string): Promise<Counts> {
-  const { default: bokman } = await import("../index");
+  const preset = await presetFor(target);
   const modes = { architecture: "report", sonar: "report", style: "report" } as const;
   const eslint = new ESLint({
     cwd: target,
     overrideConfigFile: true,
-    overrideConfig: bokman({ root: target, ...modes }),
+    overrideConfig: preset({ root: target, ...modes }),
   });
   const counts: Counts = { architecture: 0, sonar: 0, style: 0 };
   for (const { messages } of await eslint.lintFiles(["."]))
@@ -55,6 +74,9 @@ export async function measure(target: string): Promise<Counts> {
 function types(target: string): string {
   const compiler = path.join(target, "node_modules", ".bin", "tsc");
   if (!existsSync(compiler) || !existsSync(path.join(target, "tsconfig.json"))) return "";
+  const next = path.join(target, "node_modules", ".bin", "next");
+  if (existsSync(next) && !existsSync(path.join(target, ".next", "types")))
+    spawnSync(next, ["typegen"], { cwd: target, encoding: "utf8" });
   const result = spawnSync(compiler, ["--noEmit", "--incremental", "false"], { cwd: target, encoding: "utf8" });
   return result.status === 0 ? "" : `${result.stdout}${result.stderr}`.trim() || "tsc failed";
 }

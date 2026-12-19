@@ -1,0 +1,28 @@
+import { cva } from "class-variance-authority";
+
+export const selectVariants = cva(
+  [
+    "flex w-full items-center justify-between gap-2",
+    "rounded-lg border bg-background px-2 text-sm font-medium",
+    "transition-colors outline-none focus-visible:ring-1",
+    "data-[placeholder]:text-muted-foreground",
+    "disabled:cursor-not-allowed disabled:opacity-50",
+  ],
+  {
+    variants: {
+      variant: {
+        default: ["border-input", "focus-visible:border-ring focus-visible:ring-ring"],
+        error: ["border-destructive", "focus-visible:ring-destructive"],
+      },
+      size: {
+        sm: "h-7",
+        md: "h-8",
+        lg: "h-9",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "md",
+    },
+  },
+);

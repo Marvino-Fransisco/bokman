@@ -1,0 +1,12 @@
+export const DEFAULT_WIDTH = 800;
+export const NARROW_WIDTH = 480;
+export const HEIGHT = 320;
+export const PADDING = { top: 12, right: 12, bottom: 28, left: 56 } as const;
+export const TICKS = 5;
+export const DATE_TICKS = 5;
+export const NARROW_DATE_TICKS = 3;
+export const MARGIN_SHARE = 0.08;
+export const BAND_LABEL_HEIGHT = 16;
+export const STROKES = ["stroke-foreground", "stroke-info"] as const;
+export const FILLS = ["bg-foreground", "bg-info"] as const;
+export const DASHES = [undefined, "6 4"] as const;

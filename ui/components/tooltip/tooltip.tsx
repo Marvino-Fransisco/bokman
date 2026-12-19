@@ -1,0 +1,34 @@
+"use client";
+
+import { Tooltip as TooltipPrimitive } from "radix-ui";
+import { forwardRef } from "react";
+import { cn } from "../../util";
+import { DELAY_MS } from "./constants";
+import type { TooltipProps } from "./type";
+
+export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
+  ({ content, children, delayDuration = DELAY_MS, className, sideOffset = 4, ...props }, ref) => {
+    return (
+      <TooltipPrimitive.Provider delayDuration={delayDuration}>
+        <TooltipPrimitive.Root>
+          <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+          <TooltipPrimitive.Portal>
+            <TooltipPrimitive.Content
+              ref={ref}
+              sideOffset={sideOffset}
+              className={cn(
+                "z-50 max-w-64 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground",
+                className,
+              )}
+              {...props}
+            >
+              {content}
+            </TooltipPrimitive.Content>
+          </TooltipPrimitive.Portal>
+        </TooltipPrimitive.Root>
+      </TooltipPrimitive.Provider>
+    );
+  },
+);
+
+Tooltip.displayName = "Tooltip";

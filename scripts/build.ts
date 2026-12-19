@@ -3,6 +3,7 @@ import { rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { architectureRules } from "../src/rules/index";
+import { frontendRules } from "../src/frontend/rules";
 import { cases, type Source } from "../tests/cases";
 
 await rm("dist", { recursive: true, force: true });
@@ -52,13 +53,15 @@ export type BokmanOptions = {
 export type BokmanRule = Rule.RuleModule & { id: string; title: string; why: string; fix: string };
 export declare const plugin: ESLint.Plugin;
 export declare const architectureRules: BokmanRule[];
+export declare const frontendRules: BokmanRule[];
+export declare function react(options: BokmanOptions): Linter.Config[];
 export default function bokman(options: BokmanOptions): Linter.Config[];
 `,
 );
 await mkdir("docs", { recursive: true });
 await writeFile(
   "docs/rules.md",
-  `# bokman rules\n\n${architectureRules.map((rule) => `## ${rule.id}: ${rule.title}\n\n**Why:** ${rule.why}\n\n**Fix:** ${rule.fix}\n`).join("\n")}`,
+  `# bokman rules\n\n${[...architectureRules, ...frontendRules].map((rule) => `## ${rule.id}: ${rule.title}\n\n**Why:** ${rule.why}\n\n**Fix:** ${rule.fix}\n`).join("\n")}`,
 );
 
 const example = (source: Source) => `\`\`\`ts\n// ${source.path}\n${source.code}\n\`\`\``;

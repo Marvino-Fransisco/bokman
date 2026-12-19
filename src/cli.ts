@@ -33,22 +33,28 @@ const USAGE = `Usage:
   bokman add domain-service <name> --module <module> --aggregates <root>,<root>
   bokman add worker <name> --module <module>
   bokman add <external-request | external-response> <name> --module <module> --provider <provider> [--api-version 1]
+  bokman add ui                       installs the UI library in a Next.js project
+  bokman add view <name> --module <module>
+  bokman add component <name>         in the UI library, the ui folder of bokman
   bokman format [dir]
   bokman fix [dir]
   bokman fix async [dir]
   bokman fix structure [dir] [--plan]
   bokman list
-  bokman explain <BKMnnn>
+  bokman explain <BKMnnn | BKUnnn>
 
 Components: rules, skills, format, database, hooks, codex, pi, debugger, lsp`;
 
 async function rules(command: string, id: string | undefined): Promise<number> {
-  const { architectureRules } = await import("./rules/index");
+  const all = [
+    ...(await import("./rules/index")).architectureRules,
+    ...(await import("./frontend/rules")).frontendRules,
+  ];
   if (command === "list") {
-    console.log(architectureRules.map((item) => `${item.id}  ${item.title}`).join("\n"));
+    console.log(all.map((item) => `${item.id}  ${item.title}`).join("\n"));
     return 0;
   }
-  const rule = architectureRules.find((item) => item.id === id?.toUpperCase());
+  const rule = all.find((item) => item.id === id?.toUpperCase());
   if (!rule) throw new UsageError(`No rule is named '${id ?? ""}'; bokman list shows them all`);
   console.log(`${rule.id}: ${rule.title}\n\nWhy: ${rule.why}\nFix: ${rule.fix}`);
   return 0;
@@ -161,6 +167,11 @@ async function run(): Promise<number> {
   if (command === "check") return (await import("./commands/check")).check(first ?? ".", values.hook ?? false);
   if (command === "add" && first === "kernel") return (await import("./commands/setup")).addKernel(".", dryRun);
   if (command === "add" && first === "database") return (await import("./commands/setup")).addDatabase(".", dryRun);
+  if (command === "add" && first === "ui") return (await import("./commands/frontend")).addUi(".", dryRun);
+  if (command === "add" && first === "component" && second)
+    return (await import("./commands/frontend")).addComponent(".", second, dryRun);
+  if (command === "add" && first === "view" && second)
+    return (await import("./commands/frontend")).addView(".", second, values.module, dryRun);
   if (command === "add" && first === "firewall") return (await import("./commands/firewall")).addFirewall(".", dryRun);
   if (command === "reset")
     return (await import("./commands/reset")).reset(first, {

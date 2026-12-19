@@ -1,0 +1,30 @@
+"use client";
+
+import { Popover as PopoverPrimitive } from "radix-ui";
+import { forwardRef } from "react";
+import { cn } from "../../util";
+import type { PopoverProps } from "./type";
+
+export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
+  ({ label, trigger, open, defaultOpen, onOpenChange, className, sideOffset = 4, ...props }, ref) => {
+    return (
+      <PopoverPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+        <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
+        <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Content
+            ref={ref}
+            aria-label={label}
+            sideOffset={sideOffset}
+            className={cn(
+              "z-50 w-72 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md outline-none",
+              className,
+            )}
+            {...props}
+          />
+        </PopoverPrimitive.Portal>
+      </PopoverPrimitive.Root>
+    );
+  },
+);
+
+Popover.displayName = "Popover";

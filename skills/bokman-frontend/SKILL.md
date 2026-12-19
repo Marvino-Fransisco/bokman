@@ -1,0 +1,47 @@
+---
+name: bokman-frontend
+description: Decide where React and Next.js code belongs, create components, views and modules, and fix a BKU violation. Use before writing or changing frontend code.
+---
+
+# bokman-frontend
+
+## Where code goes
+
+| What | Where |
+| --- | --- |
+| Route | `src/app/**/page.tsx`: renders one view, no hooks, no requests |
+| Screen | `src/modules/<module>/views/<name>-view.tsx` |
+| Part of a screen | `src/modules/<module>/components/<name>.tsx` |
+| Request and its types | `src/modules/<module>/api/` |
+| State logic | `src/modules/<module>/hooks/use-<name>.ts` |
+| What other modules may use | `src/modules/<module>/index.ts` |
+| Control or layout every app can use | the UI library, `bokman-ui` |
+
+## The UI library
+
+`bokman-ui` is the `ui` folder of bokman. `bokman add ui` installs it in an app; `import { Button } from "bokman-ui/button"` uses it. Look there before you write a control.
+
+A component is a folder:
+
+| File | Holds |
+| --- | --- |
+| `<name>.tsx` | the component: `forwardRef`, `cn`, `displayName` |
+| `type.ts` | `<Name>Props` |
+| `variants.ts` | the `cva` call |
+| `index.ts` | only exports; other components import `../<name>`, never its files |
+| `<name>.stories.tsx` | one story per variant and state |
+| `context.ts`, `hook.ts` | when parts share state: `createContext` in `context.ts`, the one `useContext` in `hook.ts`, the value type in `type.ts` |
+| `resolver.ts`, `constants.ts`, `scale.ts` | only when needed |
+
+There are no other files and no folders inside; the linter reports them.
+
+Behaviour such as focus, keyboard control and positioning comes from `radix-ui`; do not write it by hand. Only the library imports Radix. Use a native element when the browser already does the work (`Input`, `NativeSelect`). `bun run storybook` in the library shows every component.
+
+`bokman add component <name>` in the library and `bokman add view <name> --module <module>` in an app write these files.
+
+## Rules
+
+- Server components first: `"use client"` only in files with hooks, event handlers or Radix, as low in the tree as possible.
+- Colors are tokens (`bg-muted`, `text-success`), never `bg-gray-500` or a hex value.
+- Status is shown with a word next to the color.
+- After a change run `bokman check` and the build. `bokman explain BKU005` explains a rule; never disable one.

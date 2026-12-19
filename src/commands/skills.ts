@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { packageRoot } from "./context";
+import { isFrontend } from "./frontend";
 import { readLock } from "./lock";
 import { filesBelow, type Plan } from "./plan";
 
@@ -10,11 +11,15 @@ const LINKS = ".claude/skills";
 const source = path.join(packageRoot, "skills");
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
+const FRONTEND = /^bokman-(frontend|check)(\/|\\)/;
+const skillFiles = (target: string) =>
+  filesBelow(source).filter((file) => (isFrontend(target) ? FRONTEND.test(file) : !file.startsWith("bokman-frontend")));
+
 export type SkillState = { file: string; target: string; state: "missing" | "current" | "outdated" | "edited" };
 
 export function skillStates(plan: Plan): SkillState[] {
   const known = readLock(plan)?.files ?? {};
-  return filesBelow(source).map((file) => {
+  return skillFiles(plan.target).map((file) => {
     const target = path.posix.join(SKILLS, file);
     if (!plan.exists(target)) return { file, target, state: "missing" };
     const current = plan.read(target);
@@ -33,7 +38,7 @@ export function linkState(plan: Plan): "folder" | "link" | "missing" | "broken" 
   }
 }
 
-const names = () => [...new Set(filesBelow(source).map((file) => file.split(path.sep)[0]!))];
+const names = (plan: Plan) => [...new Set(skillFiles(plan.target).map((file) => file.split(path.sep)[0]!))];
 
 function link(plan: Plan, file: string, to: string): void {
   const full = path.join(plan.target, file);
@@ -77,10 +82,10 @@ export function installSkills(plan: Plan, replaceEdited = false): Record<string,
   }
   plan.note(
     written > 0 ? "+" : "=",
-    `${SKILLS}: ${names().length} skills (${written} files written, ${same} unchanged)`,
+    `${SKILLS}: ${names(plan).length} skills (${written} files written, ${same} unchanged)`,
   );
   if (linkState(plan) === "folder")
-    names().forEach((name) => link(plan, `${LINKS}/${name}`, `../../${SKILLS}/${name}`));
+    names(plan).forEach((name) => link(plan, `${LINKS}/${name}`, `../../${SKILLS}/${name}`));
   else link(plan, LINKS, `../${SKILLS}`);
   return files;
 }
@@ -98,7 +103,7 @@ export function removeSkills(plan: Plan): void {
   if (removed > 0) plan.note("-", `${SKILLS}: ${removed} files`);
   const links =
     linkState(plan) === "folder"
-      ? names().map((name) => `${LINKS}/${name}`)
+      ? names(plan).map((name) => `${LINKS}/${name}`)
       : linkState(plan) === "link"
         ? [LINKS]
         : [];

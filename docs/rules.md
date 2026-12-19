@@ -449,3 +449,99 @@
 **Why:** A rule checked in a handler is skipped by the next handler that changes the same data.
 
 **Fix:** Move the check into the root, a value object or a domain service.
+
+## BKU001: A component folder is complete
+
+**Why:** Every component is read the same way: index.ts exports it, type.ts holds its props, variants.ts its looks, the story shows it.
+
+**Fix:** Create it with bokman add component <name>, or add the missing file and use the names index, type, variants, context, hook, resolver, constants, scale and <name>.stories, without folders inside
+
+## BKU002: Variants live in variants.ts
+
+**Why:** The looks of a component change in one place and can be reused without the component.
+
+**Fix:** Move the cva call to variants.ts of the component
+
+## BKU003: Library components forward their ref and have a displayName
+
+**Why:** Forms, focus handling and tooltips need the DOM element, and React DevTools shows the name.
+
+**Fix:** Write export const Name = forwardRef<Element, NameProps>(...) and Name.displayName = "Name"
+
+## BKU004: Props are named after their component
+
+**Why:** The props of a component are found by its name, and a library component keeps them in type.ts.
+
+**Fix:** Name the type <Component>Props; in the library move every type to type.ts
+
+## BKU005: Colors come from design tokens
+
+**Why:** Tokens give every screen the same colors in light and dark mode; a fixed color breaks one of them.
+
+**Fix:** Use a token such as bg-muted, text-success or var(--chart-1), or add a token to the theme
+
+## BKU006: Controls come from the UI library
+
+**Why:** A raw control misses the focus ring, the sizes and the error state every other control has.
+
+**Fix:** Import the component from bokman-ui/<name>; run bokman add ui when the project does not have it
+
+## BKU007: One exported component per file
+
+**Why:** A component is found by its file name and changed without touching another one.
+
+**Fix:** Move the other component to its own file
+
+## BKU008: Class names are joined with cn
+
+**Why:** cn lets a later class replace an earlier one; text joined by hand keeps both and the result depends on CSS order.
+
+**Fix:** Write className={cn(base, condition && extra, className)}
+
+## BKU009: Routes only compose views
+
+**Why:** A route that holds state or loads data cannot be reused or tested without Next.js.
+
+**Fix:** Move the code to a view in src/modules/<module>/views and render it in the route
+
+## BKU010: Modules are used through their index
+
+**Why:** A module can change its inside when nothing outside imports its files.
+
+**Fix:** Export it from src/modules/<module>/index.ts and import @/modules/<module>
+
+## BKU011: "use client" is there when it is needed
+
+**Why:** Hooks, event handlers and Radix only run in the browser; a directive without them sends code to the browser for nothing.
+
+**Fix:** Add "use client" as the first line of a file with hooks, event handlers or a radix-ui import, or remove it
+
+## BKU012: Requests live in the api folder of a module
+
+**Why:** The address, the types and the error handling of an endpoint are written once.
+
+**Fix:** Move the request to src/modules/<module>/api and call that function
+
+## BKU013: File and folder names are kebab-case
+
+**Why:** Names that differ only in case break on Linux, and one style makes a file easy to guess.
+
+**Fix:** Rename it, such as series-chart.tsx
+
+## BKU014: Inline styles only set CSS variables
+
+**Why:** An inline style beats every class, so variants, dark mode and className no longer work.
+
+**Fix:** Use classes, or pass the number as a variable: style={{ "--width": value }}
+
+## BKU015: A context is made in context.ts and read in hook.ts
+
+**Why:** The shared state of a component has one definition and one hook that checks it, so nobody reads a missing context.
+
+**Fix:** Put createContext in context.ts, its value type in type.ts and useContext in hook.ts, and call that hook
+
+## BKU016: A component is used through its index
+
+**Why:** A component can change its files when nothing outside its folder imports them.
+
+**Fix:** Import ../<name>, export what others need from its index.ts, and keep only exports in index.ts
