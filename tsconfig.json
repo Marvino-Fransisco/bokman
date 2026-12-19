@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.strict.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "ESNext"
+    ],
+    "types": [
+      "bun",
+      "node"
+    ],
+    "noEmit": true,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": [
+    "src",
+    "tests",
+    "scripts"
+  ]
+}

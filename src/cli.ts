@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+import { parseArgs } from "node:util";
+import { UsageError, version } from "./commands/context";
+
+const USAGE = `Usage:
+  bokman setup [dir] [--strict | --report] [--hooks] [--no-install] [--dry-run]
+  bokman check [dir]
+  bokman add module <name> --aggregate <root> [--dry-run]
+  bokman add kernel [--dry-run]
+  bokman fix [dir]
+  bokman fix async [dir]
+  bokman fix structure [dir] [--plan]
+  bokman list
+  bokman explain <BKMnnn>`;
+
+async function rules(command: string, id: string | undefined): Promise<number> {
+  const { architectureRules } = await import("./rules/index");
+  if (command === "list") {
+    console.log(architectureRules.map((item) => `${item.id}  ${item.title}`).join("\n"));
+    return 0;
+  }
+  const rule = architectureRules.find((item) => item.id === id?.toUpperCase());
+  if (!rule) throw new UsageError(`No rule is named '${id ?? ""}'; bokman list shows them all`);
+  console.log(`${rule.id}: ${rule.title}\n\nWhy: ${rule.why}\nFix: ${rule.fix}`);
+  return 0;
+}
+
+async function run(): Promise<number> {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      strict: { type: "boolean" }, report: { type: "boolean" }, hooks: { type: "boolean" }, hook: { type: "boolean" },
+      "no-install": { type: "boolean" }, "dry-run": { type: "boolean" }, aggregate: { type: "string" },
+      plan: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
+    },
+  });
+  const [command, first, second] = positionals;
+  if (values.version) {
+    console.log(version);
+    return 0;
+  }
+  if (values.help || !command) {
+    console.log(USAGE);
+    return values.help ? 0 : 2;
+  }
+  const dryRun = values["dry-run"] ?? false;
+  if (command === "setup" || command === "install") {
+    if (values.strict && values.report) throw new UsageError("Choose --strict or --report");
+    const { setup } = await import("./commands/setup");
+    return setup({ target: first ?? ".", ...(values.strict ? { mode: "strict" } : values.report ? { mode: "report" } : {}), dryRun, install: !values["no-install"], hooks: values.hooks ?? false });
+  }
+  if (command === "check") return (await import("./commands/check")).check(first ?? ".", values.hook ?? false);
+  if (command === "add" && first === "kernel") return (await import("./commands/setup")).addKernel(".", dryRun);
+  if (command === "add" && first === "module" && second && values.aggregate) return (await import("./commands/module")).addModule({ target: ".", name: second, aggregate: values.aggregate, dryRun });
+  if (command === "fix" && first === "structure") return (await import("./commands/structure")).fixStructure(second ?? ".", values.plan ?? false);
+  if (command === "fix" && first === "async") return (await import("./commands/rename")).renameAsync(second ?? ".");
+  if (command === "fix") return (await import("./commands/check")).fix(first ?? ".");
+  if (command === "list" || command === "explain") return rules(command, first);
+  throw new UsageError(USAGE);
+}
+
+run().then(
+  (code) => { process.exitCode = code; },
+  (error: unknown) => {
+    const usage = error instanceof UsageError || (error as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
+    console.error(usage ? (error as Error).message : error);
+    process.exitCode = 2;
+  },
+);

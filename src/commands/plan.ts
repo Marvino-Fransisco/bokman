@@ -1,0 +1,49 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+export class Plan {
+  readonly lines: string[] = [];
+  readonly target: string;
+  readonly dryRun: boolean;
+
+  constructor(target: string, dryRun: boolean) {
+    this.target = target;
+    this.dryRun = dryRun;
+  }
+
+  note(sign: "+" | "~" | "=" | "!", text: string): void {
+    this.lines.push(`${sign} ${text}`);
+  }
+
+  exists(file: string): boolean {
+    return existsSync(path.join(this.target, file));
+  }
+
+  read(file: string): string {
+    return readFileSync(path.join(this.target, file), "utf8");
+  }
+
+  write(file: string, content: string): void {
+    this.note(this.exists(file) ? "~" : "+", file);
+    if (this.dryRun) return;
+    const full = path.join(this.target, file);
+    mkdirSync(path.dirname(full), { recursive: true });
+    writeFileSync(full, content);
+  }
+
+  create(file: string, content: string): boolean {
+    if (this.exists(file)) {
+      this.note("=", `${file} kept`);
+      return false;
+    }
+    this.write(file, content);
+    return true;
+  }
+}
+
+export function filesBelow(directory: string, prefix = ""): string[] {
+  return readdirSync(path.join(directory, prefix), { withFileTypes: true })
+    .filter((entry) => entry.name !== ".DS_Store" && entry.name !== "node_modules")
+    .flatMap((entry) => (entry.isDirectory() ? filesBelow(directory, path.join(prefix, entry.name)) : [path.join(prefix, entry.name)]))
+    .sort();
+}

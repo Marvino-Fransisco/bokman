@@ -1,0 +1,41 @@
+{
+  "name": "bokman",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Architecture, Sonar and compiler rules for modular TypeScript backends",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tsconfig.json": "./tsconfig.strict.json"
+  },
+  "bin": {
+    "bokman": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "template",
+    "skills",
+    "tsconfig.strict.json",
+    "README.md",
+    "docs"
+  ],
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test ./tests",
+    "check": "bun run typecheck && bun run test && bun run build"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.0",
+    "@types/node": "^26.4.0",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.76.0"
+  }
+}

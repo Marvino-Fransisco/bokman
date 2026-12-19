@@ -1,0 +1,17 @@
+---
+name: bokman-check
+description: Run and read the bokman checks (architecture, quality, style and types). Use after every code change and before saying a change is done.
+---
+
+# bokman-check
+
+```bash
+bokman check [dir]
+```
+
+It lints the project and runs its TypeScript compiler, then ends with `CHECK OK` or `CHECK FAILED`. Warnings come from groups in `report` mode and do not fail the check; errors do.
+
+- Fix the cause in the code. Never turn a group down, add an ignore or delete a test to get `CHECK OK`. Inline `eslint-disable` comments have no effect.
+- Do not add warnings to a project in `report` mode: compare the count before and after your change.
+- `eslint . --fix` fixes imports, braces and shorthand.
+- Say which checks you ran and what they printed. When the command is missing, run `bokman setup` or the `lint` script of the project.
