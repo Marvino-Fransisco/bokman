@@ -42,7 +42,11 @@ export function locate(relative: string): Place {
 }
 
 export const pascal = (text: string) =>
-  text.split(/[^A-Za-z0-9]+/).filter(Boolean).map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
+  text
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0]!.toUpperCase() + part.slice(1))
+    .join("");
 
 export const camel = (text: string) => {
   const name = pascal(text);
@@ -50,7 +54,10 @@ export const camel = (text: string) => {
 };
 
 export const kebab = (text: string) =>
-  text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[_\s.]+/g, "-").toLowerCase();
+  text
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/[_\s.]+/g, "-")
+    .toLowerCase();
 
 export function plural(word: string, irregular: Record<string, string>): string {
   const cut = word.lastIndexOf("-") + 1;
@@ -74,7 +81,14 @@ export const dtoKind = (place: Place) => {
 export const isRegistration = (place: Place) => /\.(registration|module-definition)$/.test(place.base);
 export const isPublicApi = (place: Place) => place.layer === "api" && place.folders[0] === "public";
 export const isEntity = (place: Place) => place.layer === "domain" && /\.entity$/.test(place.base);
-export const isRepositoryContract = (place: Place) => place.layer === "domain" && /-repository$|\.repository$/.test(place.base);
-export const isOutbound = (place: Place) => place.layer === "application" && place.folders.join("/").endsWith("contracts/outbound");
+export const isRepositoryContract = (place: Place) =>
+  place.layer === "domain" && /-repository$|\.repository$/.test(place.base);
+export const isOutbound = (place: Place) =>
+  place.layer === "application" && place.folders.join("/").endsWith("contracts/outbound");
 export const isAdapterPlace = (place: Place) =>
-  place.area === "modules" && place.layer === "infrastructure" && !isRegistration(place) && !/^(configurations|constants|enumerations|sql|scripts|migrations|mappers|serializers|request|response)$/.test(place.folder);
+  place.area === "modules" &&
+  place.layer === "infrastructure" &&
+  !isRegistration(place) &&
+  !/^(configurations|constants|enumerations|sql|scripts|migrations|mappers|serializers|request|response)$/.test(
+    place.folder,
+  );

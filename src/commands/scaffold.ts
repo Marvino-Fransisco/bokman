@@ -4,9 +4,31 @@ import { UsageError } from "./context";
 import { moduleFiles } from "./module";
 import { Plan } from "./plan";
 
-export type ScaffoldOptions = { target: string; kind: string; name: string; module?: string; aggregate?: string; aggregates?: string; provider?: string; apiVersion?: string; dryRun: boolean };
+export type ScaffoldOptions = {
+  target: string;
+  kind: string;
+  name: string;
+  module?: string;
+  aggregate?: string;
+  aggregates?: string;
+  provider?: string;
+  apiVersion?: string;
+  dryRun: boolean;
+};
 
-type Names = { module: string; M: string; name: string; N: string; n: string; root: string; R: string; r: string; folder: string; many: string; base: string };
+type Names = {
+  module: string;
+  M: string;
+  name: string;
+  N: string;
+  n: string;
+  root: string;
+  R: string;
+  r: string;
+  folder: string;
+  many: string;
+  base: string;
+};
 type Output = { files: Record<string, string>; edits?: Record<string, (text: string) => string>; next: string[] };
 
 const NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/;
@@ -17,7 +39,19 @@ function namesOf(options: ScaffoldOptions): Names {
   const name = kebab(options.name);
   const root = kebab(options.aggregate ?? options.name);
   const folder = plural(root, {});
-  return { module, M: pascal(module), name, N: pascal(name), n: lower(pascal(name)), root, R: pascal(root), r: lower(pascal(root)), folder, many: lower(pascal(folder)), base: `modules/${module}` };
+  return {
+    module,
+    M: pascal(module),
+    name,
+    N: pascal(name),
+    n: lower(pascal(name)),
+    root,
+    R: pascal(root),
+    r: lower(pascal(root)),
+    folder,
+    many: lower(pascal(folder)),
+    base: `modules/${module}`,
+  };
 }
 
 const failing = (subject: string, name: string) => `import { describe, expect, test } from "bun:test";
@@ -31,8 +65,17 @@ describe("${subject}", () => {
 
 function aggregate(x: Names): Output {
   const all = moduleFiles(x.module, x.root);
-  const kept = Object.entries(all).filter(([file]) => !file.includes("/api/") && !file.endsWith(".module-definition.ts") && !file.endsWith(".handler.test.ts"));
-  return { files: Object.fromEntries(kept), next: [`implement ${x.R}Repository with the create-infrastructure skill`, ...publish(x, `create${x.R}`, `Create${x.R}Request`, `Create${x.R}Response`)] };
+  const kept = Object.entries(all).filter(
+    ([file]) =>
+      !file.includes("/api/") && !file.endsWith(".module-definition.ts") && !file.endsWith(".handler.test.ts"),
+  );
+  return {
+    files: Object.fromEntries(kept),
+    next: [
+      `implement ${x.R}Repository with the create-infrastructure skill`,
+      ...publish(x, `create${x.R}`, `Create${x.R}Request`, `Create${x.R}Response`),
+    ],
+  };
 }
 
 function publish(x: Names, method: string, input: string, output: string): string[] {
@@ -49,7 +92,13 @@ const errorOf = (x: Names) => `${x.base}/domain/${x.folder}/errors/${x.root}.err
 
 function withError(x: Names, key: string, category: string, message: string) {
   const owner = x.M === x.R ? x.M : `${x.M}.${x.R}`;
-  return (text: string) => (new RegExp(`\\b${key}\\s*:`).test(text) ? text : text.replace(/(export const \w+ = \{)/, (start) => `${start}\n  ${key}: defineError("${category}", "${owner}.${pascal(kebab(key))}", "${message}"),`));
+  return (text: string) =>
+    new RegExp(`\\b${key}\\s*:`).test(text)
+      ? text
+      : text.replace(
+          /(export const \w+ = \{)/,
+          (start) => `${start}\n  ${key}: defineError("${category}", "${owner}.${pascal(kebab(key))}", "${message}"),`,
+        );
 }
 
 function command(x: Names): Output {
@@ -83,10 +132,18 @@ export function create${x.N}Handler(${x.many}: ${x.R}Repository, clock: Clock) {
     },
     edits: {
       [errorOf(x)]: withError(x, "notFound", "NotFound", `The ${x.root.replaceAll("-", " ")} was not found.`),
-      [entityOf(x)]: (text) => `${text.trimEnd()}\n\nexport function ${x.n}(${x.r}: ${x.R}, now: Date): ${x.R} {\n  return { ...${x.r}, updatedAt: now };\n}\n`,
-      [repositoryOf(x)]: (text) => (/\bsaveAsync\(/.test(text) ? text : text.replace(/\n\}\s*$/, () => `\n  saveAsync(${x.r}: ${x.R}, signal?: AbortSignal): Promise<void>;\n}\n`)),
+      [entityOf(x)]: (text) =>
+        `${text.trimEnd()}\n\nexport function ${x.n}(${x.r}: ${x.R}, now: Date): ${x.R} {\n  return { ...${x.r}, updatedAt: now };\n}\n`,
+      [repositoryOf(x)]: (text) =>
+        /\bsaveAsync\(/.test(text)
+          ? text
+          : text.replace(/\n\}\s*$/, () => `\n  saveAsync(${x.r}: ${x.R}, signal?: AbortSignal): Promise<void>;\n}\n`),
     },
-    next: [`write the rule and the change in ${x.n} of ${entityOf(x)}`, `implement saveAsync in the repository when it is new`, ...publish(x, x.n, `${x.N}Request`, "void")],
+    next: [
+      `write the rule and the change in ${x.n} of ${entityOf(x)}`,
+      `implement saveAsync in the repository when it is new`,
+      ...publish(x, x.n, `${x.N}Request`, "void"),
+    ],
   };
 }
 
@@ -138,10 +195,16 @@ export function create${x.N}Handler(${x.n}: Query<${x.N}Criteria, ${x.N}Result |
   };
 }
 `,
-      [`tests/${x.module}/application/${x.name}.handler.test.ts`]: failing(x.name.replaceAll("-", " "), `returns the ${x.root}`),
+      [`tests/${x.module}/application/${x.name}.handler.test.ts`]: failing(
+        x.name.replaceAll("-", " "),
+        `returns the ${x.root}`,
+      ),
     },
     edits: { [errorOf(x)]: withError(x, "notFound", "NotFound", `The ${x.root.replaceAll("-", " ")} was not found.`) },
-    next: [`implement create${x.N}Query(db): Query<${x.N}Criteria, ${x.N}Result | undefined> in ${x.base}/infrastructure/postgresql/${x.folder}/queries/${x.name}.query.ts`, ...publish(x, x.n, `${x.N}Request`, `${x.N}Response`)],
+    next: [
+      `implement create${x.N}Query(db): Query<${x.N}Criteria, ${x.N}Result | undefined> in ${x.base}/infrastructure/postgresql/${x.folder}/queries/${x.name}.query.ts`,
+      ...publish(x, x.n, `${x.N}Request`, `${x.N}Response`),
+    ],
   };
 }
 
@@ -159,7 +222,10 @@ export function create${x.N}(id: string, ${x.r}Id: string, now: Date): ${x.N} {
 }
 `,
     },
-    next: [`hold the children in ${x.R} and change them only through functions of ${entityOf(x)}`, `map the table in ${x.base}/infrastructure/postgresql/${x.folder}/configurations/${x.name}.schema.ts and load it with the root`],
+    next: [
+      `hold the children in ${x.R} and change them only through functions of ${entityOf(x)}`,
+      `map the table in ${x.base}/infrastructure/postgresql/${x.folder}/configurations/${x.name}.schema.ts and load it with the root`,
+    ],
   };
 }
 
@@ -173,7 +239,11 @@ function valueObject(x: Names, shared: boolean): Output {
   const message = `The ${x.name.replaceAll("-", " ")} is invalid.`;
   return {
     files: {
-      ...(shared ? { [errors]: `import { defineError } from "@/shared-kernel/domain/errors/error-definition";\n\nexport const ${owner}Error = {\n  ${key}: defineError("Validation", "${code}.Invalid", "${message}"),\n};\n` } : {}),
+      ...(shared
+        ? {
+            [errors]: `import { defineError } from "@/shared-kernel/domain/errors/error-definition";\n\nexport const ${owner}Error = {\n  ${key}: defineError("Validation", "${code}.Invalid", "${message}"),\n};\n`,
+          }
+        : {}),
       [value]: `import { ErrorException } from "@/shared-kernel/domain/errors/error-exception";
 import { ${owner}Error } from "../errors/${shared ? x.name : x.root}.error";
 
@@ -195,7 +265,8 @@ export function create${x.N}(value: string): ${x.N} {
 }
 
 function domainService(x: Names, roots: string[]): Output {
-  if (roots.length < 2) throw new UsageError("A domain service works on at least two roots: --aggregates invoice,payment");
+  if (roots.length < 2)
+    throw new UsageError("A domain service works on at least two roots: --aggregates invoice,payment");
   const names = roots.map((root) => ({ root, R: pascal(root), r: lower(pascal(root)), folder: plural(root, {}) }));
   return {
     files: {
@@ -205,7 +276,10 @@ export function ${x.n}(${names.map((item) => `${item.r}: ${item.R}`).join(", ")}
   return [${names.map((item) => item.r).join(", ")}];
 }
 `,
-      [`tests/${x.module}/domain/${x.name}.test.ts`]: failing(x.name.replaceAll("-", " "), "applies the rule to both roots"),
+      [`tests/${x.module}/domain/${x.name}.test.ts`]: failing(
+        x.name.replaceAll("-", " "),
+        "applies the rule to both roots",
+      ),
     },
     next: [`write the rule in ${x.base}/domain/services/${x.name}.ts; load and save the roots in the command handler`],
   };
@@ -231,47 +305,73 @@ export function create${x.N}Worker(work: (signal: AbortSignal) => Promise<unknow
   };
 }
 `,
-      [`tests/${x.module}/api/workers/${x.name}.worker.test.ts`]: failing(`${x.name.replaceAll("-", " ")} worker`, "runs until it is stopped"),
+      [`tests/${x.module}/api/workers/${x.name}.worker.test.ts`]: failing(
+        `${x.name.replaceAll("-", " ")} worker`,
+        "runs until it is stopped",
+      ),
     },
-    next: [`start it in a host: create${x.N}Worker((signal) => ${lower(x.M)}.<method>Async(signal), intervalMs).runAsync(signal)`],
+    next: [
+      `start it in a host: create${x.N}Worker((signal) => ${lower(x.M)}.<method>Async(signal), intervalMs).runAsync(signal)`,
+    ],
   };
 }
 
 function wire(x: Names, options: ScaffoldOptions, direction: "request" | "response"): Output {
   const version = options.apiVersion ?? "1";
-  if (!options.provider || !NAME.test(options.provider) || !/^[1-9]\d*$/.test(version)) throw new UsageError(`Use: bokman add external-${direction} <name> --module <module> --provider <provider> [--api-version 1]`);
+  if (!options.provider || !NAME.test(options.provider) || !/^[1-9]\d*$/.test(version))
+    throw new UsageError(
+      `Use: bokman add external-${direction} <name> --module <module> --provider <provider> [--api-version 1]`,
+    );
   const provider = kebab(options.provider);
   const type = `${pascal(provider)}${x.N}${pascal(direction)}`;
   return {
-    files: { [`${x.base}/infrastructure/${provider}/v${version}/dtos/${direction}/${provider}-${x.name}.${direction}.ts`]: `export type ${type} = {\n  readonly id: string;\n};\n` },
+    files: {
+      [`${x.base}/infrastructure/${provider}/v${version}/dtos/${direction}/${provider}-${x.name}.${direction}.ts`]: `export type ${type} = {\n  readonly id: string;\n};\n`,
+    },
     next: [`describe the fields exactly as ${pascal(provider)} sends them, and map them in v${version}/mappers`],
   };
 }
 
 function build(options: ScaffoldOptions, x: Names): Output {
   switch (options.kind) {
-    case "aggregate": return aggregate(x);
-    case "entity": return entity(x);
-    case "value-object": return valueObject(x, !options.aggregate);
-    case "domain-service": return domainService(x, (options.aggregates ?? "").split(",").filter(Boolean).map(kebab));
-    case "command": return command(x);
-    case "query": return query(x);
-    case "worker": return worker(x);
-    case "external-request": return wire(x, options, "request");
-    case "external-response": return wire(x, options, "response");
-    default: throw new UsageError(`'${options.kind}' cannot be added; see bokman --help`);
+    case "aggregate":
+      return aggregate(x);
+    case "entity":
+      return entity(x);
+    case "value-object":
+      return valueObject(x, !options.aggregate);
+    case "domain-service":
+      return domainService(x, (options.aggregates ?? "").split(",").filter(Boolean).map(kebab));
+    case "command":
+      return command(x);
+    case "query":
+      return query(x);
+    case "worker":
+      return worker(x);
+    case "external-request":
+      return wire(x, options, "request");
+    case "external-response":
+      return wire(x, options, "response");
+    default:
+      throw new UsageError(`'${options.kind}' cannot be added; see bokman --help`);
   }
 }
 
 export function scaffold(options: ScaffoldOptions): number {
-  if (!NAME.test(options.name) || !options.module || !NAME.test(options.module)) throw new UsageError(`Use: bokman add ${options.kind} <name> --module <module>`);
+  if (!NAME.test(options.name) || !options.module || !NAME.test(options.module))
+    throw new UsageError(`Use: bokman add ${options.kind} <name> --module <module>`);
   const needsRoot = /^(entity|command|query)$/.test(options.kind);
   if (needsRoot && !options.aggregate) throw new UsageError(`bokman add ${options.kind} needs --aggregate <root>`);
-  if (options.aggregate && !NAME.test(options.aggregate)) throw new UsageError("--aggregate takes the root, such as invoice");
+  if (options.aggregate && !NAME.test(options.aggregate))
+    throw new UsageError("--aggregate takes the root, such as invoice");
   const x = namesOf(options);
   const plan = new Plan(path.resolve(options.target), options.dryRun);
-  if (!plan.exists(x.base)) throw new UsageError(`${x.base} does not exist; start with bokman add module ${x.module} --aggregate <root>`);
-  if (options.aggregate && !plan.exists(entityOf(x))) throw new UsageError(`${entityOf(x)} does not exist; start with bokman add aggregate ${x.root} --module ${x.module}`);
+  if (!plan.exists(x.base))
+    throw new UsageError(`${x.base} does not exist; start with bokman add module ${x.module} --aggregate <root>`);
+  if (options.aggregate && !plan.exists(entityOf(x)))
+    throw new UsageError(
+      `${entityOf(x)} does not exist; start with bokman add aggregate ${x.root} --module ${x.module}`,
+    );
   const output = build(options, x);
   const edits = Object.entries(output.edits ?? {});
   const taken = Object.keys(output.files).find((file) => plan.exists(file));
@@ -284,6 +384,8 @@ export function scaffold(options: ScaffoldOptions): number {
     const after = change(before);
     if (after !== before) plan.write(file, after);
   }
-  console.log(`${options.dryRun ? "PLAN" : "CREATED"} ${options.kind} ${x.name}\n${plan.lines.join("\n")}\nNext:\n${output.next.map((item) => `- ${item}`).join("\n")}`);
+  console.log(
+    `${options.dryRun ? "PLAN" : "CREATED"} ${options.kind} ${x.name}\n${plan.lines.join("\n")}\nNext:\n${output.next.map((item) => `- ${item}`).join("\n")}`,
+  );
   return 0;
 }

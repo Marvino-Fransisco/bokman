@@ -9,7 +9,12 @@ async function load(target: string, fixes = false): Promise<ESLint> {
   const { readdirSync } = await import("node:fs");
   if (readdirSync(target).some((name) => CONFIG.test(name))) return new ESLint({ cwd: target, fix: fixes });
   const { default: bokman } = await import("../index");
-  return new ESLint({ cwd: target, fix: fixes, overrideConfigFile: true, overrideConfig: bokman({ root: target, architecture: "report", sonar: "report", style: "report" }) });
+  return new ESLint({
+    cwd: target,
+    fix: fixes,
+    overrideConfigFile: true,
+    overrideConfig: bokman({ root: target, architecture: "report", sonar: "report", style: "report" }),
+  });
 }
 
 export async function fix(directory: string): Promise<number> {
@@ -45,6 +50,8 @@ export async function check(directory: string, hook: boolean): Promise<number> {
     return failed ? 2 : 0;
   }
   if (output) console.log(output);
-  console.log(`CHECK ${failed ? "FAILED" : "OK"}: ${errors} errors, ${warnings} warnings, types ${compiler ? "failed" : "ok"}`);
+  console.log(
+    `CHECK ${failed ? "FAILED" : "OK"}: ${errors} errors, ${warnings} warnings, types ${compiler ? "failed" : "ok"}`,
+  );
   return failed ? 1 : 0;
 }

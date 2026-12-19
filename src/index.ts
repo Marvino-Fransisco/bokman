@@ -26,7 +26,11 @@ const TESTS = ["tests/**/*.ts", "**/*.test.ts", "**/*.spec.ts"];
 
 export const plugin: ESLint.Plugin = {
   meta: { name: "bokman", version: "0.1.0" },
-  rules: { ...Object.fromEntries(architectureRules.map((rule): [string, Rule.RuleModule] => [rule.id.toLowerCase(), rule])), ...compilerRules, ...sonarRules },
+  rules: {
+    ...Object.fromEntries(architectureRules.map((rule): [string, Rule.RuleModule] => [rule.id.toLowerCase(), rule])),
+    ...compilerRules,
+    ...sonarRules,
+  },
 };
 
 export { architectureRules };
@@ -42,7 +46,16 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
     highRiskNames: options.highRiskNames ?? [],
   };
   return [
-    { name: "bokman/ignores", ignores: ["**/node_modules/**", "**/dist/**", "**/migrations/**", "**/*.generated.ts", ...(options.ignores ?? [])] },
+    {
+      name: "bokman/ignores",
+      ignores: [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/migrations/**",
+        "**/*.generated.ts",
+        ...(options.ignores ?? []),
+      ],
+    },
     {
       name: "bokman/rules",
       files: ["**/*.ts"],
@@ -55,12 +68,24 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
         ...Object.fromEntries(Object.keys(compilerRules).map((id) => [`bokman/${id}`, architecture])),
         ...Object.fromEntries(Object.keys(sonarRules).map((id) => [`bokman/${id}`, sonar])),
         "no-empty": sonar,
-        "no-magic-numbers": [sonar, { ignore: [-1, 0, 1], ignoreArrayIndexes: true, ignoreDefaultValues: true, ignoreClassFieldInitialValues: true }],
+        "no-magic-numbers": [
+          sonar,
+          {
+            ignore: [-1, 0, 1],
+            ignoreArrayIndexes: true,
+            ignoreDefaultValues: true,
+            ignoreClassFieldInitialValues: true,
+          },
+        ],
         "max-depth": [sonar, MAX_DEPTH],
         "max-lines-per-function": [sonar, { max: MAX_FUNCTION_LINES }],
         "@typescript-eslint/no-unused-vars": [sonar, { args: "after-used", argsIgnorePattern: "^_" }],
         "@typescript-eslint/consistent-type-imports": [style, { fixStyle: "inline-type-imports" }],
-        "@typescript-eslint/naming-convention": [style, { selector: "typeLike", format: ["PascalCase"], custom: { regex: "^I[A-Z][a-z]", match: false } }, { selector: "function", format: ["camelCase"] }],
+        "@typescript-eslint/naming-convention": [
+          style,
+          { selector: "typeLike", format: ["PascalCase"], custom: { regex: "^I[A-Z][a-z]", match: false } },
+          { selector: "function", format: ["camelCase"] },
+        ],
         curly: [style, "all"],
         eqeqeq: style,
         "no-var": style,
@@ -72,7 +97,13 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
     {
       name: "bokman/tests",
       files: TESTS,
-      rules: { "no-magic-numbers": "off", "bokman/s1192": "off", "bokman/s1871": "off", "bokman/s3923": "off", "bokman/s4144": "off" },
+      rules: {
+        "no-magic-numbers": "off",
+        "bokman/s1192": "off",
+        "bokman/s1871": "off",
+        "bokman/s3923": "off",
+        "bokman/s4144": "off",
+      },
     },
   ];
 }

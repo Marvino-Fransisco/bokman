@@ -25,8 +25,14 @@ describe("setup", () => {
   test("a new project and a generated module have no violations in strict mode", async () => {
     const root = project();
     expect(run(root)).toBe(0);
-    for (const [name, aggregate] of [["billing", "invoice"], ["order", "order"], ["price-list", "price-category"]] as const) addModule({ target: root, name, aggregate, dryRun: false });
-    const add = (kind: string, name: string, extra = {}) => expect(scaffold({ target: root, kind, name, module: "billing", dryRun: false, ...extra })).toBe(0);
+    for (const [name, aggregate] of [
+      ["billing", "invoice"],
+      ["order", "order"],
+      ["price-list", "price-category"],
+    ] as const)
+      addModule({ target: root, name, aggregate, dryRun: false });
+    const add = (kind: string, name: string, extra = {}) =>
+      expect(scaffold({ target: root, kind, name, module: "billing", dryRun: false, ...extra })).toBe(0);
     add("aggregate", "payment");
     add("entity", "invoice-line", { aggregate: "invoice" });
     add("value-object", "invoice-number", { aggregate: "invoice" });
@@ -40,12 +46,20 @@ describe("setup", () => {
     const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: bokman({ root }) });
     const results = await eslint.lintFiles(["."]);
     expect(results.length).toBeGreaterThan(40);
-    expect(results.flatMap((result) => result.messages.map((message) => `${path.relative(root, result.filePath)}:${message.line} ${message.message}`))).toEqual([]);
+    expect(
+      results.flatMap((result) =>
+        result.messages.map((message) => `${path.relative(root, result.filePath)}:${message.line} ${message.message}`),
+      ),
+    ).toEqual([]);
     expect(read(root, "eslint.config.mjs")).toContain('architecture: "strict"');
   });
 
   test("an existing project keeps its files and starts in report mode", () => {
-    const root = project({ "package.json": '{"name":"shop","scripts":{"lint":"mine"}}', "CLAUDE.md": "# Mine\n", "AGENTS.md": "# Team\n" });
+    const root = project({
+      "package.json": '{"name":"shop","scripts":{"lint":"mine"}}',
+      "CLAUDE.md": "# Mine\n",
+      "AGENTS.md": "# Team\n",
+    });
     run(root);
     const manifest = JSON.parse(read(root, "package.json"));
     expect(manifest.name).toBe("shop");
@@ -74,7 +88,14 @@ describe("setup", () => {
     const root = project();
     run(root);
     addModule({ target: root, name: "billing", aggregate: "invoice", dryRun: false });
-    const command = { target: root, kind: "command", name: "cancel-invoice", module: "billing", aggregate: "invoice", dryRun: false };
+    const command = {
+      target: root,
+      kind: "command",
+      name: "cancel-invoice",
+      module: "billing",
+      aggregate: "invoice",
+      dryRun: false,
+    };
     scaffold(command);
     const entity = read(root, "modules/billing/domain/invoices/invoice.entity.ts");
     expect(() => scaffold(command)).toThrow("already exists");
@@ -84,12 +105,26 @@ describe("setup", () => {
 
   test("check config finds credentials and accepts placeholders", () => {
     expect(verifyConfig(project({ "app.json": '{"url":"postgres://admin:hunter2@db/app"}' }))).toBe(1);
-    expect(verifyConfig(project({ ".env.example": "DATABASE_URL=postgres://postgres:postgres@localhost/app" }))).toBe(0);
+    expect(verifyConfig(project({ ".env.example": "DATABASE_URL=postgres://postgres:postgres@localhost/app" }))).toBe(
+      0,
+    );
   });
 
   test("the env guard blocks secrets and allows templates", () => {
-    for (const [tool, input] of [["Read", { file_path: "/a/.env" }], ["Bash", { command: "cat apps/.env.local" }], ["Grep", { glob: ".env*" }], ["Glob", { pattern: "**/.env" }], ["MultiEdit", { edits: [{ file_path: ".env" }] }]] as const) expect(blocked(tool, input)).toBe(true);
-    for (const [tool, input] of [["Read", { file_path: "/a/.env.example" }], ["Bash", { command: "echo process.env.PORT" }], ["Read", { file_path: "src/env.options.ts" }]] as const) expect(blocked(tool, input)).toBe(false);
+    for (const [tool, input] of [
+      ["Read", { file_path: "/a/.env" }],
+      ["Bash", { command: "cat apps/.env.local" }],
+      ["Grep", { glob: ".env*" }],
+      ["Glob", { pattern: "**/.env" }],
+      ["MultiEdit", { edits: [{ file_path: ".env" }] }],
+    ] as const)
+      expect(blocked(tool, input)).toBe(true);
+    for (const [tool, input] of [
+      ["Read", { file_path: "/a/.env.example" }],
+      ["Bash", { command: "echo process.env.PORT" }],
+      ["Read", { file_path: "src/env.options.ts" }],
+    ] as const)
+      expect(blocked(tool, input)).toBe(false);
   });
 
   test("a dry run writes nothing", () => {

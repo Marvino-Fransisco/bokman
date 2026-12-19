@@ -36,10 +36,20 @@ async function run(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      strict: { type: "boolean" }, report: { type: "boolean" }, hooks: { type: "boolean" }, hook: { type: "boolean" },
-      module: { type: "string" }, aggregates: { type: "string" }, provider: { type: "string" },
-      "no-install": { type: "boolean" }, "dry-run": { type: "boolean" }, aggregate: { type: "string" },
-      plan: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" }, "api-version": { type: "string" },
+      strict: { type: "boolean" },
+      report: { type: "boolean" },
+      hooks: { type: "boolean" },
+      hook: { type: "boolean" },
+      module: { type: "string" },
+      aggregates: { type: "string" },
+      provider: { type: "string" },
+      "no-install": { type: "boolean" },
+      "dry-run": { type: "boolean" },
+      aggregate: { type: "string" },
+      plan: { type: "boolean" },
+      help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
+      "api-version": { type: "string" },
     },
   });
   const [command, first, second] = positionals;
@@ -55,15 +65,37 @@ async function run(): Promise<number> {
   if (command === "setup" || command === "install") {
     if (values.strict && values.report) throw new UsageError("Choose --strict or --report");
     const { setup } = await import("./commands/setup");
-    return setup({ target: first ?? ".", ...(values.strict ? { mode: "strict" } : values.report ? { mode: "report" } : {}), dryRun, install: !values["no-install"], hooks: values.hooks ?? false });
+    return setup({
+      target: first ?? ".",
+      ...(values.strict ? { mode: "strict" } : values.report ? { mode: "report" } : {}),
+      dryRun,
+      install: !values["no-install"],
+      hooks: values.hooks ?? false,
+    });
   }
   if (command === "guard") return (await import("./commands/guard")).guard();
-  if (command === "check" && first === "config") return (await import("./commands/verify-config")).verifyConfig(second ?? ".");
+  if (command === "check" && first === "config")
+    return (await import("./commands/verify-config")).verifyConfig(second ?? ".");
   if (command === "check") return (await import("./commands/check")).check(first ?? ".", values.hook ?? false);
   if (command === "add" && first === "kernel") return (await import("./commands/setup")).addKernel(".", dryRun);
-  if (command === "add" && first === "module" && second && values.aggregate) return (await import("./commands/module")).addModule({ target: ".", name: second, aggregate: values.aggregate, dryRun });
-  if (command === "add" && first && first !== "module" && second) return (await import("./commands/scaffold")).scaffold({ target: ".", kind: first, name: second, dryRun, ...values, ...(values["api-version"] ? { apiVersion: values["api-version"] } : {}) });
-  if (command === "fix" && first === "structure") return (await import("./commands/structure")).fixStructure(second ?? ".", values.plan ?? false);
+  if (command === "add" && first === "module" && second && values.aggregate)
+    return (await import("./commands/module")).addModule({
+      target: ".",
+      name: second,
+      aggregate: values.aggregate,
+      dryRun,
+    });
+  if (command === "add" && first && first !== "module" && second)
+    return (await import("./commands/scaffold")).scaffold({
+      target: ".",
+      kind: first,
+      name: second,
+      dryRun,
+      ...values,
+      ...(values["api-version"] ? { apiVersion: values["api-version"] } : {}),
+    });
+  if (command === "fix" && first === "structure")
+    return (await import("./commands/structure")).fixStructure(second ?? ".", values.plan ?? false);
   if (command === "fix" && first === "async") return (await import("./commands/rename")).renameAsync(second ?? ".");
   if (command === "fix") return (await import("./commands/check")).fix(first ?? ".");
   if (command === "list" || command === "explain") return rules(command, first);
@@ -71,7 +103,9 @@ async function run(): Promise<number> {
 }
 
 run().then(
-  (code) => { process.exitCode = code; },
+  (code) => {
+    process.exitCode = code;
+  },
   (error: unknown) => {
     const usage = error instanceof UsageError || (error as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
     console.error(usage ? (error as Error).message : error);

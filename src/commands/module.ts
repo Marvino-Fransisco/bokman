@@ -147,13 +147,17 @@ describe("create ${root}", () => {
 }
 
 export function addModule(options: ModuleOptions): number {
-  if (!NAME.test(options.name) || !NAME.test(options.aggregate)) throw new UsageError("Names use letters, digits and dashes, such as billing or price-list");
+  if (!NAME.test(options.name) || !NAME.test(options.aggregate))
+    throw new UsageError("Names use letters, digits and dashes, such as billing or price-list");
   const plan = new Plan(path.resolve(options.target), options.dryRun);
-  if (!plan.exists("shared-kernel/domain/errors/error-exception.ts")) throw new UsageError("This project has no bokman shared kernel; run bokman add kernel first");
+  if (!plan.exists("shared-kernel/domain/errors/error-exception.ts"))
+    throw new UsageError("This project has no bokman shared kernel; run bokman add kernel first");
   const files = moduleFiles(options.name, options.aggregate);
   const taken = Object.keys(files).find((file) => plan.exists(file));
   if (taken) throw new UsageError(`${taken} already exists; nothing was changed`);
   for (const [file, content] of Object.entries(files)) plan.write(file, content);
-  console.log(`${options.dryRun ? "PLAN" : "CREATED"} module ${kebab(options.name)}\n${plan.lines.join("\n")}\nNext: implement ${pascal(kebab(options.aggregate))}Repository in infrastructure, compose the module in hosts, then run bokman check`);
+  console.log(
+    `${options.dryRun ? "PLAN" : "CREATED"} module ${kebab(options.name)}\n${plan.lines.join("\n")}\nNext: implement ${pascal(kebab(options.aggregate))}Repository in infrastructure, compose the module in hosts, then run bokman check`,
+  );
   return 0;
 }

@@ -44,6 +44,8 @@ export class Plan {
 export function filesBelow(directory: string, prefix = ""): string[] {
   return readdirSync(path.join(directory, prefix), { withFileTypes: true })
     .filter((entry) => entry.name !== ".DS_Store" && entry.name !== "node_modules")
-    .flatMap((entry) => (entry.isDirectory() ? filesBelow(directory, path.join(prefix, entry.name)) : [path.join(prefix, entry.name)]))
+    .flatMap((entry) =>
+      entry.isDirectory() ? filesBelow(directory, path.join(prefix, entry.name)) : [path.join(prefix, entry.name)],
+    )
     .sort();
 }

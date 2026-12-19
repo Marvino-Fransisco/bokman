@@ -13,7 +13,8 @@ function read(root: string, directory: string, files: SourceFile[]): void {
     if (entry.name.startsWith(".") || SKIPPED.has(entry.name)) continue;
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) read(root, full, files);
-    else if (/\.ts$/.test(entry.name)) files.push({ place: locate(path.relative(root, full)), text: readFileSync(full, "utf8") });
+    else if (/\.ts$/.test(entry.name))
+      files.push({ place: locate(path.relative(root, full)), text: readFileSync(full, "utf8") });
   }
 }
 

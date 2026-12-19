@@ -3,15 +3,27 @@ import path from "node:path";
 import ts from "typescript";
 import { UsageError } from "./context";
 
-export type Reference = { start: number; end: number; specifier: string; literal: [number, number]; target: string | undefined; statement: ts.ImportDeclaration | ts.ExportDeclaration | undefined };
+export type Reference = {
+  start: number;
+  end: number;
+  specifier: string;
+  literal: [number, number];
+  target: string | undefined;
+  statement: ts.ImportDeclaration | ts.ExportDeclaration | undefined;
+};
 export type Module = { file: string; text: string; source: ts.SourceFile; references: Reference[]; barrel: boolean };
 
 export function aliasesOf(root: string): Record<string, string> {
   const file = path.join(root, "tsconfig.json");
   if (!existsSync(file)) return { "@/": "" };
-  const paths = ts.readConfigFile(file, (name) => readFileSync(name, "utf8")).config?.compilerOptions?.paths as Record<string, string[]> | undefined;
+  const paths = ts.readConfigFile(file, (name) => readFileSync(name, "utf8")).config?.compilerOptions?.paths as
+    Record<string, string[]> | undefined;
   if (!paths) return { "@/": "" };
-  return Object.fromEntries(Object.entries(paths).filter(([key, value]) => key.endsWith("*") && value[0]?.endsWith("*")).map(([key, value]) => [key.slice(0, -1), path.posix.normalize(value[0]!.slice(0, -1)).replace(/^\.\/?/, "")]));
+  return Object.fromEntries(
+    Object.entries(paths)
+      .filter(([key, value]) => key.endsWith("*") && value[0]?.endsWith("*"))
+      .map(([key, value]) => [key.slice(0, -1), path.posix.normalize(value[0]!.slice(0, -1)).replace(/^\.\/?/, "")]),
+  );
 }
 
 export class Project {
@@ -30,25 +42,42 @@ export class Project {
       const add = (literal: ts.Node, statement?: ts.ImportDeclaration | ts.ExportDeclaration) => {
         if (!ts.isStringLiteralLike(literal)) return;
         const node = statement ?? literal;
-        references.push({ start: node.getStart(source), end: node.getEnd(), specifier: literal.text, literal: [literal.getStart(source), literal.getEnd()], target: this.resolve(literal.text, file, known), statement });
+        references.push({
+          start: node.getStart(source),
+          end: node.getEnd(),
+          specifier: literal.text,
+          literal: [literal.getStart(source), literal.getEnd()],
+          target: this.resolve(literal.text, file, known),
+          statement,
+        });
       };
       const visit = (node: ts.Node): void => {
-        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) add(node.moduleSpecifier, node);
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier)
+          add(node.moduleSpecifier, node);
         else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) add(node.argument.literal);
-        else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0]) add(node.arguments[0]);
+        else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0])
+          add(node.arguments[0]);
         ts.forEachChild(node, visit);
       };
       visit(source);
-      const barrel = source.statements.length > 0 && source.statements.every((item) => ts.isExportDeclaration(item) && item.moduleSpecifier);
+      const barrel =
+        source.statements.length > 0 &&
+        source.statements.every((item) => ts.isExportDeclaration(item) && item.moduleSpecifier);
       this.modules.set(file, { file, text, source, references, barrel });
     }
   }
 
   private resolve(specifier: string, from: string, known: Set<string>): string | undefined {
     const alias = Object.keys(this.aliases).find((prefix) => specifier.startsWith(prefix));
-    const base = specifier.startsWith(".") ? path.posix.join(path.posix.dirname(from), specifier) : alias === undefined ? undefined : path.posix.join(this.aliases[alias]!, specifier.slice(alias.length));
+    const base = specifier.startsWith(".")
+      ? path.posix.join(path.posix.dirname(from), specifier)
+      : alias === undefined
+        ? undefined
+        : path.posix.join(this.aliases[alias]!, specifier.slice(alias.length));
     if (base === undefined) return undefined;
-    return [base, `${base}.ts`, `${base}/index.ts`, base.replace(/\.js$/, ".ts")].find((candidate) => known.has(candidate));
+    return [base, `${base}.ts`, `${base}/index.ts`, base.replace(/\.js$/, ".ts")].find((candidate) =>
+      known.has(candidate),
+    );
   }
 
   exportsOf(file: string, seen = new Set<string>()): Map<string, string> {
@@ -61,12 +90,17 @@ export class Project {
         const target = module.references.find((item) => item.statement === statement)?.target;
         const below = target ? this.exportsOf(target, new Set(seen)) : new Map<string, string>();
         if (!statement.exportClause) below.forEach((origin, name) => found.set(name, origin));
-        else if (ts.isNamedExports(statement.exportClause)) for (const item of statement.exportClause.elements) found.set(item.name.text, item.propertyName ? file : (below.get(item.name.text) ?? file));
+        else if (ts.isNamedExports(statement.exportClause))
+          for (const item of statement.exportClause.elements)
+            found.set(item.name.text, item.propertyName ? file : (below.get(item.name.text) ?? file));
         continue;
       }
-      const exported = ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword);
+      const exported =
+        ts.canHaveModifiers(statement) &&
+        ts.getModifiers(statement)?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword);
       if (!exported) continue;
-      if (ts.isVariableStatement(statement)) for (const item of statement.declarationList.declarations) found.set(item.name.getText(module.source), file);
+      if (ts.isVariableStatement(statement))
+        for (const item of statement.declarationList.declarations) found.set(item.name.getText(module.source), file);
       else {
         const name = (statement as ts.DeclarationStatement).name;
         if (name) found.set(name.getText(module.source), file);
@@ -77,7 +111,11 @@ export class Project {
 
   specifier(from: string, to: string): string {
     const bare = to.replace(/\.ts$/, "");
-    const owner = (file: string) => file.split("/").slice(0, file.startsWith("modules/") ? 2 : 1).join("/");
+    const owner = (file: string) =>
+      file
+        .split("/")
+        .slice(0, file.startsWith("modules/") ? 2 : 1)
+        .join("/");
     const alias = Object.entries(this.aliases).find(([, base]) => bare.startsWith(base));
     if (alias && owner(from) !== owner(to)) return alias[0] + bare.slice(alias[1].length);
     const relative = path.posix.relative(path.posix.dirname(from), bare);
@@ -95,7 +133,12 @@ export class Project {
         text = text.slice(0, item.start) + this.expand(module, item, from, at) + text.slice(item.end);
       } else if (from !== file || at(item.target) !== item.target) {
         const quote = module.text[item.literal[0]]!;
-        text = text.slice(0, item.literal[0]) + quote + this.specifier(from, at(item.target)) + quote + text.slice(item.literal[1]);
+        text =
+          text.slice(0, item.literal[0]) +
+          quote +
+          this.specifier(from, at(item.target)) +
+          quote +
+          text.slice(item.literal[1]);
       }
     }
     return text;
@@ -108,7 +151,8 @@ export class Project {
     };
     const statement = item.statement;
     const clause = statement && ts.isImportDeclaration(statement) ? statement.importClause : undefined;
-    if (!clause?.namedBindings || !ts.isNamedImports(clause.namedBindings) || clause.name) return fail(`uses the barrel ${item.target} without named imports`);
+    if (!clause?.namedBindings || !ts.isNamedImports(clause.namedBindings) || clause.name)
+      return fail(`uses the barrel ${item.target} without named imports`);
     const origins = this.exportsOf(item.target!);
     const groups = new Map<string, string[]>();
     for (const element of clause.namedBindings.elements) {
@@ -117,6 +161,8 @@ export class Project {
       groups.set(origin, [...(groups.get(origin) ?? []), element.getText(module.source)]);
     }
     const prefix = clause.phaseModifier === ts.SyntaxKind.TypeKeyword ? "import type" : "import";
-    return [...groups].map(([origin, names]) => `${prefix} { ${names.join(", ")} } from "${this.specifier(from, at(origin))}";`).join("\n");
+    return [...groups]
+      .map(([origin, names]) => `${prefix} { ${names.join(", ")} } from "${this.specifier(from, at(origin))}";`)
+      .join("\n");
   }
 }

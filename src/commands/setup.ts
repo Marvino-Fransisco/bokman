@@ -5,12 +5,28 @@ import { packageRoot, packageSpec } from "./context";
 import { filesBelow, Plan } from "./plan";
 import { installSkills } from "./skills";
 
-export type SetupOptions = { target: string; mode?: "report" | "strict"; dryRun: boolean; install: boolean; hooks: boolean };
+export type SetupOptions = {
+  target: string;
+  mode?: "report" | "strict";
+  dryRun: boolean;
+  install: boolean;
+  hooks: boolean;
+};
 
-type Manifest = { name?: string; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string>; [key: string]: unknown };
+type Manifest = {
+  name?: string;
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  [key: string]: unknown;
+};
 
 const BLOCK = /<!-- bokman:begin -->[\s\S]*?<!-- bokman:end -->/;
-const RENAMED: Record<string, string> = { gitignore: ".gitignore", editorconfig: ".editorconfig", "env.example": ".env.example" };
+const RENAMED: Record<string, string> = {
+  gitignore: ".gitignore",
+  editorconfig: ".editorconfig",
+  "env.example": ".env.example",
+};
 const CONFIGS = ["js", "mjs", "cjs", "ts", "mts", "cts"].map((extension) => `eslint.config.${extension}`);
 
 const agents = `<!-- bokman:begin -->
@@ -31,7 +47,9 @@ export default bokman({
 });
 `;
 
-const isEmpty = (target: string) => !existsSync(target) || readdirSync(target).every((name) => /^(\.git|\.DS_Store|README\.md|LICENSE|\.gitignore)$/.test(name));
+const isEmpty = (target: string) =>
+  !existsSync(target) ||
+  readdirSync(target).every((name) => /^(\.git|\.DS_Store|README\.md|LICENSE|\.gitignore)$/.test(name));
 
 function manager(target: string): string {
   if (existsSync(path.join(target, "pnpm-lock.yaml"))) return "pnpm";
@@ -42,24 +60,45 @@ function manager(target: string): string {
 
 function bootstrap(plan: Plan): void {
   const source = path.join(packageRoot, "template");
-  for (const file of filesBelow(source)) plan.create(RENAMED[file] ?? file, readFileSync(path.join(source, file), "utf8"));
+  for (const file of filesBelow(source))
+    plan.create(RENAMED[file] ?? file, readFileSync(path.join(source, file), "utf8"));
 }
 
 export function addKernel(target: string, dryRun: boolean): number {
   const plan = new Plan(path.resolve(target), dryRun);
   const source = path.join(packageRoot, "template");
-  for (const file of filesBelow(source).filter((item) => /^(shared-kernel|platform)\//.test(item))) plan.create(file, readFileSync(path.join(source, file), "utf8"));
-  console.log(`${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext: the platform needs elysia and zod, and imports use the @/ alias`);
+  for (const file of filesBelow(source).filter((item) => /^(shared-kernel|platform)\//.test(item)))
+    plan.create(file, readFileSync(path.join(source, file), "utf8"));
+  console.log(
+    `${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext: the platform needs elysia and zod, and imports use the @/ alias`,
+  );
   return 0;
 }
 
 function manifest(plan: Plan, fresh: boolean): void {
   const before = plan.exists("package.json") ? plan.read("package.json") : undefined;
-  const value: Manifest = before ? JSON.parse(before) : { name: path.basename(plan.target).toLowerCase().replace(/[^a-z0-9-]+/g, "-"), private: true, type: "module" };
-  const scripts = { lint: "bokman check", typecheck: "tsc --noEmit", ...(fresh ? { start: "bun hosts/api/main.ts", dev: "bun --watch hosts/api/main.ts", test: "bun test" } : {}) };
+  const value: Manifest = before
+    ? JSON.parse(before)
+    : {
+        name: path
+          .basename(plan.target)
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, "-"),
+        private: true,
+        type: "module",
+      };
+  const scripts = {
+    lint: "bokman check",
+    typecheck: "tsc --noEmit",
+    ...(fresh ? { start: "bun hosts/api/main.ts", dev: "bun --watch hosts/api/main.ts", test: "bun test" } : {}),
+  };
   value.scripts = { ...scripts, ...value.scripts };
   if (fresh) value.dependencies = { elysia: "^1.4.30", zod: "^4.5.4", ...value.dependencies };
-  value.devDependencies = { eslint: "^10.17.0", ...(fresh ? { "@types/bun": "^1.4.0", typescript: "^7.0.2" } : {}), ...value.devDependencies };
+  value.devDependencies = {
+    eslint: "^10.17.0",
+    ...(fresh ? { "@types/bun": "^1.4.0", typescript: "^7.0.2" } : {}),
+    ...value.devDependencies,
+  };
   if (!value.dependencies?.["bokman"]) value.devDependencies["bokman"] ??= packageSpec(plan.target);
   const after = JSON.stringify(value, null, 2) + "\n";
   if (after === before) plan.note("=", "package.json unchanged");
@@ -68,11 +107,14 @@ function manifest(plan: Plan, fresh: boolean): void {
 
 function instructions(plan: Plan): void {
   const before = plan.exists("AGENTS.md") ? plan.read("AGENTS.md") : "";
-  const after = BLOCK.test(before) ? before.replace(BLOCK, () => agents) : `${before.trimEnd()}${before.trim() ? "\n\n" : ""}${agents}\n`;
+  const after = BLOCK.test(before)
+    ? before.replace(BLOCK, () => agents)
+    : `${before.trimEnd()}${before.trim() ? "\n\n" : ""}${agents}\n`;
   if (after === before) plan.note("=", "AGENTS.md unchanged");
   else plan.write("AGENTS.md", after);
   if (!plan.exists("CLAUDE.md")) plan.write("CLAUDE.md", "@AGENTS.md\n");
-  else if (!plan.read("CLAUDE.md").includes("@AGENTS.md")) plan.write("CLAUDE.md", `${plan.read("CLAUDE.md").trimEnd()}\n\n@AGENTS.md\n`);
+  else if (!plan.read("CLAUDE.md").includes("@AGENTS.md"))
+    plan.write("CLAUDE.md", `${plan.read("CLAUDE.md").trimEnd()}\n\n@AGENTS.md\n`);
 }
 
 function hooks(plan: Plan): void {
@@ -83,8 +125,29 @@ function hooks(plan: Plan): void {
   if (hasCheck && hasGuard) return plan.note("=", `${file} unchanged`);
   const value = JSON.parse(before);
   value.hooks ??= {};
-  if (!hasCheck) value.hooks.Stop = [...(value.hooks.Stop ?? []), { hooks: [{ type: "command", command: 'cd "$CLAUDE_PROJECT_DIR" && node node_modules/bokman/dist/cli.js check --hook', timeout: 120 }] }];
-  if (!hasGuard) value.hooks.PreToolUse = [...(value.hooks.PreToolUse ?? []), { matcher: "Bash|Read|Edit|Write|NotebookEdit|Glob|Grep", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/node_modules/bokman/dist/cli.js" guard', timeout: 10 }] }];
+  if (!hasCheck)
+    value.hooks.Stop = [
+      ...(value.hooks.Stop ?? []),
+      {
+        hooks: [
+          {
+            type: "command",
+            command: 'cd "$CLAUDE_PROJECT_DIR" && node node_modules/bokman/dist/cli.js check --hook',
+            timeout: 120,
+          },
+        ],
+      },
+    ];
+  if (!hasGuard)
+    value.hooks.PreToolUse = [
+      ...(value.hooks.PreToolUse ?? []),
+      {
+        matcher: "Bash|Read|Edit|Write|NotebookEdit|Glob|Grep",
+        hooks: [
+          { type: "command", command: 'node "$CLAUDE_PROJECT_DIR/node_modules/bokman/dist/cli.js" guard', timeout: 10 },
+        ],
+      },
+    ];
   plan.write(file, JSON.stringify(value, null, 2) + "\n");
 }
 
@@ -98,14 +161,18 @@ export function setup(options: SetupOptions): number {
   manifest(plan, fresh);
   const existing = CONFIGS.find((file) => plan.exists(file));
   if (!existing) plan.write("eslint.config.mjs", config(mode));
-  else if (!plan.read(existing).includes("bokman")) plan.note("!", `${existing} kept: spread bokman({ root: import.meta.dirname, architecture: "${mode}" }) into it`);
+  else if (!plan.read(existing).includes("bokman"))
+    plan.note("!", `${existing} kept: spread bokman({ root: import.meta.dirname, architecture: "${mode}" }) into it`);
   else plan.note("=", `${existing} kept`);
   installSkills(plan);
   instructions(plan);
   if (options.hooks) hooks(plan);
-  console.log(`${options.dryRun ? "PLAN" : "SETUP"} ${fresh ? "new" : "existing"} project, ${mode} mode: ${target}\n${plan.lines.join("\n")}`);
+  console.log(
+    `${options.dryRun ? "PLAN" : "SETUP"} ${fresh ? "new" : "existing"} project, ${mode} mode: ${target}\n${plan.lines.join("\n")}`,
+  );
   if (options.dryRun) return 0;
-  if (!fresh && plan.exists("tsconfig.json") && !plan.read("tsconfig.json").includes("bokman/tsconfig.json")) console.log('! tsconfig.json kept: add "extends": "bokman/tsconfig.json" for the strict compiler options');
+  if (!fresh && plan.exists("tsconfig.json") && !plan.read("tsconfig.json").includes("bokman/tsconfig.json"))
+    console.log('! tsconfig.json kept: add "extends": "bokman/tsconfig.json" for the strict compiler options');
   const tool = manager(target);
   if (!options.install) {
     console.log(`Next: ${tool} install`);

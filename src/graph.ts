@@ -15,12 +15,18 @@ export function resolveImport(source: string, file: string, aliases: Settings["a
 export function dependencyNode(place: Place): string {
   const directory = path.posix.dirname(place.path);
   const aggregate = place.folders[0];
-  if (place.area !== "modules" || place.layer !== "domain" || !aggregate || /^(shared|services)$/.test(aggregate)) return directory;
+  if (place.area !== "modules" || place.layer !== "domain" || !aggregate || /^(shared|services)$/.test(aggregate))
+    return directory;
   return `modules/${place.module}/domain/${aggregate}`;
 }
 
 function sharesProject(from: Place, to: Place): boolean {
-  return from.area === to.area && from.module === to.module && /^(modules|shared-kernel)$/.test(from.area) && from.layer !== "infrastructure";
+  return (
+    from.area === to.area &&
+    from.module === to.module &&
+    /^(modules|shared-kernel)$/.test(from.area) &&
+    from.layer !== "infrastructure"
+  );
 }
 
 function graphOf(files: SourceFile[], aliases: Settings["aliases"]): Map<string, Set<string>> {

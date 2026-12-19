@@ -57,6 +57,7 @@ export function installSkills(plan: Plan): void {
   const lock = JSON.stringify({ version, files }, null, 2) + "\n";
   if (!plan.exists(LOCK) || plan.read(LOCK) !== lock) plan.write(LOCK, lock);
   if (present(path.join(plan.target, ".claude/skills"))) {
-    if (!lstatSync(path.join(plan.target, ".claude/skills")).isSymbolicLink()) names.forEach((name) => link(plan, `.claude/skills/${name}`, `../../${SKILLS}/${name}`));
+    if (!lstatSync(path.join(plan.target, ".claude/skills")).isSymbolicLink())
+      names.forEach((name) => link(plan, `.claude/skills/${name}`, `../../${SKILLS}/${name}`));
   } else link(plan, ".claude/skills", `../${SKILLS}`);
 }

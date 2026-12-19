@@ -5,7 +5,10 @@ const MAX_PORT = 65_535;
 
 const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
-  API_PREFIX: z.string().regex(/^(\/[\w-]+)+$/).default("/api"),
+  API_PREFIX: z
+    .string()
+    .regex(/^(\/[\w-]+)+$/)
+    .default("/api"),
 });
 
 export type HttpOptions = {

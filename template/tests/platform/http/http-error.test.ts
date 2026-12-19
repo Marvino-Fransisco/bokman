@@ -21,13 +21,19 @@ describe("http pipeline", () => {
   });
 
   test("a protected route rejects an unknown caller", async () => {
-    const app = new Elysia().use(httpErrorPlugin).use(createAccessPlugin(createDenyAllAccessChecker())).get("/", () => "secret", { access: authenticated });
+    const app = new Elysia()
+      .use(httpErrorPlugin)
+      .use(createAccessPlugin(createDenyAllAccessChecker()))
+      .get("/", () => "secret", { access: authenticated });
     expect((await app.handle(get("/"))).status).toBe(401);
   });
 
   test("a permission is checked after sign-in", async () => {
     const checker = { isAuthenticatedAsync: async () => true, hasPermissionAsync: async () => false };
-    const app = new Elysia().use(httpErrorPlugin).use(createAccessPlugin(checker)).get("/", () => "secret", { access: hasPermission("order.manage") });
+    const app = new Elysia()
+      .use(httpErrorPlugin)
+      .use(createAccessPlugin(checker))
+      .get("/", () => "secret", { access: hasPermission("order.manage") });
     expect((await app.handle(get("/"))).status).toBe(403);
   });
 });

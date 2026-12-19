@@ -10,33 +10,52 @@ export type Declaration = {
 
 export function unwrap(node: Node): Node {
   let current = node;
-  while (current && /^(TSAsExpression|TSSatisfiesExpression|TSNonNullExpression|AwaitExpression|ChainExpression)$/.test(current.type)) {
+  while (
+    current &&
+    /^(TSAsExpression|TSSatisfiesExpression|TSNonNullExpression|AwaitExpression|ChainExpression)$/.test(current.type)
+  ) {
     current = current.expression ?? current.argument;
   }
   return current;
 }
 
 export const isFunction = (node: Node): boolean =>
-  /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression|TSEmptyBodyFunctionExpression|TSDeclareFunction)$/.test(node?.type ?? "");
+  /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression|TSEmptyBodyFunctionExpression|TSDeclareFunction)$/.test(
+    node?.type ?? "",
+  );
 
 export function declarations(program: Node): Declaration[] {
   return program.body.flatMap((statement: Node): Declaration[] => {
     const exported = /^Export(Named|Default)Declaration$/.test(statement.type);
     const node = exported ? statement.declaration : statement;
-    const entry = (kind: Declaration["kind"], name: string, value: Node = node): Declaration => ({ name, kind, exported, node: node, value });
+    const entry = (kind: Declaration["kind"], name: string, value: Node = node): Declaration => ({
+      name,
+      kind,
+      exported,
+      node: node,
+      value,
+    });
     switch (node?.type) {
-      case "TSTypeAliasDeclaration": return [entry("type", node.id.name, node.typeAnnotation)];
-      case "TSInterfaceDeclaration": return [entry("interface", node.id.name)];
-      case "ClassDeclaration": return [entry("class", node.id?.name ?? "default")];
-      case "TSEnumDeclaration": return [entry("enum", node.id.name)];
+      case "TSTypeAliasDeclaration":
+        return [entry("type", node.id.name, node.typeAnnotation)];
+      case "TSInterfaceDeclaration":
+        return [entry("interface", node.id.name)];
+      case "ClassDeclaration":
+        return [entry("class", node.id?.name ?? "default")];
+      case "TSEnumDeclaration":
+        return [entry("enum", node.id.name)];
       case "TSDeclareFunction":
-      case "FunctionDeclaration": return [entry("function", node.id?.name ?? "default")];
+      case "FunctionDeclaration":
+        return [entry("function", node.id?.name ?? "default")];
       case "VariableDeclaration":
-        return node.declarations.filter((item: Node) => item.id.type === "Identifier").map((item: Node) => {
-          const value = unwrap(item.init);
-          return { name: item.id.name, kind: isFunction(value) ? "function" : "const", exported, node: item, value };
-        });
-      default: return [];
+        return node.declarations
+          .filter((item: Node) => item.id.type === "Identifier")
+          .map((item: Node) => {
+            const value = unwrap(item.init);
+            return { name: item.id.name, kind: isFunction(value) ? "function" : "const", exported, node: item, value };
+          });
+      default:
+        return [];
     }
   });
 }
@@ -85,7 +104,9 @@ export const nameOf = (node: Node): string => {
 
 export const callee = (call: Node): string => nameOf(unwrap(call?.callee));
 export const isTable = (call: Node): boolean =>
-  call?.type === "CallExpression" && /^(pgTable|table)$/.test(callee(call)) && typeof call.arguments[0]?.value === "string";
+  call?.type === "CallExpression" &&
+  /^(pgTable|table)$/.test(callee(call)) &&
+  typeof call.arguments[0]?.value === "string";
 export const receiver = (call: Node): string => {
   const target = unwrap(call?.callee);
   return target?.type === "MemberExpression" ? nameOf(unwrap(target.object)) : "";
@@ -111,11 +132,15 @@ export function contractOf(item: Declaration): string {
 
 export function members(item: Declaration): { name: string; fn: Node; node: Node }[] {
   if (item.kind === "class") {
-    return item.node.body.body.filter((node: Node) => node.type === "MethodDefinition" && node.kind !== "constructor").map((node: Node) => ({ name: nameOf(node.key), fn: node.value, node }));
+    return item.node.body.body
+      .filter((node: Node) => node.type === "MethodDefinition" && node.kind !== "constructor")
+      .map((node: Node) => ({ name: nameOf(node.key), fn: node.value, node }));
   }
   const result = returned(item.value);
   if (result?.type !== "ObjectExpression") return [];
-  return result.properties.filter((node: Node) => node.type === "Property").map((node: Node) => ({ name: nameOf(node.key), fn: unwrap(node.value), node }));
+  return result.properties
+    .filter((node: Node) => node.type === "Property")
+    .map((node: Node) => ({ name: nameOf(node.key), fn: unwrap(node.value), node }));
 }
 
 export function rootName(node: Node): string {
