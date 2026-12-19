@@ -1,13 +1,20 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { installDebugger, installHooks, installLanguageServer } from "./agents";
+import type { Component, Mode, Modes } from "./components";
+import { GROUPS } from "./components";
 import { packageRoot, packageSpec, UsageError } from "./context";
+import { readLock, writeLock } from "./lock";
 import { filesBelow, Plan } from "./plan";
 import { installSkills } from "./skills";
 
 export type SetupOptions = {
   target: string;
   mode?: "report" | "strict";
+  modes?: Partial<Modes>;
+  components?: readonly Component[];
+  replaceSkills?: boolean;
   dryRun: boolean;
   install: boolean;
   hooks: boolean;
@@ -21,14 +28,18 @@ type Manifest = {
   [key: string]: unknown;
 };
 
-const BLOCK = /<!-- bokman:begin -->[\s\S]*?<!-- bokman:end -->/;
+export const BLOCK = /<!-- bokman:begin -->[\s\S]*?<!-- bokman:end -->/;
+export const PRETTIER_CONFIG = ".prettierrc.json";
 const RENAMED: Record<string, string> = {
   gitignore: ".gitignore",
   editorconfig: ".editorconfig",
-  "prettierrc.json": ".prettierrc.json",
+  "prettierrc.json": PRETTIER_CONFIG,
   "env.example": ".env.example",
 };
 const CONFIGS = ["js", "mjs", "cjs", "ts", "mts", "cts"].map((extension) => `eslint.config.${extension}`);
+const PRETTIER = "3.10.3";
+const DRIZZLE = "1.0.0-rc.6";
+const KERNEL_PACKAGES = { elysia: "^1.4.30", zod: "^4.5.4" };
 
 const agents = `<!-- bokman:begin -->
 ## Architecture
@@ -38,50 +49,68 @@ This project follows the bokman rules. Before writing code, use the \`layer-resp
 End a code change with a reading order: group the files by feature, number them dependency-first, and give each its path and a one-line role.
 <!-- bokman:end -->`;
 
-const config = (mode: string) => `import bokman from "bokman";
+const config = (modes: Modes) => `import bokman from "bokman";
 
 export default bokman({
   root: import.meta.dirname,
-  architecture: "${mode}",
-  sonar: "${mode}",
-  style: "${mode}",
+${GROUPS.map((group) => `  ${group}: "${modes[group]}",`).join("\n")}
 });
 `;
+const modePattern = (group: string) => new RegExp(`(\\b${group}:\\s*")(off|report|strict)(")`);
 
-const isEmpty = (target: string) =>
+export const eslintConfig = (plan: Plan) => CONFIGS.find((file) => plan.exists(file));
+export function currentModes(text: string): Partial<Modes> {
+  return Object.fromEntries(
+    GROUPS.flatMap((group) => {
+      const mode = modePattern(group).exec(text)?.[2];
+      return mode ? [[group, mode as Mode]] : [];
+    }),
+  );
+}
+export const isGenerated = (text: string) => {
+  const modes = currentModes(text);
+  return GROUPS.every((group) => modes[group]) && text === config(modes as Modes);
+};
+
+export const isEmpty = (target: string) =>
   !existsSync(target) ||
   readdirSync(target).every((name) => /^(\.git|\.DS_Store|README\.md|LICENSE|\.gitignore)$/.test(name));
 
-function manager(target: string): string {
+export function manager(target: string): string {
   if (existsSync(path.join(target, "pnpm-lock.yaml"))) return "pnpm";
   if (existsSync(path.join(target, "package-lock.json"))) return "npm";
   if (existsSync(path.join(target, "yarn.lock"))) return "yarn";
   return "bun";
 }
 
-function bootstrap(plan: Plan): void {
+function bootstrap(plan: Plan, formatted: boolean): void {
   const source = path.join(packageRoot, "template");
-  for (const file of filesBelow(source))
+  for (const file of filesBelow(source).filter((item) => formatted || item !== "prettierrc.json"))
     plan.create(RENAMED[file] ?? file, readFileSync(path.join(source, file), "utf8"));
 }
 
-const PRETTIER = "3.10.3";
-const DRIZZLE = "1.0.0-rc.6";
+export const hasKernel = (plan: Plan) => plan.exists("shared-kernel/application/contracts/outbound/unit-of-work.ts");
 
-export function addDatabase(target: string, dryRun: boolean): number {
-  const plan = new Plan(path.resolve(target), dryRun);
-  if (!plan.exists("shared-kernel/application/contracts/outbound/unit-of-work.ts") || !plan.exists("package.json"))
-    throw new UsageError("This project has no bokman shared kernel; run bokman setup or bokman add kernel first");
+function databaseFiles(plan: Plan): void {
   const source = path.join(packageRoot, "template-database");
   for (const file of filesBelow(source)) plan.create(file, readFileSync(path.join(source, file), "utf8"));
-  const value: Manifest = JSON.parse(plan.read("package.json"));
-  value.scripts = { "db:generate": "drizzle-kit generate", "db:migrate": "drizzle-kit migrate", ...value.scripts };
-  value.dependencies = { "drizzle-orm": DRIZZLE, postgres: "^3.4.9", zod: "^4.5.4", ...value.dependencies };
-  value.devDependencies = { "drizzle-kit": DRIZZLE, ...value.devDependencies };
-  plan.write("package.json", JSON.stringify(value, null, 2) + "\n");
   const example = ".env.example";
   if (!plan.exists(example) || !plan.read(example).includes("DATABASE_URL="))
     plan.write(example, `${plan.exists(example) ? plan.read(example) : ""}DATABASE_URL=\n`);
+}
+
+function databasePackages(value: Manifest): void {
+  value.scripts = { "db:generate": "drizzle-kit generate", "db:migrate": "drizzle-kit migrate", ...value.scripts };
+  value.dependencies = { "drizzle-orm": DRIZZLE, postgres: "^3.4.9", zod: "^4.5.4", ...value.dependencies };
+  value.devDependencies = { "drizzle-kit": DRIZZLE, ...value.devDependencies };
+}
+
+export function addDatabase(target: string, dryRun: boolean): number {
+  const plan = new Plan(path.resolve(target), dryRun);
+  if (!hasKernel(plan) || !plan.exists("package.json"))
+    throw new UsageError("This project has no bokman shared kernel; run bokman setup or bokman add kernel first");
+  databaseFiles(plan);
+  plan.json("package.json", databasePackages);
   console.log(
     `${dryRun ? "PLAN" : "CREATED"} database\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- set DATABASE_URL\n- modules added from now on get their tables and repositories`,
   );
@@ -93,13 +122,17 @@ export function addKernel(target: string, dryRun: boolean): number {
   const source = path.join(packageRoot, "template");
   for (const file of filesBelow(source).filter((item) => /^(shared-kernel|platform)\//.test(item)))
     plan.create(file, readFileSync(path.join(source, file), "utf8"));
+  if (plan.exists("package.json"))
+    plan.json("package.json", (value: Manifest) => {
+      value.dependencies = { ...KERNEL_PACKAGES, ...value.dependencies };
+    });
   console.log(
-    `${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext: the platform needs elysia and zod, and imports use the @/ alias`,
+    `${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- imports use the @/ alias, so tsconfig.json needs "paths": { "@/*": ["./*"] }`,
   );
   return 0;
 }
 
-function manifest(plan: Plan, fresh: boolean): void {
+function manifest(plan: Plan, fresh: boolean, has: (component: Component) => boolean): string[] {
   const before = plan.exists("package.json") ? plan.read("package.json") : undefined;
   const value: Manifest = before
     ? JSON.parse(before)
@@ -111,23 +144,33 @@ function manifest(plan: Plan, fresh: boolean): void {
         private: true,
         type: "module",
       };
-  const scripts = {
-    lint: "bokman check",
-    ...(fresh ? { format: "bokman format" } : {}),
-    typecheck: "tsc --noEmit",
-    ...(fresh ? { start: "bun hosts/api/main.ts", dev: "bun --watch hosts/api/main.ts", test: "bun test" } : {}),
+  const known = new Set(Object.keys({ ...value.dependencies, ...value.devDependencies }));
+  value.scripts = {
+    ...(has("rules") ? { lint: "bokman check" } : {}),
+    ...(has("format") ? { format: "bokman format" } : {}),
+    ...(fresh
+      ? {
+          typecheck: "tsc --noEmit",
+          start: "bun hosts/api/main.ts",
+          dev: "bun --watch hosts/api/main.ts",
+          test: "bun test",
+        }
+      : {}),
+    ...value.scripts,
   };
-  value.scripts = { ...scripts, ...value.scripts };
-  if (fresh) value.dependencies = { elysia: "^1.4.30", zod: "^4.5.4", ...value.dependencies };
+  if (fresh) value.dependencies = { ...KERNEL_PACKAGES, ...value.dependencies };
   value.devDependencies = {
-    eslint: "^10.17.0",
-    ...(fresh ? { "@types/bun": "^1.4.0", prettier: PRETTIER, typescript: "^7.0.2" } : {}),
+    ...(has("rules") ? { eslint: "^10.17.0" } : {}),
+    ...(has("format") && !value.dependencies?.["prettier"] ? { prettier: PRETTIER } : {}),
+    ...(fresh ? { "@types/bun": "^1.4.0", typescript: "^7.0.2" } : {}),
     ...value.devDependencies,
   };
   if (!value.dependencies?.["bokman"]) value.devDependencies["bokman"] ??= packageSpec(plan.target);
+  if (has("database")) databasePackages(value);
   const after = JSON.stringify(value, null, 2) + "\n";
   if (after === before) plan.note("=", "package.json unchanged");
   else plan.write("package.json", after);
+  return ["eslint", "prettier"].filter((name) => !known.has(name) && value.devDependencies?.[name]);
 }
 
 function instructions(plan: Plan): void {
@@ -142,62 +185,96 @@ function instructions(plan: Plan): void {
     plan.write("CLAUDE.md", `${plan.read("CLAUDE.md").trimEnd()}\n\n@AGENTS.md\n`);
 }
 
-function hooks(plan: Plan): void {
-  const file = ".claude/settings.json";
-  const before = plan.exists(file) ? plan.read(file) : "{}";
-  const hasCheck = before.includes("bokman/dist/cli.js check --hook");
-  const hasGuard = /bokman\/dist\/cli\.js\W+guard/.test(before);
-  if (hasCheck && hasGuard) return plan.note("=", `${file} unchanged`);
-  const value = JSON.parse(before);
-  value.hooks ??= {};
-  if (!hasCheck)
-    value.hooks.Stop = [
-      ...(value.hooks.Stop ?? []),
-      {
-        hooks: [
-          {
-            type: "command",
-            command: 'cd "$CLAUDE_PROJECT_DIR" && node node_modules/bokman/dist/cli.js check --hook',
-            timeout: 120,
-          },
-        ],
-      },
-    ];
-  if (!hasGuard)
-    value.hooks.PreToolUse = [
-      ...(value.hooks.PreToolUse ?? []),
-      {
-        matcher: "Bash|Read|Edit|Write|NotebookEdit|Glob|Grep",
-        hooks: [
-          { type: "command", command: 'node "$CLAUDE_PROJECT_DIR/node_modules/bokman/dist/cli.js" guard', timeout: 10 },
-        ],
-      },
-    ];
-  plan.write(file, JSON.stringify(value, null, 2) + "\n");
+function rules(plan: Plan, options: SetupOptions, fallback: Mode): void {
+  const existing = eslintConfig(plan);
+  const wanted = Object.fromEntries(
+    GROUPS.flatMap((group) => {
+      const mode = options.modes?.[group] ?? options.mode;
+      return mode ? [[group, mode]] : [];
+    }),
+  ) as Partial<Modes>;
+  if (!existing)
+    return plan.write(
+      "eslint.config.mjs",
+      config({ architecture: fallback, sonar: fallback, style: fallback, ...wanted }),
+    );
+  const before = plan.read(existing);
+  if (!before.includes("bokman"))
+    return plan.note(
+      "!",
+      `${existing} kept: spread bokman({ root: import.meta.dirname, architecture: "${fallback}" }) into it`,
+    );
+  const after = GROUPS.reduce(
+    (text, group) =>
+      wanted[group] ? text.replace(modePattern(group), (_, start, __, end) => start + wanted[group] + end) : text,
+    before,
+  );
+  const missed = GROUPS.filter((group) => wanted[group] && !modePattern(group).test(before));
+  if (missed.length > 0) plan.note("!", `${existing} sets no mode for ${missed.join(", ")}: change it by hand`);
+  if (after === before) plan.note("=", `${existing} kept`);
+  else plan.write(existing, after);
 }
 
-export function setup(options: SetupOptions): number {
+function format(plan: Plan): boolean {
+  const existing = readdirSync(plan.target).find((name) =>
+    /^(\.prettierrc(\..+)?|prettier\.config\.[cm]?[jt]s)$/.test(name),
+  );
+  if (existing) {
+    plan.note("=", `${existing} kept`);
+    return false;
+  }
+  return plan.create(PRETTIER_CONFIG, readFileSync(path.join(packageRoot, "template", "prettierrc.json"), "utf8"));
+}
+
+function gitPrefix(target: string): string {
+  const result = spawnSync("git", ["rev-parse", "--show-prefix"], {
+    cwd: existsSync(target) ? target : ".",
+    encoding: "utf8",
+  });
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+
+export const defaultComponents = (fresh: boolean): Component[] =>
+  fresh ? ["rules", "skills", "format"] : ["rules", "skills"];
+
+export function applySetup(options: SetupOptions, dryRun: boolean): { plan: Plan; fresh: boolean; mode: Mode } {
   const target = path.resolve(options.target);
   const fresh = isEmpty(target);
   const mode = options.mode ?? (fresh ? "strict" : "report");
-  const plan = new Plan(target, options.dryRun);
-  if (!options.dryRun) mkdirSync(target, { recursive: true });
-  if (fresh) bootstrap(plan);
-  manifest(plan, fresh);
-  const existing = CONFIGS.find((file) => plan.exists(file));
-  if (!existing) plan.write("eslint.config.mjs", config(mode));
-  else if (!plan.read(existing).includes("bokman"))
-    plan.note("!", `${existing} kept: spread bokman({ root: import.meta.dirname, architecture: "${mode}" }) into it`);
-  else plan.note("=", `${existing} kept`);
-  installSkills(plan);
+  const chosen = new Set<Component>(options.components ?? defaultComponents(fresh));
+  if (options.hooks) chosen.add("hooks");
+  const has = (component: Component) => chosen.has(component);
+  const plan = new Plan(target, dryRun);
+  if (has("database") && !fresh && !hasKernel(plan))
+    throw new UsageError("The database component needs the bokman shared kernel; run bokman add kernel first");
+  if (!dryRun) mkdirSync(target, { recursive: true });
+  const lock = readLock(plan);
+  const created = new Set(lock?.created);
+  if (fresh) bootstrap(plan, has("format"));
+  if (has("database")) databaseFiles(plan);
+  const packages = new Set([...(lock?.packages ?? []), ...manifest(plan, fresh, has)]);
+  if (has("rules")) rules(plan, options, mode);
+  if (has("format") && (fresh ? existsSync(target) && plan.exists(PRETTIER_CONFIG) : format(plan)))
+    created.add(PRETTIER_CONFIG);
+  const files = has("skills") ? installSkills(plan, options.replaceSkills) : (lock?.files ?? {});
   instructions(plan);
-  if (options.hooks) hooks(plan);
+  if (has("hooks")) installHooks(plan, "claude");
+  if (has("codex")) installHooks(plan, "codex", gitPrefix(target));
+  if (has("debugger")) installDebugger(plan);
+  if (has("lsp")) installLanguageServer(plan);
+  writeLock(plan, { files, packages: [...packages], created: [...created] });
+  if (!fresh && plan.exists("tsconfig.json") && !plan.read("tsconfig.json").includes("bokman/tsconfig.json"))
+    plan.note("!", 'tsconfig.json kept: add "extends": "bokman/tsconfig.json" for the strict compiler options');
+  return { plan, fresh, mode };
+}
+
+export function setup(options: SetupOptions): number {
+  const { plan, fresh, mode } = applySetup(options, options.dryRun);
+  const { target } = plan;
   console.log(
     `${options.dryRun ? "PLAN" : "SETUP"} ${fresh ? "new" : "existing"} project, ${mode} mode: ${target}\n${plan.lines.join("\n")}`,
   );
   if (options.dryRun) return 0;
-  if (!fresh && plan.exists("tsconfig.json") && !plan.read("tsconfig.json").includes("bokman/tsconfig.json"))
-    console.log('! tsconfig.json kept: add "extends": "bokman/tsconfig.json" for the strict compiler options');
   const tool = manager(target);
   if (!options.install) {
     console.log(`Next: ${tool} install`);

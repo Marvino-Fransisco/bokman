@@ -21,13 +21,36 @@ bokman setup
 | Empty | Writes a running Elysia API with the shared kernel, the HTTP platform and tests, and turns the rules on in `strict` mode |
 | Existing project | Keeps your files and source, and turns the rules on in `report` mode |
 
-Both get `eslint.config.mjs`, the bokman and ESLint packages, a `lint` script when there is none, the agent skills in `.agents/skills` (linked from `.claude/skills`) and a block in `AGENTS.md`. Running it again updates the skills and keeps the ones you edited. `--dry-run` shows the plan, and `--hooks` adds two Claude Code hooks: one runs the check before the agent stops, the other blocks reading or changing `.env` files.
+In a terminal, setup checks your machine, lets you choose what to set up, counts what each group of rules would report, shows the plan and asks before it writes. With `--yes`, in CI or started by an agent it asks nothing and uses the options:
+
+```sh
+bokman setup --yes --only rules,skills,format,hooks --mode architecture=strict,sonar=report
+```
+
+| Component | Gives you |
+| --- | --- |
+| `rules` | `eslint.config.mjs` and the `lint` script |
+| `skills` | Agent skills in `.agents/skills`, linked from `.claude/skills` |
+| `format` | Prettier; `bokman check` then fails on unformatted files |
+| `database` | PostgreSQL with Drizzle, for projects with the shared kernel |
+| `hooks`, `codex` | Claude Code or Codex runs the check before it stops, and may not read or change `.env` files |
+| `debugger` | `mcp-debugger` in `.mcp.json`, started with `npx` |
+| `lsp` | The `typescript-lsp` plugin of Claude Code; needs `typescript-language-server` on the PATH |
+
+Running setup again updates the skills and keeps the ones you edited, unless you pass `--skills-conflict override`. `--dry-run` shows the plan.
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `bokman setup [dir]` | Bootstraps or adopts a project |
+| `bokman doctor [dir]` | Checks the machine, the project and every component, with the command that repairs each problem |
+| `bokman uninstall [dir]` | Removes what setup added and keeps your code and what you edited; `--only` removes one component |
+| `bokman clean scan`, `bokman clean <build, reports, packages or all>` | Shows or deletes what can be made again; `--projects <dir>` takes every bokman project below a folder |
+| `bokman test [options]` | Runs the tests and shows only the failures |
+| `bokman test mutate [--module <module>]` | Mutation testing of domain and application with Stryker |
+| `bokman test perf <scenario> --base-url <url>` | Runs a k6 scenario in Docker |
+| `bokman refactor <step>` | Moves an old project to modules one by one, and compares its behaviour before and after; see `skills/legacy-refactor` |
 | `bokman check [dir]` | Lints and type checks; works without setup too |
 | `bokman check config [dir]` | Finds committed secrets and tracked `.env` files |
 | `bokman fix [dir]` | Applies the safe automatic fixes |

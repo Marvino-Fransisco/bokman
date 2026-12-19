@@ -23,3 +23,9 @@ Tests live in `tests`, mirror the code and hold one suite per `<subject>.test.ts
 - Assert errors by code, such as `Order.NotFound`, not by message.
 - For a bug, write the failing test first.
 - Run the tests and `bokman check` before you call the change done.
+
+## Running them
+
+- `bokman test [bun test options]` runs the tests and shows only the failures.
+- `bokman test mutate [--module <module>]` changes the domain and application code and counts how many changes the tests notice. Below 50% it fails; add assertions for what `reports/mutation/<module>/mutation.html` marks as Survived. It takes minutes, so run it after finishing a module and not after every change.
+- `bokman add test perf <name>` writes a k6 scenario, and `bokman test perf <name> --base-url <url>` runs it in Docker against a running API. Only use an address the user named; never load production.

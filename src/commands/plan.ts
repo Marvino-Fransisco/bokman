@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export class Plan {
@@ -11,7 +11,7 @@ export class Plan {
     this.dryRun = dryRun;
   }
 
-  note(sign: "+" | "~" | "=" | "!", text: string): void {
+  note(sign: "+" | "~" | "=" | "!" | "-", text: string): void {
     this.lines.push(`${sign} ${text}`);
   }
 
@@ -29,6 +29,33 @@ export class Plan {
     const full = path.join(this.target, file);
     mkdirSync(path.dirname(full), { recursive: true });
     writeFileSync(full, content);
+  }
+
+  remove(file: string, quiet = false): void {
+    if (!quiet) this.note("-", file);
+    if (this.dryRun) return;
+    rmSync(path.join(this.target, file));
+    this.prune(path.dirname(file));
+  }
+
+  prune(directory: string): void {
+    for (let current = directory; current !== "."; current = path.dirname(current)) {
+      const full = path.join(this.target, current);
+      if (!existsSync(full)) continue;
+      if (readdirSync(full).length > 0) return;
+      rmdirSync(full);
+    }
+  }
+
+  json(file: string, change: (value: any) => void): void {
+    const before = this.exists(file) ? this.read(file) : "";
+    const value = JSON.parse(before.trim() || "{}");
+    change(value);
+    const empty = Object.keys(value).length === 0;
+    const after = JSON.stringify(value, null, 2) + "\n";
+    if (empty && before) this.remove(file);
+    else if (!empty && JSON.stringify(JSON.parse(before.trim() || "{}")) !== JSON.stringify(value))
+      this.write(file, after);
   }
 
   create(file: string, content: string): boolean {

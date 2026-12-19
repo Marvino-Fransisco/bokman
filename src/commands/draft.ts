@@ -63,7 +63,7 @@ export class Draft {
   commit(title: string): number {
     for (const [file, text] of this.texts) this.plan.write(file, text);
     const prettier = path.join(this.plan.target, "node_modules", ".bin", "prettier");
-    const code = [...this.texts.keys()].filter((file) => /\.(ts|json)$/.test(file));
+    const code = [...this.texts.keys()].filter((file) => /\.(ts|js|json)$/.test(file));
     if (!this.plan.dryRun && code.length > 0 && existsSync(prettier))
       spawnSync(prettier, ["--write", "--log-level", "silent", ...code], { cwd: this.plan.target });
     const next =

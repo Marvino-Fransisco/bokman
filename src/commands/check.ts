@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
+import type { Group } from "./components";
 import { unformatted } from "./format";
 
 const CONFIG = /^eslint\.config\.[cm]?[jt]s$/;
@@ -28,11 +29,44 @@ export async function fix(directory: string): Promise<number> {
   return 0;
 }
 
+export type Counts = Record<Group, number>;
+
+const groupOf = (rule: string): Group =>
+  /^bokman\/(bkm|ca)/.test(rule)
+    ? "architecture"
+    : /^bokman\/s\d|no-empty|no-magic|^max-|no-unused-vars/.test(rule)
+      ? "sonar"
+      : "style";
+
+export async function measure(target: string): Promise<Counts> {
+  const { default: bokman } = await import("../index");
+  const modes = { architecture: "report", sonar: "report", style: "report" } as const;
+  const eslint = new ESLint({
+    cwd: target,
+    overrideConfigFile: true,
+    overrideConfig: bokman({ root: target, ...modes }),
+  });
+  const counts: Counts = { architecture: 0, sonar: 0, style: 0 };
+  for (const { messages } of await eslint.lintFiles(["."]))
+    for (const { ruleId } of messages) counts[groupOf(ruleId ?? "")] += 1;
+  return counts;
+}
+
 function types(target: string): string {
   const compiler = path.join(target, "node_modules", ".bin", "tsc");
   if (!existsSync(compiler) || !existsSync(path.join(target, "tsconfig.json"))) return "";
   const result = spawnSync(compiler, ["--noEmit", "--incremental", "false"], { cwd: target, encoding: "utf8" });
   return result.status === 0 ? "" : `${result.stdout}${result.stderr}`.trim() || "tsc failed";
+}
+
+export async function checkFolder(target: string, folder: string): Promise<string[]> {
+  const eslint = await load(target);
+  const results = ESLint.getErrorResults(await eslint.lintFiles([folder]));
+  const found = results.flatMap((result) =>
+    result.messages.map((item) => `${path.relative(target, result.filePath)}:${item.line} ${item.message}`),
+  );
+  const compiler = types(target);
+  return [...found, ...(compiler ? compiler.split("\n") : [])];
 }
 
 export async function check(directory: string, hook: boolean): Promise<number> {

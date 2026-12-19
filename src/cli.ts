@@ -3,8 +3,19 @@ import { parseArgs } from "node:util";
 import { UsageError, version } from "./commands/context";
 
 const USAGE = `Usage:
-  bokman setup [dir] [--strict | --report] [--hooks] [--no-install] [--dry-run]
+  bokman setup [dir]                 asks for everything in a terminal
+  bokman setup [dir] --yes [--only <components>] [--strict | --report | --mode sonar=report,style=strict]
+               [--skills-conflict keep|override] [--hooks] [--no-install] [--dry-run]
+  bokman doctor [dir] [--only <components>]
+  bokman uninstall [dir] [--only <components>] [--yes] [--dry-run]
+  bokman clean [scan] <build | reports | packages | all> [--projects <dir>] [--yes]
+  bokman test [bun test options]
+  bokman test mutate [--module <module>]
+  bokman test perf <scenario> --base-url <url> [--token <token>] [--env VUS=10]
   bokman check [dir]
+  bokman refactor <start | analyze | plan [--check] | next | status>
+  bokman refactor <scenarios [--check] | baseline | verify> <module>
+  bokman refactor why <file> --table <table>
   bokman add module <name> --aggregate <root> [--dry-run]
   bokman check config [dir]
   bokman add kernel [--dry-run]
@@ -25,7 +36,9 @@ const USAGE = `Usage:
   bokman fix async [dir]
   bokman fix structure [dir] [--plan]
   bokman list
-  bokman explain <BKMnnn>`;
+  bokman explain <BKMnnn>
+
+Components: rules, skills, format, database, hooks, codex, debugger, lsp`;
 
 async function rules(command: string, id: string | undefined): Promise<number> {
   const { architectureRules } = await import("./rules/index");
@@ -40,6 +53,9 @@ async function rules(command: string, id: string | undefined): Promise<number> {
 }
 
 async function run(): Promise<number> {
+  const [name, ...rest] = process.argv.slice(2);
+  if (name === "test" && !/^(mutate|perf|-h|--help)$/.test(rest[0] ?? ""))
+    return (await import("./commands/test")).runTests(rest);
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -47,6 +63,16 @@ async function run(): Promise<number> {
       report: { type: "boolean" },
       hooks: { type: "boolean" },
       hook: { type: "boolean" },
+      yes: { type: "boolean", short: "y" },
+      check: { type: "boolean" },
+      table: { type: "string" },
+      only: { type: "string" },
+      mode: { type: "string" },
+      "skills-conflict": { type: "string" },
+      projects: { type: "string" },
+      "base-url": { type: "string" },
+      token: { type: "string" },
+      env: { type: "string", multiple: true },
       module: { type: "string" },
       aggregates: { type: "string" },
       provider: { type: "string" },
@@ -80,15 +106,46 @@ async function run(): Promise<number> {
   const dryRun = values["dry-run"] ?? false;
   if (command === "setup" || command === "install") {
     if (values.strict && values.report) throw new UsageError("Choose --strict or --report");
-    const { setup } = await import("./commands/setup");
-    return setup({
+    const { parseComponents, parseModes } = await import("./commands/components");
+    const conflict = values["skills-conflict"];
+    if (conflict && !/^(keep|override)$/.test(conflict))
+      throw new UsageError("--skills-conflict takes keep or override");
+    const { interactive } = await import("./commands/output");
+    const ask = interactive() && !values.yes && !dryRun;
+    const start = ask ? (await import("./commands/wizard")).wizard : (await import("./commands/setup")).setup;
+    return start({
       target: first ?? ".",
       ...(values.strict ? { mode: "strict" } : values.report ? { mode: "report" } : {}),
       dryRun,
       install: !values["no-install"],
       hooks: values.hooks ?? false,
+      ...(values.mode ? { modes: parseModes(values.mode) } : {}),
+      ...(values.only ? { components: parseComponents(values.only) } : {}),
+      ...(conflict ? { replaceSkills: conflict === "override" } : {}),
     });
   }
+  if (command === "doctor" || command === "uninstall") {
+    const only = (await import("./commands/components")).parseComponents(values.only ?? "");
+    if (command === "doctor") return (await import("./commands/doctor")).doctor(first ?? ".", only);
+    return (await import("./commands/uninstall")).uninstall(first ?? ".", { only, yes: values.yes ?? false, dryRun });
+  }
+  if (command === "refactor")
+    return (await import("./commands/refactor/index")).refactor(first, second, {
+      check: values.check ?? false,
+      ...(values.table ? { table: values.table } : {}),
+    });
+  if (command === "clean")
+    return (await import("./commands/clean")).clean(positionals.slice(1), {
+      yes: values.yes ?? false,
+      ...(values.projects ? { projects: values.projects } : {}),
+    });
+  if (command === "test" && first === "mutate") return (await import("./commands/test")).mutate(values.module);
+  if (command === "test" && first === "perf")
+    return (await import("./commands/test")).perf(second, {
+      env: values.env ?? [],
+      ...(values["base-url"] ? { baseUrl: values["base-url"] } : {}),
+      ...(values.token ? { token: values.token } : {}),
+    });
   if (command === "guard") return (await import("./commands/guard")).guard();
   if (command === "check" && first === "config")
     return (await import("./commands/verify-config")).verifyConfig(second ?? ".");

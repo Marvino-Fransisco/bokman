@@ -377,9 +377,42 @@ const TESTS: Record<string, (x: Item) => [string, string]> = {
   e2e: (x) => [`tests/e2e/${x.name}.test.ts`, "works across the hosts"],
 };
 
+const scenario = (folder: string) => `import http from "k6/http";
+import { check } from "k6";
+
+const PATH = "/api/${folder}";
+
+export const options = {
+  stages: [
+    { duration: __ENV.RAMP_UP || "30s", target: Number(__ENV.VUS || 50) },
+    { duration: __ENV.HOLD || "1m", target: Number(__ENV.VUS || 50) },
+    { duration: __ENV.RAMP_DOWN || "30s", target: 0 },
+  ],
+  thresholds: {
+    http_req_duration: ["p(95)<500"],
+    http_req_failed: ["rate<0.01"],
+  },
+};
+
+export default function () {
+  const headers = __ENV.AUTH_TOKEN ? { Authorization: \`Bearer \${__ENV.AUTH_TOKEN}\` } : {};
+  const response = http.get(\`\${__ENV.BASE_URL}\${PATH}\`, { headers });
+  check(response, { "status is 200": (result) => result.status === 200 });
+}
+`;
+
 function addTest(draft: Draft, kind: string, x: Item): void {
+  if (kind === "perf") {
+    const file = `tests/performance/${x.name}.js`;
+    draft.create(file, scenario(x.folder));
+    draft.next.push(
+      `set PATH and the thresholds in ${file}, start the API, then: bokman test perf ${x.name} --base-url http://localhost:3000`,
+    );
+    return;
+  }
   const build = TESTS[kind];
-  if (!build) throw new UsageError(`Use: bokman add test <${Object.keys(TESTS).join(" | ")}> <name> --module <module>`);
+  if (!build)
+    throw new UsageError(`Use: bokman add test <${Object.keys(TESTS).join(" | ")} | perf> <name> --module <module>`);
   const [file, name] = build(x);
   draft.create(file, failing(words(x.name), name));
   draft.next.push("write the test; the testing skill says what belongs in it");
@@ -416,7 +449,7 @@ function files(draft: Draft, options: ScaffoldOptions, x: Item): void {
 
 export function scaffold(options: ScaffoldOptions): number {
   const [kind, testKind] = options.kind.split(":") as [string, string?];
-  const end = kind === "test" && testKind === "e2e";
+  const end = kind === "test" && (testKind === "e2e" || testKind === "perf");
   if (!NAME.test(options.name) || (!end && (!options.module || !NAME.test(options.module))))
     throw new UsageError(`Use: bokman add ${kind} <name> --module <module>`);
   if (/^(entity|command|query|field)$/.test(kind) && !options.aggregate)
