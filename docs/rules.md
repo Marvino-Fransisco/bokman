@@ -228,11 +228,11 @@
 
 **Fix:** Export one <Concept>Error catalog of defineError(category, "<Module>.<Concept>.<Reason>", message) from errors/<concept>.error.ts.
 
-## BKM040: Tables are exported as <tableName>Table
+## BKM040: Tables are exported as <tableName>Table and live in the Postgres schema of their module
 
-**Why:** The export always tells which table it maps.
+**Why:** The export always tells which table it maps, and one schema per module shows who owns a table and keeps modules out of each other's data.
 
-**Fix:** Rename the export to the camel-case table name followed by Table.
+**Fix:** Name the export after the table, declare <module>Schema = snakeCase.schema("<module>") in infrastructure/postgresql/configurations/<module>.schema.ts and create every table and enum from it.
 
 ## BKM041: Tables are named after their entity
 

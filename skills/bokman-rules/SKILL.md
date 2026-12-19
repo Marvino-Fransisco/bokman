@@ -51,7 +51,7 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM037](rules/BKM037.md) | Infrastructure and platform folders follow the standard layout |
 | [BKM038](rules/BKM038.md) | Modules do not declare exceptions |
 | [BKM039](rules/BKM039.md) | Domain errors are grouped by concept in an errors folder |
-| [BKM040](rules/BKM040.md) | Tables are exported as <tableName>Table |
+| [BKM040](rules/BKM040.md) | Tables are exported as <tableName>Table and live in the Postgres schema of their module |
 | [BKM041](rules/BKM041.md) | Tables are named after their entity |
 | [BKM042](rules/BKM042.md) | Check constraints are named ck_<table>_<description> |
 | [BKM043](rules/BKM043.md) | Table schemas live in a postgresql configurations folder |

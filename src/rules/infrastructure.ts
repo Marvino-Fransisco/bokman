@@ -1,4 +1,4 @@
-import { callee, contractOf, declarations, isFunction, isTable, nameOf, rootName, unwrap, walk, type Declaration, type Node } from "../ast";
+import { callee, contractOf, declarations, isFunction, isTable, nameOf, receiver, rootName, unwrap, walk, type Declaration, type Node } from "../ast";
 import { define } from "../define";
 import { camel, isAdapterPlace, isOutbound, isRegistration, isRepositoryContract, kebab, pascal, plural, type Place } from "../place";
 
@@ -62,9 +62,16 @@ export const infrastructureRules = [
     id: "BKM030", title: "Repositories load and save one aggregate", why: "A join or projection is a read model and belongs in a query.", fix: "Move the read to a Query that returns a Result.",
     check(scope) {
       if (!inInfrastructure(scope.place) || scope.place.folder !== "repositories") return;
+      const owner = scope.place.folders.slice(0, -1).join("/");
+      const repository = scope.declarations.some((item) => contractOf(item).endsWith("Repository"));
+      const foreign = new Set(!repository ? [] : scope.imports.filter((item) => item.target && /\.schema$/.test(item.target.base) && item.target.folders.slice(0, -1).join("/") !== owner).flatMap((item) => item.names));
       return {
         CallExpression(node: Node) {
-          if (/^(left|right|inner|full|cross)Join(Lateral)?$/.test(callee(node))) scope.report(node, `${callee(node)} is used in a repository.`);
+          const name = callee(node);
+          if (/^(left|right|inner|full|cross)Join(Lateral)?$/.test(name)) scope.report(node, `${name} is used in a repository.`);
+          if (/^select(Distinct)?$/.test(name) && node.arguments[0]?.type === "ObjectExpression" && node.arguments[0].properties.length > 1) scope.report(node, "A projection is used in a repository.");
+          const table = nameOf(node.arguments[0]);
+          if (/^(from|insert|update|delete)$/.test(name) && foreign.has(table)) scope.report(node, `'${table}' is not part of this aggregate.`);
         },
       };
     },
@@ -110,20 +117,35 @@ export const infrastructureRules = [
         if (rest.length === 0 || /^migrations/.test(rest[0]!)) return;
         const version = rest.findIndex((folder) => /^v\d+$/.test(folder));
         if (version >= 0) return /^(|mappers|serializers|dtos\/(request|response))$/.test(rest.slice(version + 1).join("/")) ? undefined : bad();
+        const aggregates = new Set(scope.files().filter((file) => file.place.module === place.module && file.place.layer === "domain").map((file) => file.place.folders[0]));
+        if (aggregates.has(technology)) return scope.report(scope.program, `'${technology}' is an aggregate; the technology comes first.`);
+        if (!leaf.test(rest[0]!) && !aggregates.has(rest[0])) return scope.report(scope.program, `'${rest[0]}' is not an aggregate of the domain.`);
         const inner = leaf.test(rest[0]!) ? rest : rest.slice(1);
         if (inner.length > 1 || (inner[0] && !leaf.test(inner[0]))) bad();
       }
       if (place.area === "platform") {
         const [capability, ...rest] = place.folders;
-        if (!capability || /^(redis|postgresql|rabbitmq|kafka|s3|smtp|supabase)$/.test(capability)) return bad();
+        if (!capability || /^(redis|postgresql|rabbitmq|kafka|memcached|azure-blob|jwt|s3|smtp|supabase)$/.test(capability)) return bad();
         if (rest.length > 2 || (rest.length === 2 && !leaf.test(rest[1]!))) bad();
       }
     },
   }),
   define({
-    id: "BKM040", title: "Tables are exported as <tableName>Table", why: "The export always tells which table it maps.", fix: "Rename the export to the camel-case table name followed by Table.",
+    id: "BKM040", title: "Tables are exported as <tableName>Table and live in the Postgres schema of their module", why: "The export always tells which table it maps, and one schema per module shows who owns a table and keeps modules out of each other's data.", fix: "Name the export after the table, declare <module>Schema = snakeCase.schema(\"<module>\") in infrastructure/postgresql/configurations/<module>.schema.ts and create every table and enum from it.",
     check(scope) {
+      const { place } = scope;
+      const owned = place.area === "modules";
+      const schema = `${camel(place.module)}Schema`;
+      const database = place.module.replaceAll("-", "_");
       return {
+        CallExpression(node: Node) {
+          if (!owned || typeof node.arguments[0]?.value !== "string") return;
+          const name = callee(node);
+          const isSchema = name === "pgSchema" || (name === "schema" && /^(snakeCase|camelCase)$/.test(receiver(node)));
+          if (isSchema && node.arguments[0].value !== database) scope.report(node, `Schema '${node.arguments[0].value}' should be '${database}'.`);
+          const isEnum = name === "pgEnum" || (name === "enum" && node.callee.type === "MemberExpression");
+          if ((isTable(node) || isEnum) && receiver(node) !== schema) scope.report(node, `'${node.arguments[0].value}' is not created from '${schema}'.`);
+        },
         VariableDeclarator(node: Node) {
           const call = unwrap(node.init);
           if (!isTable(call)) return;
@@ -166,6 +188,8 @@ export const infrastructureRules = [
       const { place } = scope;
       if (place.area === "platform") return;
       const right = inInfrastructure(place) && place.folders[0] === "postgresql" && place.folder === "configurations" && /\.schema$/.test(place.base);
+      const entity = place.base.replace(/\.schema$/, ".entity");
+      const aggregate = scope.files().find((file) => file.place.module === place.module && file.place.layer === "domain" && file.place.base === entity)?.place.folders[0];
       let count = 0;
       return {
         CallExpression(node: Node) {
@@ -173,6 +197,7 @@ export const infrastructureRules = [
           count += 1;
           if (!right) scope.report(node, `Table '${tableOf(node)}' is declared in '${place.path}'.`);
           else if (count > 1) scope.report(node, `Table '${tableOf(node)}' is a second table.`);
+          else if (aggregate && place.folders[1] !== aggregate) scope.report(node, `Table '${tableOf(node)}' belongs to postgresql/${aggregate}/configurations.`);
         },
       };
     },
@@ -187,7 +212,12 @@ export const infrastructureRules = [
     id: "BKM049", title: "Infrastructure data types are limited to options and provider contracts", why: "Data that crosses layers belongs in Application.", fix: "Move the type to application dtos, or to v<N>/dtos/{request,response} for a provider wire type.",
     check(scope) {
       const { place } = scope;
-      if (!inInfrastructure(place) || place.folder === "configurations" || /\/v\d+\/dtos\//.test(place.path)) return;
+      if (!inInfrastructure(place) || place.folder === "configurations") return;
+      if (/\/v\d+\/dtos\//.test(place.path)) {
+        const provider = pascal(place.folders[0]!);
+        scope.declarations.filter((item) => /^(type|interface|class)$/.test(item.kind) && !(item.name.startsWith(provider) && item.name.endsWith(pascal(place.folder)))).forEach((item) => scope.report(item.node, `'${item.name}' is not named ${provider}<Name>${pascal(place.folder)}.`));
+        return;
+      }
       scope.declarations.filter((item) => item.kind === "type" && item.value?.type === "TSTypeLiteral").forEach((item) => scope.report(item.node, `Data type '${item.name}' is declared in infrastructure.`));
     },
   }),

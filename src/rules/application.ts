@@ -1,8 +1,9 @@
 import { annotation, callee, contractOf, isFunction, members, nameOf, receiver, returned, some, typeNames, walk, type Node } from "../ast";
 import { define, type Scope } from "../define";
-import { camel, dtoKind, isAdapterPlace, isEntity, isHandlerPlace, isOutbound, isPublicApi, isRepositoryContract, pascal } from "../place";
+import { camel, dtoKind, isAdapterPlace, isEntity, isHandlerPlace, isOutbound, isPublicApi, isRepositoryContract, pascal, type Place } from "../place";
 
 const dtoDeclarations = (scope: Scope) => scope.declarations.filter((item) => !(item.kind === "const" && item.name === `${camel(scope.place.base)}Schema`));
+const wireBoundary = (place: Place) => /^(.*\/infrastructure\/.*\/v\d+)\/dtos\/(request|response)\//.exec(place.path)?.[1];
 const isFactory = (name: string) => /^create[A-Z]/.test(name);
 const entries = (scope: Scope) =>
   scope.declarations.filter((item) => item.kind === "class" || (item.kind === "function" && isFactory(item.name)));
@@ -69,7 +70,9 @@ export const applicationRules = [
   define({
     id: "BKM024", title: "No string literals as arguments in API and Application", why: "Literals passed around drift apart and hide their meaning.", fix: "Move the literal to a constant in a constants folder and pass the constant.",
     check(scope) {
-      if (scope.place.area !== "modules" || !/^(api|application)$/.test(scope.place.layer) || scope.place.folder === "errors") return;
+      const entry = scope.place.area === "modules" && /^(api|application)$/.test(scope.place.layer);
+      const kit = scope.place.area === "platform" && scope.place.folders[0] === "http";
+      if ((!entry && !kit) || /^(errors|configurations)$/.test(scope.place.folder)) return;
       const inspect = (node: Node) => {
         if (/^(console|logger|log|t)$/.test(receiver(node))) return;
         if (/\.controller$/.test(scope.place.base) && /^(get|post|put|patch|delete|group)$/.test(callee(node))) return;
@@ -98,6 +101,13 @@ export const applicationRules = [
         if (!item.target || item.target.layer !== "application") continue;
         const kind = dtoKind(item.target);
         if (kind && kind !== own && allowed[kind] === false) scope.report(item.node, `A ${kind} DTO is used in '${place.path}'.`);
+      }
+      const wire = wireBoundary(place);
+      for (const item of scope.imports) {
+        if (!item.target) continue;
+        const boundary = wireBoundary(item.target);
+        if (boundary && !place.path.startsWith(`${boundary}/`)) scope.report(item.node, `The provider contract '${item.target.base}' is used outside '${boundary}'.`);
+        if (wire && (dtoKind(item.target) && !boundary || isEntity(item.target) || item.target.folder === "value-objects")) scope.report(item.node, `A provider contract uses '${item.target.base}'.`);
       }
     },
   }),
@@ -180,10 +190,8 @@ export const applicationRules = [
         for (const match of file.text.matchAll(/(\w+)\s*:\s*defineError\(\s*(?:ErrorCategory\.|["'])BusinessRule/g)) rules.add(`${catalog}.${match[1]}`);
       }
       return {
-        ThrowStatement(node: Node) {
-          walk(node.argument, (item) => {
-            if (item.type === "MemberExpression" && rules.has(scope.text(item))) scope.report(item, `Business rule error '${scope.text(item)}' is raised in a handler.`);
-          });
+        MemberExpression(node: Node) {
+          if (node.parent.type !== "BinaryExpression" && rules.has(scope.text(node))) scope.report(node, `Business rule error '${scope.text(node)}' is raised in a handler.`);
         },
       };
     },

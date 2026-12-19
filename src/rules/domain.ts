@@ -1,6 +1,6 @@
 import { isFunction, nameOf, some, typeNames, walk, type Node } from "../ast";
 import { define } from "../define";
-import { isEntity, isRepositoryContract, pascal, plural } from "../place";
+import { isEntity, isOutbound, isRepositoryContract, pascal, plural } from "../place";
 
 const isRoot = (folders: string[]) => folders.length === 1;
 const HIGH_RISK = ["Email", "PhoneNumber", "Price", "Amount", "Currency", "Url"];
@@ -63,6 +63,10 @@ export const domainRules = [
         "CallExpression[callee.name='defineError']"(node: Node) {
           if (!inside) scope.report(node, "An error is defined outside an errors folder.");
           const code = node.arguments[1];
+          const concept = pascal(scope.place.base).replace(/Error$/, "");
+          const owner = pascal(scope.place.module);
+          const prefix = concept === owner ? `${owner}.` : `${owner}.${concept}.`;
+          if (scope.place.area === "modules" && typeof code?.value === "string" && !code.value.startsWith(prefix)) scope.report(code, `The error code '${code.value}' does not start with '${prefix}'.`);
           if (code?.type !== "Literal" || !/^[A-Z]\w*(\.[A-Z]\w*){1,2}$/.test(String(code.value))) scope.report(node, "The error code is not <Owner>.<Reason> or <Module>.<Concept>.<Reason>.");
         },
       };
@@ -112,7 +116,11 @@ export const domainRules = [
       if (!aggregate || flat.test(aggregate)) return fail(`'${place.path}' is not inside an aggregate, shared or services.`);
       if (aggregate === "services") return inner ? fail("domain/services has a subfolder.") : undefined;
       if (aggregate === "shared") return /^(value-objects|enumerations|errors|constants)$/.test(inner) ? undefined : fail(`'${place.path}' is not allowed in domain/shared.`);
-      if (inner) return flat.test(inner) && inner !== "repositories" ? undefined : fail(`'${inner}' is not an aggregate folder.`);
+      if (inner) {
+        if (!flat.test(inner) || inner === "repositories") return fail(`'${inner}' is not an aggregate folder.`);
+        const rooted = scope.files().some((file) => file.place.module === place.module && isEntity(file.place) && file.place.folders.join("/") === aggregate);
+        return rooted ? undefined : fail(`'domain/${aggregate}' has no root.`);
+      }
       const root = place.base.replace(/(\.entity|-repository|\.repository)$/, "");
       if (root === place.base || plural(root, scope.settings.irregularPlurals) !== aggregate) fail(`'${place.file}' is not the root or repository of '${aggregate}'.`);
     },
@@ -137,8 +145,10 @@ export const domainRules = [
       if (!first) return;
       if (first.kind !== "function") return scope.report(first.node, `'${first.name}' is not a function.`);
       if (first.value.async) scope.report(first.node, "A domain service is asynchronous.");
+      if (some(first.value.body, (node) => isFunction(node) && (node.type === "FunctionDeclaration" || node.parent.type === "VariableDeclarator"))) scope.report(first.node, "A domain service declares a helper function.");
+      scope.imports.filter((item) => item.target && (isRepositoryContract(item.target) || isOutbound(item.target))).forEach((item) => scope.report(item.node, "A domain service uses an outbound contract."));
       const roots = new Set(scope.imports.filter((item) => item.target && isEntity(item.target) && isRoot(item.target.folders)).flatMap((item) => item.names));
-      const used = new Set(first.value.params.flatMap((node: Node) => typeNames(node)).filter((name: string) => roots.has(name)));
+      const used = new Set([...first.value.params, first.value.returnType].flatMap((node: Node) => typeNames(node)).filter((name: string) => roots.has(name)));
       if (used.size < 2) scope.report(first.node, `'${first.name}' does not take two aggregate roots.`);
     },
   }),
@@ -154,9 +164,15 @@ export const domainRules = [
     id: "BKM074", title: "Repositories only load roots to change them, add, save, remove and clean up", why: "Other reads are read models and belong in queries.", fix: "Use get…, add, save, remove, delete… or purge…; move everything else to a Query.",
     check(scope) {
       if (!isRepositoryContract(scope.place)) return;
+      const root = pascal(scope.place.base.replace(/[-.]repository$/, ""));
       return {
         "TSInterfaceBody > TSMethodSignature"(node: Node) {
-          if (!/^(get|add|save|remove|delete|purge)([A-Z]|$)/.test(nameOf(node.key))) scope.report(node, `'${nameOf(node.key)}' is not a repository operation.`);
+          const name = nameOf(node.key);
+          if (!/^(get|add|save|remove|delete|purge)([A-Z]|$)/.test(name)) return scope.report(node, `'${name}' is not a repository operation.`);
+          const result = scope.text(node.returnType?.typeAnnotation ?? node.key).replace(/^Promise<(.*)>$/s, "$1").replace(/\s*\|\s*(undefined|null)\b/g, "").trim();
+          const many = result.replace(/^readonly\s+/, "").replace(/^(ReadonlyArray|Array)<(.*)>$/, "$2").replace(/(\[\])+$/, "");
+          const expected = /^get/.test(name) ? many === root : /^(delete|purge)/.test(name) ? /^(number|void)$/.test(result) : result === "void";
+          if (!expected) scope.report(node, `'${name}' returns '${result}'.`);
         },
         "TSInterfaceBody > TSPropertySignature"(node: Node) {
           scope.report(node, `'${nameOf(node.key)}' is not a method.`);

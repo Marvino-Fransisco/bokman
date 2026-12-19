@@ -1,10 +1,17 @@
-import { callee, nameOf, receiver, returned, isFunction, some, typeNames, unwrap, walk, type Node } from "../ast";
+import { callee, contractOf, nameOf, receiver, returned, isFunction, some, typeNames, unwrap, walk, type Node } from "../ast";
 import { define, type Scope } from "../define";
+import { cycleBetween } from "../graph";
 import { isOutbound, isPublicApi, isRegistration, isRepositoryContract, type Place } from "../place";
 
 const SENSITIVE = /(password|secret|otp|email)|token$|^code$/i;
 const PERSISTENCE = /^(drizzle-orm|pg|postgres|bun:sql|ioredis|redis)(\/|$)/;
 const HTTP = /^(elysia|express|fastify|hono)(\/|$)/;
+const SECRETS: [RegExp, string][] = [
+  [/(?:^|;)\s*(?:password|pwd)\s*=\s*[^;\s]+/i, "A connection string contains a password."],
+  [/\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:[^/\s@]+@/i, "A URI contains user credentials."],
+  [/\bAKIA[0-9A-Z]{16}\b/, "A string contains an AWS access key."],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "A string contains a private key."],
+];
 
 function forbidden(from: Place, to: Place): string | undefined {
   const own = to.area === "modules" && to.module === from.module;
@@ -66,10 +73,16 @@ export const generalRules = [
         const literal = unwrap(value);
         if (secret.test(name) && literal?.type === "Literal" && typeof literal.value === "string" && literal.value.length > 3) scope.report(node, `'${name}' has a literal value.`);
       };
+      const scan = (node: Node, text: unknown) => {
+        const found = typeof text === "string" && SECRETS.find(([pattern]) => pattern.test(text));
+        if (found) scope.report(node, found[1]);
+      };
       return {
         VariableDeclarator: (node: Node) => inspect(node, nameOf(node.id), node.init),
         Property: (node: Node) => inspect(node, nameOf(node.key), node.value),
         PropertyDefinition: (node: Node) => inspect(node, nameOf(node.key), node.value),
+        Literal: (node: Node) => scan(node, node.value),
+        TemplateElement: (node: Node) => scan(node, node.value.raw),
       };
     },
   }),
@@ -101,13 +114,17 @@ export const generalRules = [
         if (item.target) {
           const reason = isRegistration(place) ? undefined : forbidden(place, item.target);
           if (reason) scope.report(item.node, `${reason}; '${item.source}' is not allowed.`);
+          else if (cycleBetween(place, item.target, scope.files(), scope.settings.aliases)) scope.report(item.node, `This folder and the folder of '${item.source}' depend on each other.`);
           continue;
         }
         const pure = /^(modules|shared-kernel)$/.test(place.area) && place.layer === "domain" && !item.source.startsWith("node:");
         const persistence = PERSISTENCE.test(item.source) && place.area === "modules" && /^(application|api)$/.test(place.layer);
         const http = HTTP.test(item.source) && place.area === "modules" && /^(application|infrastructure)$/.test(place.layer);
-        if (pure || persistence || http) scope.report(item.node, `Package '${item.source}' is used in ${place.layer}.`);
+        const kernel = place.area === "shared-kernel" && (PERSISTENCE.test(item.source) || HTTP.test(item.source));
+        if (pure || persistence || http || kernel) scope.report(item.node, `Package '${item.source}' is used in ${place.layer || place.area}.`);
       }
+      if (scope.place.area !== "modules" || !/^(domain|application)$/.test(scope.place.layer)) return;
+      return { CallExpression: (node: Node) => { if (scope.text(node.callee) === "fetch") scope.report(node, `An HTTP call is made in ${scope.place.layer}.`); } };
     },
   }),
   define({
@@ -120,7 +137,10 @@ export const generalRules = [
       const controllers = place.layer === "api" && place.folders.join("/") === "http/controllers";
       if (controllers !== /\.controller$/.test(place.base)) scope.report(scope.program, controllers ? "controllers holds only <name>.controller.ts." : "A controller is outside api/http/controllers.");
       if (!/^(modules|platform|shared-kernel)$/.test(place.area)) return;
+      const contracts = new Set(scope.imports.filter((item) => item.target && (isOutbound(item.target) || isRepositoryContract(item.target))).flatMap((item) => item.names));
       for (const item of scope.declarations) {
+        const contract = contractOf(item);
+        if (place.area === "modules" && place.layer !== "infrastructure" && contract !== "Query" && contracts.has(contract)) scope.report(item.node, `'${item.name}' implements the outbound contract '${contract}' outside infrastructure.`);
         const enumeration = item.kind === "enum" || (item.kind === "type" && /^TSIndexedAccessType$/.test(item.value?.type) && item.value.objectType.type === "TSTypeQuery");
         if (enumeration && place.folder !== "enumerations") scope.report(item.node, `Enum '${item.name}' is outside enumerations.`);
         if (item.kind === "const" && /^[A-Z][A-Z0-9_]+$/.test(item.name) && !/^(constants|enumerations|permissions|configurations|sql|errors)$/.test(place.folder)) scope.report(item.node, `Constant '${item.name}' is outside constants.`);

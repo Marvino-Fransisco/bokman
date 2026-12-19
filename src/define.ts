@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { Rule } from "eslint";
 import { declarations, type Declaration, type Node } from "./ast";
+import { resolveImport } from "./graph";
 import { locate, type Place } from "./place";
 import { projectFiles, type SourceFile } from "./project";
 
@@ -29,17 +30,11 @@ export type BokmanRule = Rule.RuleModule & { id: string; title: string; why: str
 
 type Definition = { id: string; title: string; why: string; fix: string; tests?: boolean; check: (scope: Scope) => Rule.RuleListener | void };
 
-function resolve(source: string, file: string, settings: Settings): Place | undefined {
-  if (source.startsWith(".")) return locate(path.relative(settings.root, path.resolve(path.dirname(file), source)) + ".ts");
-  const alias = Object.keys(settings.aliases).find((prefix) => source.startsWith(prefix));
-  return alias === undefined ? undefined : locate(path.posix.join(settings.aliases[alias]!, source.slice(alias.length)) + ".ts");
-}
-
 function importsOf(program: Node, file: string, settings: Settings): Import[] {
   return program.body.filter((node: Node) => node.source).map((node: Node): Import => ({
     node,
     source: node.source.value,
-    target: resolve(node.source.value, file, settings),
+    target: resolveImport(node.source.value, locate(path.relative(settings.root, file)).path, settings.aliases),
     names: (node.specifiers ?? []).map((item: Node) => item.local?.name ?? item.exported?.name),
     typeOnly: node.importKind === "type" || node.exportKind === "type" || (node.specifiers?.length > 0 && node.specifiers.every((item: Node) => item.importKind === "type")),
     reexport: node.type !== "ImportDeclaration",

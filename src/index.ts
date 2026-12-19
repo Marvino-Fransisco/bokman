@@ -3,6 +3,7 @@ import path from "node:path";
 import tseslint from "typescript-eslint";
 import type { Settings } from "./define";
 import { architectureRules } from "./rules/index";
+import { compilerRules } from "./rules/compiler";
 import { sonarRules } from "./rules/sonar";
 
 export type Mode = "off" | "report" | "strict";
@@ -25,7 +26,7 @@ const TESTS = ["tests/**/*.ts", "**/*.test.ts", "**/*.spec.ts"];
 
 export const plugin: ESLint.Plugin = {
   meta: { name: "bokman", version: "0.1.0" },
-  rules: { ...Object.fromEntries(architectureRules.map((rule): [string, Rule.RuleModule] => [rule.id.toLowerCase(), rule])), ...sonarRules },
+  rules: { ...Object.fromEntries(architectureRules.map((rule): [string, Rule.RuleModule] => [rule.id.toLowerCase(), rule])), ...compilerRules, ...sonarRules },
 };
 
 export { architectureRules };
@@ -51,6 +52,7 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
       settings: { bokman: settings },
       rules: {
         ...Object.fromEntries(architectureRules.map((rule) => [`bokman/${rule.id.toLowerCase()}`, architecture])),
+        ...Object.fromEntries(Object.keys(compilerRules).map((id) => [`bokman/${id}`, architecture])),
         ...Object.fromEntries(Object.keys(sonarRules).map((id) => [`bokman/${id}`, sonar])),
         "no-empty": sonar,
         "no-magic-numbers": [sonar, { ignore: [-1, 0, 1], ignoreArrayIndexes: true, ignoreDefaultValues: true, ignoreClassFieldInitialValues: true }],
@@ -58,6 +60,7 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
         "max-lines-per-function": [sonar, { max: MAX_FUNCTION_LINES }],
         "@typescript-eslint/no-unused-vars": [sonar, { args: "after-used", argsIgnorePattern: "^_" }],
         "@typescript-eslint/consistent-type-imports": [style, { fixStyle: "inline-type-imports" }],
+        "@typescript-eslint/naming-convention": [style, { selector: "typeLike", format: ["PascalCase"], custom: { regex: "^I[A-Z][a-z]", match: false } }, { selector: "function", format: ["camelCase"] }],
         curly: [style, "all"],
         eqeqeq: style,
         "no-var": style,

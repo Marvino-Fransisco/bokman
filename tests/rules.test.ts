@@ -41,7 +41,7 @@ describe("drizzle and zod styles", () => {
     const bad = idsOf(lint({ path: "platform/persistence/order.schema.ts", code: 'export const items = snakeCase.table("order", {}, () => [check("positive", x)]);' }));
     expect(bad).toEqual(expect.arrayContaining(["bokman/bkm040", "bokman/bkm041", "bokman/bkm042"]));
     expect(idsOf(lint({ path: "modules/order/infrastructure/order.schema.ts", code: 'snakeCase.table("orders", {});' }))).toContain("bokman/bkm043");
-    const good = idsOf(lint({ path: `${configurations}/order.schema.ts`, code: 'export const ordersTable = snakeCase.table("orders", {}, () => [check("ck_orders_positive", x)]);' }));
+    const good = idsOf(lint({ path: `${configurations}/order.schema.ts`, code: 'export const ordersTable = orderSchema.table("orders", {}, () => [check("ck_orders_positive", x)]);' }));
     expect(good.filter((id) => /bkm04[0-3]/.test(id))).toEqual([]);
   });
   test("a zod schema may sit next to its inferred type", () => {
@@ -49,6 +49,45 @@ describe("drizzle and zod styles", () => {
     const found = idsOf(lint({ path: "modules/order/application/orders/dtos/response/order.response.ts", code }));
     expect(found.filter((id) => /bkm00[56]/.test(id))).toEqual([]);
   });
+});
+
+describe("checks that share a rule", () => {
+  const app = "modules/order/application/orders";
+  const domain = "modules/order/domain/orders";
+  const pg = "modules/order/infrastructure/postgresql/orders";
+  const contract = (member: string) => `export interface OrderRepository { ${member} }`;
+  const samples: [string, string, Source, Source][] = [
+    ["bkm010", "credentials in a URI", { path: "platform/http/a.ts", code: 'const url = "postgres://admin:hunter2@db/app";' }, { path: "platform/http/a.ts", code: 'const url = "postgres://db/app";' }],
+    ["bkm010", "a password in a connection string", { path: "platform/http/a.ts", code: 'const url = "Host=db;Password=hunter2";' }, { path: "platform/http/a.ts", code: 'const url = "Host=db";' }],
+    ["bkm010", "a private key", { path: "platform/http/a.ts", code: "const pem = `-----BEGIN RSA PRIVATE KEY-----`;" }, { path: "platform/http/a.ts", code: "const pem = `-----BEGIN CERTIFICATE-----`;" }],
+    ["bkm024", "literals in the http kit", { path: "platform/http/a.ts", code: 'run("text");' }, { path: "platform/jobs/a.ts", code: 'run("text");' }],
+    ["bkm027", "folders that depend on each other", { path: app + "/commands/a.ts", code: 'import { b } from "../mappers/b";', also: { [app + "/mappers/b.ts"]: 'import { a } from "../commands/a";' } }, { path: app + "/commands/a.ts", code: 'import { b } from "../mappers/b";', also: { [app + "/mappers/b.ts"]: "" } }],
+    ["bkm027", "a technology in the shared kernel", { path: "shared-kernel/application/a.ts", code: 'import { sql } from "drizzle-orm";' }, { path: "platform/persistence/a.ts", code: 'import { sql } from "drizzle-orm";' }],
+    ["bkm027", "an HTTP call in application", { path: app + "/commands/a.handler.ts", code: "fetch(url);" }, { path: "modules/order/infrastructure/stripe/a.ts", code: "fetch(url);" }],
+    ["bkm028", "an adapter outside infrastructure", { path: app + "/commands/a.ts", code: 'import type { Mailer } from "../../common/contracts/outbound/mailer"; export function createSmtpMailer(): Mailer { return x; }' }, { path: "modules/order/infrastructure/smtp/smtp-mailer.ts", code: 'import type { Mailer } from "../../application/common/contracts/outbound/mailer"; export function createSmtpMailer(): Mailer { return x; }' }],
+    ["bkm029", "a wire type outside its version", { path: "modules/order/infrastructure/stripe/a.ts", code: 'import type { A } from "./v1/dtos/response/stripe-a.response";' }, { path: "modules/order/infrastructure/stripe/v1/a.ts", code: 'import type { A } from "./dtos/response/stripe-a.response";' }],
+    ["bkm030", "another aggregate's table", { path: pg + "/repositories/a.ts", code: 'import { paymentsTable } from "../../payments/configurations/payment.schema"; export function createA(): OrderRepository { return db.select().from(paymentsTable); }' }, { path: pg + "/repositories/a.ts", code: 'import { ordersTable } from "../configurations/order.schema"; export function createA(): OrderRepository { return db.select().from(ordersTable); }' }],
+    ["bkm030", "a projection", { path: pg + "/repositories/a.ts", code: "db.select({ id: a.id, name: a.name });" }, { path: pg + "/repositories/a.ts", code: "db.select();" }],
+    ["bkm037", "a folder that is no aggregate", { path: "modules/order/infrastructure/postgresql/misc/queries/a.ts", code: "" }, { path: pg + "/queries/a.ts", code: "", also: { [domain + "/order.entity.ts"]: "" } }],
+    ["bkm039", "a code without its module", { path: domain + "/errors/line.error.ts", code: 'export const LineError = { a: defineError("NotFound", "Line.NotFound", "x") };' }, { path: domain + "/errors/line.error.ts", code: 'export const LineError = { a: defineError("NotFound", "Order.Line.NotFound", "x") };' }],
+    ["bkm040", "an enum outside the module schema", { path: pg + "/a.enum.ts", code: 'pgEnum("status", S);' }, { path: pg + "/a.enum.ts", code: 'orderSchema.enum("status", S);' }],
+    ["bkm040", "a schema with another name", { path: "modules/order/infrastructure/postgresql/configurations/order.schema.ts", code: 'snakeCase.schema("orders");' }, { path: "modules/order/infrastructure/postgresql/configurations/order.schema.ts", code: 'snakeCase.schema("order");' }],
+    ["bkm043", "a table in another aggregate", { path: "modules/order/infrastructure/postgresql/payments/configurations/order.schema.ts", code: 'orderSchema.table("orders", {});', also: { [domain + "/order.entity.ts"]: "" } }, { path: pg + "/configurations/order.schema.ts", code: 'orderSchema.table("orders", {});', also: { [domain + "/order.entity.ts"]: "" } }],
+    ["bkm070", "an aggregate without a root", { path: domain + "/value-objects/a.ts", code: "" }, { path: domain + "/value-objects/a.ts", code: "", also: { [domain + "/order.entity.ts"]: "" } }],
+    ["bkm072", "a repository in a domain service", { path: "modules/order/domain/services/a.ts", code: 'import type { OrderRepository } from "../orders/order-repository";  export function a() {}' }, { path: "modules/order/domain/services/a.ts", code: 'import type { Order } from "../orders/order.entity"; import type { Payment } from "../payments/payment.entity"; export function pay(order: Order): Payment { return x; }' }],
+    ["bkm074", "a read model from a repository", { path: domain + "/order-repository.ts", code: contract("getTotalAsync(): Promise<number>") }, { path: domain + "/order-repository.ts", code: contract("getDueAsync(): Promise<readonly Order[] | undefined>; saveAsync(order: Order): Promise<void>; purgeAsync(): Promise<number>") }],
+    ["bkm074", "a write that returns data", { path: domain + "/order-repository.ts", code: contract("addAsync(order: Order): Promise<string>") }, { path: domain + "/order-repository.ts", code: contract("addAsync(order: Order): Promise<void>") }],
+    ["ca2016", "a signal that stops here", { path: "modules/order/infrastructure/stripe/a.ts", code: "async function aAsync(signal?: AbortSignal) { signal?.throwIfAborted(); await fetch(url); }" }, { path: "modules/order/infrastructure/stripe/a.ts", code: "async function aAsync(signal?: AbortSignal) { await fetch(url, { signal }); }" }],
+    ["ca2254", "a log message built at runtime", { path: "platform/jobs/a.ts", code: "logger.info(`Order ${id} failed`);" }, { path: "platform/jobs/a.ts", code: 'logger.info({ id }, "Order failed");' }],
+  ];
+  for (const [rule, name, bad, good] of samples) {
+    test(`${rule}: ${name}`, () => {
+      expect(idsOf(lint(bad))).toContain(`bokman/${rule}`);
+      const clean = idsOf(lint(good));
+      expect(clean).not.toContain(`bokman/${rule}`);
+      expect(clean.filter((item) => item.startsWith("fatal"))).toEqual([]);
+    });
+  }
 });
 
 describe("sonar rules", () => {
