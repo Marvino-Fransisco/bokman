@@ -9,11 +9,12 @@ Check `platform` first: a capability that already exists there only needs a cont
 
 | What | Where |
 | --- | --- |
+| Postgres schema | `<module>Schema` in `infrastructure/postgresql/configurations/<module>.schema.ts`; every table and enum is created from it |
 | Table | `infrastructure/postgresql/<aggregates>/configurations/<entity>.schema.ts` |
 | Repository | `infrastructure/postgresql/<aggregates>/repositories` |
 | Read model | `infrastructure/postgresql/<aggregates>/queries`, one `Query<TInput, TOutput>` per file |
 | Raw SQL | a constant in `infrastructure/postgresql/<aggregates>/sql` |
-| Provider of a module | `infrastructure/<provider>/<provider>-<capability>.ts` |
+| Provider of a module | `infrastructure/<provider>/<provider>-<capability>.ts`, or in `v<N>` when it uses wire types |
 | Provider wire types | `infrastructure/<provider>/v1/dtos/{request,response}` |
 | Technology every module may use | `platform/<capability>/<technology>` |
 

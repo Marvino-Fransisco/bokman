@@ -1,17 +1,12 @@
 import { callee, contractOf, nameOf, receiver, returned, isFunction, some, typeNames, unwrap, walk, type Node } from "../ast";
 import { define, type Scope } from "../define";
 import { cycleBetween } from "../graph";
+import { secretIn } from "../secrets";
 import { isOutbound, isPublicApi, isRegistration, isRepositoryContract, type Place } from "../place";
 
 const SENSITIVE = /(password|secret|otp|email)|token$|^code$/i;
 const PERSISTENCE = /^(drizzle-orm|pg|postgres|bun:sql|ioredis|redis)(\/|$)/;
 const HTTP = /^(elysia|express|fastify|hono)(\/|$)/;
-const SECRETS: [RegExp, string][] = [
-  [/(?:^|;)\s*(?:password|pwd)\s*=\s*[^;\s]+/i, "A connection string contains a password."],
-  [/\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:[^/\s@]+@/i, "A URI contains user credentials."],
-  [/\bAKIA[0-9A-Z]{16}\b/, "A string contains an AWS access key."],
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "A string contains a private key."],
-];
 
 function forbidden(from: Place, to: Place): string | undefined {
   const own = to.area === "modules" && to.module === from.module;
@@ -74,8 +69,8 @@ export const generalRules = [
         if (secret.test(name) && literal?.type === "Literal" && typeof literal.value === "string" && literal.value.length > 3) scope.report(node, `'${name}' has a literal value.`);
       };
       const scan = (node: Node, text: unknown) => {
-        const found = typeof text === "string" && SECRETS.find(([pattern]) => pattern.test(text));
-        if (found) scope.report(node, found[1]);
+        const found = typeof text === "string" ? secretIn(text) : undefined;
+        if (found) scope.report(node, found);
       };
       return {
         VariableDeclarator: (node: Node) => inspect(node, nameOf(node.id), node.init),

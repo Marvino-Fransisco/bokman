@@ -21,7 +21,7 @@ bokman setup
 | Empty | Writes a running Elysia API with the shared kernel, the HTTP platform and tests, and turns the rules on in `strict` mode |
 | Existing project | Keeps your files and source, and turns the rules on in `report` mode |
 
-Both get `eslint.config.mjs`, the bokman and ESLint packages, a `lint` script when there is none, the agent skills in `.agents/skills` (linked from `.claude/skills`) and a block in `AGENTS.md`. Running it again updates the skills and keeps the ones you edited. `--dry-run` shows the plan, and `--hooks` adds a Claude Code stop hook that runs the check.
+Both get `eslint.config.mjs`, the bokman and ESLint packages, a `lint` script when there is none, the agent skills in `.agents/skills` (linked from `.claude/skills`) and a block in `AGENTS.md`. Running it again updates the skills and keeps the ones you edited. `--dry-run` shows the plan, and `--hooks` adds two Claude Code hooks: one runs the check before the agent stops, the other blocks reading or changing `.env` files.
 
 ## Commands
 
@@ -29,7 +29,11 @@ Both get `eslint.config.mjs`, the bokman and ESLint packages, a `lint` script wh
 | --- | --- |
 | `bokman setup [dir]` | Bootstraps or adopts a project |
 | `bokman check [dir]` | Lints and type checks; works without setup too |
+| `bokman check config [dir]` | Finds committed secrets and tracked `.env` files |
+| `bokman fix [dir]` | Applies the safe automatic fixes |
+| `bokman fix async [dir]` | Renames promise-returning functions to end with `Async`, with their callers |
 | `bokman add module <name> --aggregate <root>` | Writes a module with its first aggregate and tests |
+| `bokman add <kind> <name> --module <module>` | Writes an aggregate, entity, value-object, domain-service, command, query, worker, external-request or external-response |
 | `bokman add kernel` | Adds the shared kernel and HTTP platform to an existing project |
 | `bokman fix structure [dir] --plan` | Proposes where every file of an older layout belongs, in `bokman.structure.json` |
 | `bokman fix structure [dir]` | Applies the edited plan: moves files with Git, rewrites imports and removes barrels |
@@ -76,4 +80,4 @@ The full list is in [docs/rules.md](docs/rules.md).
 
 ## Develop
 
-`bun run check` runs the type check, the tests and the build. `dist` is kept in Git so the package can be installed from a repository. TypeScript 6 is bundled for parsing, so a project can use any TypeScript version.
+`bun run check` runs the type check, the tests and the build. `dist` is not in Git; run `bun run build` after cloning. TypeScript 6 is bundled for parsing, so a project can use any TypeScript version.

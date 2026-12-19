@@ -10,7 +10,7 @@ export type SetupOptions = { target: string; mode?: "report" | "strict"; dryRun:
 type Manifest = { name?: string; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string>; [key: string]: unknown };
 
 const BLOCK = /<!-- bokman:begin -->[\s\S]*?<!-- bokman:end -->/;
-const RENAMED: Record<string, string> = { gitignore: ".gitignore", "env.example": ".env.example" };
+const RENAMED: Record<string, string> = { gitignore: ".gitignore", editorconfig: ".editorconfig", "env.example": ".env.example" };
 const CONFIGS = ["js", "mjs", "cjs", "ts", "mts", "cts"].map((extension) => `eslint.config.${extension}`);
 
 const agents = `<!-- bokman:begin -->
@@ -78,10 +78,13 @@ function instructions(plan: Plan): void {
 function hooks(plan: Plan): void {
   const file = ".claude/settings.json";
   const before = plan.exists(file) ? plan.read(file) : "{}";
-  if (before.includes("bokman/dist/cli.js check --hook")) return plan.note("=", `${file} unchanged`);
+  const hasCheck = before.includes("bokman/dist/cli.js check --hook");
+  const hasGuard = /bokman\/dist\/cli\.js\W+guard/.test(before);
+  if (hasCheck && hasGuard) return plan.note("=", `${file} unchanged`);
   const value = JSON.parse(before);
   value.hooks ??= {};
-  value.hooks.Stop = [...(value.hooks.Stop ?? []), { hooks: [{ type: "command", command: 'cd "$CLAUDE_PROJECT_DIR" && node node_modules/bokman/dist/cli.js check --hook', timeout: 120 }] }];
+  if (!hasCheck) value.hooks.Stop = [...(value.hooks.Stop ?? []), { hooks: [{ type: "command", command: 'cd "$CLAUDE_PROJECT_DIR" && node node_modules/bokman/dist/cli.js check --hook', timeout: 120 }] }];
+  if (!hasGuard) value.hooks.PreToolUse = [...(value.hooks.PreToolUse ?? []), { matcher: "Bash|Read|Edit|Write|NotebookEdit|Glob|Grep", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/node_modules/bokman/dist/cli.js" guard', timeout: 10 }] }];
   plan.write(file, JSON.stringify(value, null, 2) + "\n");
 }
 

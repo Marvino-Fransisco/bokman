@@ -4,6 +4,9 @@ import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { addModule } from "../src/commands/module";
+import { blocked } from "../src/commands/guard";
+import { scaffold } from "../src/commands/scaffold";
+import { verifyConfig } from "../src/commands/verify-config";
 import { setup } from "../src/commands/setup";
 import bokman from "../src/index";
 
@@ -23,6 +26,17 @@ describe("setup", () => {
     const root = project();
     expect(run(root)).toBe(0);
     for (const [name, aggregate] of [["billing", "invoice"], ["order", "order"], ["price-list", "price-category"]] as const) addModule({ target: root, name, aggregate, dryRun: false });
+    const add = (kind: string, name: string, extra = {}) => expect(scaffold({ target: root, kind, name, module: "billing", dryRun: false, ...extra })).toBe(0);
+    add("aggregate", "payment");
+    add("entity", "invoice-line", { aggregate: "invoice" });
+    add("value-object", "invoice-number", { aggregate: "invoice" });
+    add("value-object", "tax-code");
+    add("domain-service", "pay-invoice", { aggregates: "invoice,payment" });
+    add("command", "cancel-invoice", { aggregate: "invoice" });
+    add("query", "find-invoice", { aggregate: "invoice" });
+    add("worker", "expire-invoices");
+    add("external-request", "charge", { provider: "stripe" });
+    add("external-response", "charge", { provider: "stripe", apiVersion: "2" });
     const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: bokman({ root }) });
     const results = await eslint.lintFiles(["."]);
     expect(results.length).toBeGreaterThan(40);
@@ -54,6 +68,28 @@ describe("setup", () => {
     expect(files.map((file) => read(root, file))).toEqual(before);
     expect(readFileSync(skill, "utf8")).toBe("mine");
     expect(lstatSync(path.join(root, ".claude/skills")).isSymbolicLink()).toBe(true);
+  });
+
+  test("add refuses to overwrite and changes nothing", () => {
+    const root = project();
+    run(root);
+    addModule({ target: root, name: "billing", aggregate: "invoice", dryRun: false });
+    const command = { target: root, kind: "command", name: "cancel-invoice", module: "billing", aggregate: "invoice", dryRun: false };
+    scaffold(command);
+    const entity = read(root, "modules/billing/domain/invoices/invoice.entity.ts");
+    expect(() => scaffold(command)).toThrow("already exists");
+    expect(() => scaffold({ ...command, name: "pay", aggregate: "receipt" })).toThrow("does not exist");
+    expect(read(root, "modules/billing/domain/invoices/invoice.entity.ts")).toBe(entity);
+  });
+
+  test("check config finds credentials and accepts placeholders", () => {
+    expect(verifyConfig(project({ "app.json": '{"url":"postgres://admin:hunter2@db/app"}' }))).toBe(1);
+    expect(verifyConfig(project({ ".env.example": "DATABASE_URL=postgres://postgres:postgres@localhost/app" }))).toBe(0);
+  });
+
+  test("the env guard blocks secrets and allows templates", () => {
+    for (const [tool, input] of [["Read", { file_path: "/a/.env" }], ["Bash", { command: "cat apps/.env.local" }], ["Grep", { glob: ".env*" }], ["Glob", { pattern: "**/.env" }], ["MultiEdit", { edits: [{ file_path: ".env" }] }]] as const) expect(blocked(tool, input)).toBe(true);
+    for (const [tool, input] of [["Read", { file_path: "/a/.env.example" }], ["Bash", { command: "echo process.env.PORT" }], ["Read", { file_path: "src/env.options.ts" }]] as const) expect(blocked(tool, input)).toBe(false);
   });
 
   test("a dry run writes nothing", () => {
