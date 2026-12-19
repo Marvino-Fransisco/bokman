@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { Module } from "../imports";
+import type { Module } from "../structure/imports";
 
 export type Capability = { id: string; files: string[]; users: string[] };
 

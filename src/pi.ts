@@ -1,5 +1,5 @@
 import path from "node:path";
-import { blocked, REASON } from "./commands/guard";
+import { blocked, REASON } from "./commands/check/guard";
 
 type Context = { cwd?: string } | undefined;
 type ToolCall = { toolName?: string; input?: unknown };

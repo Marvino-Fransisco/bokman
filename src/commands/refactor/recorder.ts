@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
-import { UsageError } from "../context";
+import { UsageError } from "../shared/context";
 import type { Database, RefactorPlan } from "./plan";
 import type { ScenarioFile } from "./scenarios";
 

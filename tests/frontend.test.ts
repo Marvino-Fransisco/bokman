@@ -3,9 +3,9 @@ import { Linter } from "eslint";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { addComponent, addUi, addView } from "../src/commands/frontend";
-import { setup } from "../src/commands/setup";
-import { frontendRules, react } from "../src/index";
+import { addComponent, addUi, addView } from "../src/commands/add/frontend";
+import { setup } from "../src/commands/setup/setup";
+import { frontendRules, react } from "../src";
 
 type Source = { path: string; code: string; also?: string[] };
 

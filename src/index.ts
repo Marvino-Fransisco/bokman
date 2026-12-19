@@ -1,11 +1,11 @@
 import type { ESLint, Linter, Rule } from "eslint";
 import path from "node:path";
 import tseslint from "typescript-eslint";
-import type { Settings } from "./define";
-import { architectureRules } from "./rules/index";
-import { compilerRules } from "./rules/compiler";
-import { sonarRules } from "./rules/sonar";
-import { frontendRules } from "./frontend/rules";
+import type { Settings } from "./linter/define";
+import { architectureRules } from "./rules/backend";
+import { compilerRules } from "./rules/quality/compiler";
+import { sonarRules } from "./rules/quality/sonar";
+import { frontendRules } from "./rules/frontend";
 
 export type Mode = "off" | "report" | "strict";
 

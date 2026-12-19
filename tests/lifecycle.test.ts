@@ -3,12 +3,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { clean } from "../src/commands/clean";
-import { componentIds, parseComponents, parseModes } from "../src/commands/components";
-import { examine } from "../src/commands/doctor";
-import { Plan } from "../src/commands/plan";
-import { setup } from "../src/commands/setup";
-import { uninstall } from "../src/commands/uninstall";
+import { clean } from "../src/commands/setup/clean";
+import { componentIds, parseComponents, parseModes } from "../src/commands/setup/components";
+import { examine } from "../src/commands/setup/doctor";
+import { Plan } from "../src/commands/shared/plan";
+import { setup } from "../src/commands/setup/setup";
+import { uninstall } from "../src/commands/setup/uninstall";
 import bokmanForPi from "../src/pi";
 
 const base = mkdtempSync(path.join(tmpdir(), "bokman-lifecycle-"));

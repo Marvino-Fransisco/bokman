@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { Project } from "../imports";
-import { outputOf } from "../output";
-import { findAll } from "../source";
+import { Project } from "../structure/imports";
+import { outputOf } from "../shared/output";
+import { findAll } from "../add/source";
 import { type Capability, capabilitiesOf } from "./capabilities";
 
 export type Table = { id: string; file: string; symbol: string; references: string[] };

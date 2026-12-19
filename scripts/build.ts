@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { architectureRules } from "../src/rules/index";
-import { frontendRules } from "../src/frontend/rules";
+import { architectureRules } from "../src/rules/backend";
+import { frontendRules } from "../src/rules/frontend";
 import { cases, type Source } from "../tests/cases";
 
 await rm("dist", { recursive: true, force: true });

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { kebab } from "../../place";
-import { UsageError } from "../context";
+import { kebab } from "../../linter/place";
+import { UsageError } from "../shared/context";
 import { type Analysis, components } from "./analysis";
 
 export type Status = "pending" | "active" | "done";

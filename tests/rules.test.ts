@@ -3,7 +3,7 @@ import { Linter } from "eslint";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import bokman, { architectureRules } from "../src/index";
+import bokman, { architectureRules } from "../src";
 import { cases, type Source } from "./cases";
 
 const base = mkdtempSync(path.join(tmpdir(), "bokman-"));

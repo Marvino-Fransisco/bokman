@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { kebab } from "../../place";
-import { checkFolder } from "../check";
-import { UsageError } from "../context";
-import { examine } from "../doctor";
-import { lineOf, outputOf } from "../output";
-import { Plan } from "../plan";
-import { addKernel, hasKernel, manager } from "../setup";
+import { kebab } from "../../linter/place";
+import { checkFolder } from "../check/check";
+import { UsageError } from "../shared/context";
+import { examine } from "../setup/doctor";
+import { lineOf, outputOf } from "../shared/output";
+import { Plan } from "../shared/plan";
+import { addKernel, hasKernel, manager } from "../setup/setup";
 import { type Analysis, analyze } from "./analysis";
 import {
   activeScope,

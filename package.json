@@ -17,9 +17,7 @@
   },
   "files": [
     "dist",
-    "template",
-    "template-database",
-    "template-firewall",
+    "templates",
     "ui/components",
     "ui/package.json",
     "ui/util.ts",
@@ -34,7 +32,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test --timeout 60000 ./tests",
     "check": "bun run typecheck && bun run test && bun run build",
-    "format": "prettier --write \"{src,tests,scripts,template,template-database,template-firewall}/**/*.ts\""
+    "format": "prettier --write \"{src,tests,scripts,templates}/**/*.ts\""
   },
   "peerDependencies": {
     "eslint": "^9.0.0 || ^10.0.0"

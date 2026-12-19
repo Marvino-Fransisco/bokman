@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { UsageError } from "../context";
+import { UsageError } from "../shared/context";
 import { type Analysis, type Endpoint, pathTo } from "./analysis";
 import { FOLDER, save, type Scope } from "./plan";
 

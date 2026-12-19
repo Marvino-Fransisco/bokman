@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { createServer, type Socket } from "node:net";
-import { parseRedis } from "../src/commands/redis";
-import { reset } from "../src/commands/reset";
+import { parseRedis } from "../src/commands/reset/redis";
+import { reset } from "../src/commands/reset/reset";
 
 const stored = new Map<string, string>();
 const received: string[][] = [];
