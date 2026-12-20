@@ -2,10 +2,10 @@ import { spawnSync } from "node:child_process";
 import { rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { toDisk } from "../src/linter/layout";
-import { architectureRules } from "../src/rules/backend";
-import { frontendRules } from "../src/rules/frontend";
-import { cases, type Source } from "../tests/cases";
+import { toDisk } from "../linter/layout";
+import { architectureRules } from "../rules/backend";
+import { frontendRules } from "../rules/frontend";
+import { cases, type Source } from "../../tests/cases";
 
 await rm("dist", { recursive: true, force: true });
 const result = await Bun.build({
@@ -59,24 +59,24 @@ export declare function react(options: BokmanOptions): Linter.Config[];
 export default function bokman(options: BokmanOptions): Linter.Config[];
 `,
 );
-await mkdir("docs", { recursive: true });
+await mkdir("src/docs", { recursive: true });
 await writeFile(
-  "docs/rules.md",
+  "src/docs/rules.md",
   `# bokman rules\n\n${[...architectureRules, ...frontendRules].map((rule) => `## ${rule.id}: ${rule.title}\n\n**Why:** ${rule.why}\n\n**Fix:** ${rule.fix}\n`).join("\n")}`,
 );
 
 const example = (source: Source) => `\`\`\`ts\n// ${toDisk(source.path, "src")}\n${source.code}\n\`\`\``;
-await rm("skills/bokman-rules", { recursive: true, force: true });
-await mkdir("skills/bokman-rules/rules", { recursive: true });
+await rm("src/skills/bokman-rules", { recursive: true, force: true });
+await mkdir("src/skills/bokman-rules/rules", { recursive: true });
 for (const rule of architectureRules) {
   const { bad, good } = cases[rule.id]!;
   await writeFile(
-    `skills/bokman-rules/rules/${rule.id}.md`,
+    `src/skills/bokman-rules/rules/${rule.id}.md`,
     `# ${rule.id}: ${rule.title}\n\n**Why:** ${rule.why}\n\n**Wrong**\n\n${example(bad)}\n\n**Right**\n\n${example(good)}\n\n**Fix:** ${rule.fix}\n`,
   );
 }
 await writeFile(
-  "skills/bokman-rules/SKILL.md",
+  "src/skills/bokman-rules/SKILL.md",
   `---
 name: bokman-rules
 description: Explain and fix a BKM violation (bokman architecture rules). Use when bokman check, ESLint or the editor reports a BKMnnn rule.

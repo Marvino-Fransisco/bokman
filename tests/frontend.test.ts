@@ -214,7 +214,7 @@ describe("frontend commands", () => {
     addUi(root, false);
     const files = ["package.json", ".npmrc", "src/app/global.css", "next.config.ts"];
     const before = files.map((file) => read(root, file));
-    expect(JSON.parse(before[0]!).dependencies["bokman-ui"]).toMatch(/^file:.*\/ui$/);
+    expect(JSON.parse(before[0]!).dependencies["bokman-ui"]).toMatch(/^file:.*\/src\/ui$/);
     expect(before[1]).toBe("install-links=true\n");
     expect(before[2]).toContain('@import "bokman-ui/styles.css";');
     expect(before[3]).toContain('transpilePackages: ["bokman-ui"]');
@@ -241,7 +241,7 @@ describe("frontend commands", () => {
   });
 
   test("the library package exposes only the index.ts of each component", () => {
-    const manifest = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../ui/package.json"), "utf8"));
+    const manifest = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../src/ui/package.json"), "utf8"));
     expect(manifest.exports).toEqual({
       "./styles.css": "./styles.css",
       "./util": "./util.ts",

@@ -36,7 +36,7 @@ export function addUi(target: string, dryRun: boolean): number {
   const next: string[] = [];
   const spec = packageSpec(plan.target);
   plan.json("package.json", (value: Manifest) => {
-    value.dependencies = { ...value.dependencies, [UI]: spec.startsWith("file:") ? `${spec}/ui` : spec };
+    value.dependencies = { ...value.dependencies, [UI]: spec.startsWith("file:") ? `${spec}/src/ui` : spec };
   });
   const npmrc = plan.exists(".npmrc") ? plan.read(".npmrc") : "";
   const usesNpm = plan.exists("package-lock.json");
@@ -60,7 +60,7 @@ export function addUi(target: string, dryRun: boolean): number {
 export function addComponent(target: string, name: string, dryRun: boolean): number {
   const plan = new Plan(path.resolve(target), dryRun);
   if (manifestOf(plan.target).name !== UI)
-    throw new UsageError(`Components are shared, so run this in the ${UI} project (the ui folder of bokman)`);
+    throw new UsageError(`Components are shared, so run this in the ${UI} project (the src/ui folder of bokman)`);
   if (!NAME.test(name)) throw new UsageError(`'${name}' is not kebab-case`);
   const folder = `components/${name}`;
   if (plan.exists(folder)) throw new UsageError(`${folder} already exists`);

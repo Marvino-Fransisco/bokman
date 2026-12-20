@@ -96,7 +96,7 @@ export function manager(target: string): string {
 }
 
 function bootstrap(plan: Plan, formatted: boolean): void {
-  const source = path.join(packageRoot, "templates", "project");
+  const source = path.join(packageRoot, "src", "templates", "project");
   for (const file of filesBelow(source).filter((item) => formatted || item !== "prettierrc.json"))
     plan.create(RENAMED[file] ?? file, readFileSync(path.join(source, file), "utf8"));
 }
@@ -107,7 +107,7 @@ const rooted = (text: string, plan: Plan) =>
   text.replace(/"\.\/((?:modules|platform)\/)/g, (_, folder: string) => `"./${plan.at(folder)}`);
 
 function databaseFiles(plan: Plan): void {
-  const source = path.join(packageRoot, "templates", "database");
+  const source = path.join(packageRoot, "src", "templates", "database");
   for (const file of filesBelow(source)) plan.create(file, rooted(readFileSync(path.join(source, file), "utf8"), plan));
   const example = ".env.example";
   if (!plan.exists(example) || !plan.read(example).includes("DATABASE_URL="))
@@ -134,7 +134,7 @@ export function addDatabase(target: string, dryRun: boolean): number {
 
 export function addKernel(target: string, dryRun: boolean): number {
   const plan = new Plan(path.resolve(target), dryRun);
-  const source = path.join(packageRoot, "templates", "project");
+  const source = path.join(packageRoot, "src", "templates", "project");
   for (const file of filesBelow(source).filter((item) => /^(shared-kernel|platform)\//.test(item)))
     plan.create(file, readFileSync(path.join(source, file), "utf8"));
   if (plan.exists("package.json"))
@@ -241,7 +241,7 @@ function format(plan: Plan): boolean {
   }
   return plan.create(
     PRETTIER_CONFIG,
-    readFileSync(path.join(packageRoot, "templates", "project", "prettierrc.json"), "utf8"),
+    readFileSync(path.join(packageRoot, "src", "templates", "project", "prettierrc.json"), "utf8"),
   );
 }
 

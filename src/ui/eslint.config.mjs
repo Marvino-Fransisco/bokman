@@ -1,4 +1,4 @@
-import { react } from "../dist/index.js";
+import { react } from "../../dist/index.js";
 
 export default react({
   root: import.meta.dirname,

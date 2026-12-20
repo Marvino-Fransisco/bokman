@@ -9,7 +9,7 @@ import { filesBelow } from "../shared/plan";
 import { addImport, find, initializedBy, isCallTo, parse } from "./source";
 import { wireController } from "./wire";
 
-const SOURCE = path.join(packageRoot, "templates", "firewall");
+const SOURCE = path.join(packageRoot, "src", "templates", "firewall");
 const HOST = "hosts/api/firewall.ts";
 const EXAMPLE = ".env.example";
 const CONTRACT = { name: "FirewallModule", file: "modules/firewall/api/public/firewall-module.ts" };

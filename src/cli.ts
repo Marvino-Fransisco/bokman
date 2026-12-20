@@ -36,7 +36,7 @@ const USAGE = `Usage:
   bokman add <external-request | external-response> <name> --module <module> --provider <provider> [--api-version 1]
   bokman add ui                       installs the UI library in a Next.js project
   bokman add view <name> --module <module>
-  bokman add component <name>         in the UI library, the ui folder of bokman
+  bokman add component <name>         in the UI library, the src/ui folder of bokman
   bokman format [dir]
   bokman fix [dir]
   bokman fix async [dir]

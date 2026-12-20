@@ -19,7 +19,7 @@ description: Decide where React and Next.js code belongs, create components, vie
 
 ## The UI library
 
-`bokman-ui` is the `ui` folder of bokman. `bokman add ui` installs it in an app; `import { Button } from "bokman-ui/button"` uses it. Look there before you write a control.
+`bokman-ui` is the `src/ui` folder of bokman. `bokman add ui` installs it in an app; `import { Button } from "bokman-ui/button"` uses it. Look there before you write a control.
 
 `bokman-ui/<name>` is the `index.ts` of a component and the only way in, for apps and for other components. Every other file is private: apps use the API they are given and never import or change the inside.
 

@@ -17,22 +17,22 @@
   },
   "files": [
     "dist",
-    "templates",
-    "ui/components",
-    "ui/package.json",
-    "ui/util.ts",
-    "ui/styles.css",
-    "skills",
+    "src/templates",
+    "src/ui/components",
+    "src/ui/package.json",
+    "src/ui/util.ts",
+    "src/ui/styles.css",
+    "src/skills",
     "tsconfig.strict.json",
     "README.md",
-    "docs"
+    "src/docs"
   ],
   "scripts": {
-    "build": "bun scripts/build.ts",
+    "build": "bun src/scripts/build.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test --timeout 60000 ./tests",
     "check": "bun run typecheck && bun run test && bun run build",
-    "format": "prettier --write \"{src,tests,scripts,templates}/**/*.ts\""
+    "format": "prettier --write \"{src,tests}/**/*.ts\" \"!src/ui/**\""
   },
   "peerDependencies": {
     "eslint": "^9.0.0 || ^10.0.0"

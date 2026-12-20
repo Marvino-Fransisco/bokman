@@ -8,7 +8,7 @@ import { filesBelow, type Plan } from "../shared/plan";
 
 export const SKILLS = ".agents/skills";
 const LINKS = ".claude/skills";
-const source = path.join(packageRoot, "skills");
+const source = path.join(packageRoot, "src", "skills");
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const FRONTEND = /^bokman-(frontend|check)(\/|\\)/;

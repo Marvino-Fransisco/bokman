@@ -16,7 +16,10 @@
   },
   "include": [
     "src",
-    "tests",
-    "scripts"
+    "tests"
+  ],
+  "exclude": [
+    "src/templates",
+    "src/ui"
   ]
 }

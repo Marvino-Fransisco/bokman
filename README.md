@@ -50,7 +50,7 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman test [options]` | Runs the tests and shows only the failures |
 | `bokman test mutate [--module <module>]` | Mutation testing of domain and application with Stryker |
 | `bokman test perf <scenario> --base-url <url>` | Runs a k6 scenario in Docker |
-| `bokman refactor <step>` | Moves an old project to modules one by one, and compares its behaviour before and after; see `skills/legacy-refactor` |
+| `bokman refactor <step>` | Moves an old project to modules one by one, and compares its behaviour before and after; see `src/skills/legacy-refactor` |
 | `bokman check [dir]` | Lints and type checks; works without setup too |
 | `bokman check env [dir]` | Names the keys of the local `.env` files that nothing reads, such as a misspelled one. Prints no values and only warns |
 | `bokman check env [dir] --list` | Lists every variable the source reads, with its type, default and rules. Does not open `.env` |
@@ -61,7 +61,7 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman add database` | Adds the Drizzle and PostgreSQL platform |
 | `bokman add firewall` | Adds the Firewall module: rate limits, a limit on running requests and growing bans in Redis, the ban history in PostgreSQL, and endpoints to list and lift bans. Needs Bun and `bokman add database` |
 | `bokman reset firewall --ip <address>` | Clears the counters, bans and strikes of one visitor (`--user <id>`) or of everybody (`--all`). Only in development and only on a local Redis |
-| `bokman add <kind> <name> --module <module>` | Writes and wires an aggregate (`--crud --http`), field, entity, value-object, domain-service, command, query, controller, worker, test or provider type; see `skills/scaffold` |
+| `bokman add <kind> <name> --module <module>` | Writes and wires an aggregate (`--crud --http`), field, entity, value-object, domain-service, command, query, controller, worker, test or provider type; see `src/skills/scaffold` |
 | `bokman format [dir]` | Formats with Prettier and puts a blank line between the steps of a function; `bokman check` fails on unformatted files when the project has a Prettier config |
 | `bokman add kernel` | Adds the shared kernel and HTTP platform to an existing project |
 | `bokman fix structure [dir] --plan` | Proposes where every file of an older layout belongs, in `bokman.structure.json` |
@@ -74,7 +74,7 @@ Setup sees a Next.js project by its `next` dependency and turns on the `BKU` rul
 
 | Command | Does |
 | --- | --- |
-| `bokman add ui` | Installs `bokman-ui`, the library in [ui](ui), and its styles |
+| `bokman add ui` | Installs `bokman-ui`, the library in [src/ui](src/ui), and its styles |
 | `bokman add view <name> --module <module>` | Writes a view in `src/modules/<module>/views` and exports it |
 | `bokman add component <name>` | Writes a component in the library, inside this repository |
 | `bokman explain <BKUnnn>` | Why a rule exists and how to fix it |
@@ -92,15 +92,15 @@ src/modules/<module>/
   views/  components/  api/  lib/
 ```
 
-The library is built on [Radix](https://www.radix-ui.com/primitives) and styled with Tailwind tokens. `cd ui && bun install && bun run storybook` shows every component on <http://127.0.0.1:6006>. The linter enforces the files of a component:
+The library is built on [Radix](https://www.radix-ui.com/primitives) and styled with Tailwind tokens. `cd src/ui && bun install && bun run storybook` shows every component on <http://127.0.0.1:6006>. The linter enforces the files of a component:
 
 ```text
-ui/components/<name>/
+src/ui/components/<name>/
   index.ts  type.ts  <name>.tsx  <name>.stories.tsx     required
   variants.ts  context.ts  hook.ts  resolver.ts  constants.ts  scale.ts     only these, when needed
 ```
 
-Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on, which is the `index.ts` of that component, its only entry point for projects and for other components. Besides these the package exports `bokman-ui/util` (`cn`) and `bokman-ui/styles.css`; every other file is private, and BKU017 reports an import of it. After a change in `ui`, raise its version and install it again in the project.
+Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on, which is the `index.ts` of that component, its only entry point for projects and for other components. Besides these the package exports `bokman-ui/util` (`cn`) and `bokman-ui/styles.css`; every other file is private, and BKU017 reports an import of it. After a change in `src/ui`, raise its version and install it again in the project.
 
 ## Configuration
 
@@ -140,7 +140,7 @@ tests/<module>/{domain,application,infrastructure,api,integration}
 
 ## Rules
 
-The full list is in [docs/rules.md](docs/rules.md).
+The full list is in [src/docs/rules.md](src/docs/rules.md).
 
 ## This repository
 
@@ -155,11 +155,12 @@ src/
     add/                        everything bokman add writes
     structure/  refactor/  reset/
     shared/                     plan, output and context of every command
-templates/{project,database,firewall}/   files that setup and add copy
-skills/                         agent skills; bokman-rules is generated by the build
-ui/                             the bokman-ui library and its Storybook
-docs/                           generated rule list
-tests/  scripts/
+  ui/                           the bokman-ui library and its Storybook, with its own package.json
+  templates/{project,database,firewall}/   files that setup and add copy
+  skills/                       agent skills; bokman-rules is generated by the build
+  docs/                         generated rule list
+  scripts/                      the build
+tests/
 ```
 
 ## Develop
