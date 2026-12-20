@@ -49,6 +49,7 @@ Every control has a hover, pressed, focus and disabled look. `ui-press` gives a 
 
 - Server components first: `"use client"` only in files with hooks, event handlers or Radix, as low in the tree as possible.
 - Colors are tokens (`bg-muted`, `text-success`), never `bg-gray-500` or a hex value.
+- Keep shared library files in `common/<name>/` by concern, e.g. `common/radius/variants.ts` and `common/radius/type.ts`. Do not put files directly under `common/`.
 - Corners default to square. Set `--ui-radius` once on `:root` for a site-wide radius (e.g. `0.375rem`). For exceptions use the component `radius` prop (`default`, `none`, `sm`, `md`, `lg`, `xl`, `full`) instead of `rounded-*` classes on screens.
 - Status is shown with a word next to the color.
 - After a change run `bokman check` and the build. `bokman explain BKU005` explains a rule; never disable one.

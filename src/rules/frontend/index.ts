@@ -367,4 +367,15 @@ export const frontendRules: BokmanRule[] = [
       };
     },
   }),
+  define({
+    id: "BKU018",
+    title: "Shared UI files belong in a named folder under common",
+    why: "Keeping each shared concern together makes its types and variants easy to find.",
+    fix: "Use common/<name>/<file>, for example common/radius/variants.ts and common/radius/type.ts",
+    check(scope) {
+      const file = scope.place.path;
+      if (file.startsWith("common/") && !/^common\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\/[^/]+$/.test(file))
+        scope.report(scope.program, `'${file}' is not directly inside a named common folder.`);
+    },
+  }),
 ];

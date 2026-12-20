@@ -165,6 +165,19 @@ const cases: Record<string, { bad: Source[]; good: Source[] }> = {
       },
     ],
   },
+  BKU018: {
+    bad: [
+      { path: "common/variants.ts", code: "export const radiusOptions = {};" },
+      { path: "common/type.ts", code: "export type RadiusProps = {};" },
+      { path: "common/radius/helpers/type.ts", code: "export type RadiusProps = {};" },
+    ],
+    good: [
+      { path: "common/radius/variants.ts", code: "export const radiusOptions = {};" },
+      { path: "common/radius/type.ts", code: "export type RadiusProps = {};" },
+      { path: "common/font-size/constants.ts", code: "export const sizes = [];" },
+      { path: "src/common/type.ts", code: "export type Options = {};" },
+    ],
+  },
 };
 
 function lint({ path: file, code, also = [] }: Source): string[] {

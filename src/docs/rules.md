@@ -557,3 +557,9 @@
 **Why:** A project that only knows the public API keeps working when the inside of a component changes.
 
 **Fix:** Import from "bokman-ui/<name>"; in the library export the component, its props and what projects need by name from index.ts, and keep nothing else there
+
+## BKU018: Shared UI files belong in a named folder under common
+
+**Why:** Keeping each shared concern together makes its types and variants easy to find.
+
+**Fix:** Use common/<name>/<file>, for example common/radius/variants.ts and common/radius/type.ts
