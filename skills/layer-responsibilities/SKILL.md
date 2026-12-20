@@ -7,7 +7,7 @@ description: Decide where validation, logic, DTOs, mappers and enums belong (API
 
 A module holds everything it needs: `domain`, `application`, `infrastructure` and `api`. `api/public` is the only way in: other modules, its controllers and its workers call it, never handlers, entities or adapters.
 
-The root has `hosts` (compose the modules), `shared-kernel` (building blocks without technology), `platform` (generic parts that know no module, one folder per capability) and `modules`.
+`src` has `hosts` (compose the modules), `shared-kernel` (building blocks without technology), `platform` (generic parts that know no module, one folder per capability) and `modules`. `tests` is beside `src`. An older project has the four folders at its root; keep them there.
 
 ## Folders
 

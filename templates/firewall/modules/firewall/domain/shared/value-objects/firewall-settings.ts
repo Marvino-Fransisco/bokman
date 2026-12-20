@@ -11,10 +11,14 @@ export type FirewallSettings = {
   readonly ban: BanPolicy;
 };
 
-export function createFirewallSettings(settings: FirewallSettings, isProduction: boolean): FirewallSettings {
+export function createFirewallSettings(
+  settings: FirewallSettings,
+  isProduction: boolean,
+): FirewallSettings {
   if (!settings.isEnabled && isProduction) {
     throw new ErrorException(FirewallError.disabledInProduction);
   }
+
   return Object.freeze({ ...settings });
 }
 

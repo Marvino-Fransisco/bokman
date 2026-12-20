@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { sourceOf, toDisk } from "../../linter/layout";
 import { kebab } from "../../linter/place";
 import { UsageError } from "../shared/context";
 import { onPath, stream } from "../shared/output";
@@ -22,6 +23,8 @@ export function runTests(args: string[]): number {
   return spawnSync(command[0]!, command.slice(1), { stdio: "inherit" }).status ?? 1;
 }
 
+const modulesFolder = () => toDisk("modules", sourceOf("."));
+
 const suites = (module: string) =>
   ["domain", "application"].map((layer) => `tests/${module}/${layer}`).filter((folder) => existsSync(folder));
 
@@ -41,7 +44,7 @@ async function mutateModule(module: string): Promise<boolean> {
   const settings = {
     testRunner: "command",
     commandRunner: { command: `bun test ${suites(module).join(" ")}` },
-    mutate: [`modules/${module}/domain/**/*.ts`, `modules/${module}/application/**/*.ts`],
+    mutate: ["domain", "application"].map((layer) => `${modulesFolder()}/${module}/${layer}/**/*.ts`),
     ignorePatterns: [".agents", ".claude", ".codex", "dist", "reports", "coverage"],
     thresholds: THRESHOLDS,
     reporters: ["json", "html"],
@@ -87,9 +90,10 @@ function ignoreReports(): void {
 }
 
 export async function mutate(chosen?: string): Promise<number> {
-  if (!existsSync("modules"))
-    throw new UsageError("bokman test mutate works on modules/<module>; there is no modules folder here");
-  const all = readdirSync("modules", { withFileTypes: true })
+  const folder = modulesFolder();
+  if (!existsSync(folder))
+    throw new UsageError(`bokman test mutate works on ${folder}/<module>; there is no ${folder} folder here`);
+  const all = readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && suites(entry.name).length > 0)
     .map((entry) => entry.name);
   if (all.length === 0)

@@ -1,14 +1,21 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { sourceOf, toDisk } from "../../linter/layout";
 
 export class Plan {
   readonly lines: string[] = [];
   readonly target: string;
   readonly dryRun: boolean;
+  readonly source: string;
 
   constructor(target: string, dryRun: boolean) {
     this.target = target;
     this.dryRun = dryRun;
+    this.source = sourceOf(target);
+  }
+
+  at(file: string): string {
+    return toDisk(file, this.source);
   }
 
   note(sign: "+" | "~" | "=" | "!" | "-", text: string): void {
@@ -16,26 +23,26 @@ export class Plan {
   }
 
   exists(file: string): boolean {
-    return existsSync(path.join(this.target, file));
+    return existsSync(path.join(this.target, this.at(file)));
   }
 
   read(file: string): string {
-    return readFileSync(path.join(this.target, file), "utf8");
+    return readFileSync(path.join(this.target, this.at(file)), "utf8");
   }
 
   write(file: string, content: string): void {
-    this.note(this.exists(file) ? "~" : "+", file);
+    this.note(this.exists(file) ? "~" : "+", this.at(file));
     if (this.dryRun) return;
-    const full = path.join(this.target, file);
+    const full = path.join(this.target, this.at(file));
     mkdirSync(path.dirname(full), { recursive: true });
     writeFileSync(full, content);
   }
 
   remove(file: string, quiet = false): void {
-    if (!quiet) this.note("-", file);
+    if (!quiet) this.note("-", this.at(file));
     if (this.dryRun) return;
-    rmSync(path.join(this.target, file));
-    this.prune(path.dirname(file));
+    rmSync(path.join(this.target, this.at(file)));
+    this.prune(path.dirname(this.at(file)));
   }
 
   prune(directory: string): void {
@@ -60,7 +67,7 @@ export class Plan {
 
   create(file: string, content: string): boolean {
     if (this.exists(file)) {
-      this.note("=", `${file} kept`);
+      this.note("=", `${this.at(file)} kept`);
       return false;
     }
     this.write(file, content);

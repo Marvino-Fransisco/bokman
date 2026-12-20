@@ -13,5 +13,6 @@ export function createRateLimitPolicy(policy: RateLimitPolicy): RateLimitPolicy 
   if (Object.values(policy).some((value) => !Number.isInteger(value) || value < 1)) {
     throw new ErrorException(FirewallError.invalidSettings);
   }
+
   return Object.freeze({ ...policy });
 }

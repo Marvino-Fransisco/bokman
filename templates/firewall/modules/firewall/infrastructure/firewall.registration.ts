@@ -26,6 +26,7 @@ export function composeFirewallModule(
   const queue = createMemoryViolationQueue();
   const violations = createRateLimitViolationRepository(db);
   const unitOfWork = createDrizzleUnitOfWork(db);
+
   return createFirewallModule(
     createEnterGateHandler(store, queue, options, clock),
     createReleaseGateHandler(store, options),

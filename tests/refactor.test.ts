@@ -61,7 +61,7 @@ describe("refactor", () => {
       "GET /users/:id",
     ]);
     expect(reason(analysis, "src/user.routes.ts", "users")).toEqual(["src/user.routes.ts", "src/users.ts"]);
-    expect(codeProblems(analysis, plan, scope, true)).toEqual(["modules/user/ does not exist"]);
+    expect(codeProblems(analysis, plan, scope, true)).toEqual(["src/modules/user/ does not exist"]);
   });
 
   test("a technology is a node of its own, with its adapter, its users and its own module", () => {

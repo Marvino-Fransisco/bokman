@@ -66,10 +66,10 @@ export function addEndpoint(
   let text = draft.read(file);
   if (new RegExp(`\\.${verb}\\(\\s*"${route}"`).test(text))
     throw new UsageError(
-      `${file} already answers ${verb.toUpperCase()} '${route}'; pass another one with --controller`,
+      `${draft.at(file)} already answers ${verb.toUpperCase()} '${route}'; pass another one with --controller`,
     );
   const module = functionNamed(parse(text), factory)?.parameters[0]?.name.getText().replace(/^_/, "");
-  if (!module) throw new UsageError(`${file} has no ${factory}(module, access); nothing was changed`);
+  if (!module) throw new UsageError(`${draft.at(file)} has no ${factory}(module, access); nothing was changed`);
   text = text.replace(new RegExp(`\\b_${module}:`), `${module}:`);
 
   const withId = route !== "";
@@ -107,7 +107,7 @@ export function addEndpoint(
     factory,
     `.${verb}("${route}", async ({ ${inputs.join(", ")} }) => ${action}, { ${settings.join(", ")} })`,
   );
-  if (!added) throw new UsageError(`${file} does not return its Elysia instance; nothing was changed`);
+  if (!added) throw new UsageError(`${draft.at(file)} does not return its Elysia instance; nothing was changed`);
   text =
     schemas.length > 0
       ? added.replace(/\nexport (function|const) create/, (match) => `\n${schemas.join("\n")}\n${match}`)

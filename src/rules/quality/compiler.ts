@@ -11,9 +11,9 @@ const create = (description: string, build: (context: Rule.RuleContext) => Rule.
   create: build,
 });
 
-function cancellable(root: string): Set<string> {
+function cancellable({ root, source }: Settings): Set<string> {
   const names = new Set(["fetch"]);
-  for (const { place, text } of projectFiles(root)) {
+  for (const { place, text } of projectFiles(root, source)) {
     if (isOutbound(place) || isRepositoryContract(place) || isPublicApi(place))
       for (const match of text.matchAll(CONTRACT_METHOD)) names.add(match[1]!);
   }
@@ -31,7 +31,7 @@ function signalOf(node: Node): string | undefined {
 
 export const compilerRules: Record<string, Rule.RuleModule> = {
   ca2016: create("The AbortSignal is passed on", (context) => {
-    const names = cancellable((context.settings["bokman"] as Settings).root);
+    const names = cancellable(context.settings["bokman"] as Settings);
     return {
       CallExpression(node: Node) {
         if (!names.has(callee(node))) return;

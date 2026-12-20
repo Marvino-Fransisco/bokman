@@ -7,6 +7,7 @@ import { UsageError } from "../shared/context";
 import { examine } from "../setup/doctor";
 import { lineOf, outputOf } from "../shared/output";
 import { Plan } from "../shared/plan";
+import { sourceOf, toDisk } from "../../linter/layout";
 import { addKernel, hasKernel, manager } from "../setup/setup";
 import { type Analysis, analyze } from "./analysis";
 import {
@@ -251,7 +252,7 @@ async function verify(root: string, analysis: Analysis, name: string | undefined
   const last = !slice || module.slices.every((item) => item === slice || item.status === "done");
   const steps: [string, () => string[] | Promise<string[]>][] = [
     ["the module exists and the old code no longer writes its tables", () => codeProblems(analysis, plan, scope, last)],
-    ["bokman check passes for the module", () => checkFolder(root, `modules/${module.name}`)],
+    ["bokman check passes for the module", () => checkFolder(root, toDisk(`modules/${module.name}`, sourceOf(root)))],
     ["the tests pass", () => testProblems(root)],
     ["bokman doctor passes", async () => (await examine(root)).filter((item) => item.level === "fail").map(lineOf)],
     ["the behaviour matches the baseline", () => behaviour(root, plan, scope)],

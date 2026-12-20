@@ -26,10 +26,14 @@ export function toEnterGateCriteria(
   };
 }
 
-export function toViolationModel(client: ClientIdentifier, check: GateCheckModel): ViolationModel | null {
+export function toViolationModel(
+  client: ClientIdentifier,
+  check: GateCheckModel,
+): ViolationModel | null {
   if (check.newBanSeconds === null || check.banExpiresAt === null) {
     return null;
   }
+
   return {
     identifier: client.value,
     strike: check.strike ?? 1,

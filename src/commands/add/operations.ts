@@ -313,7 +313,7 @@ function database(
   const kit = databaseKit(draft);
   const file = queryFile(x, name);
   if (!kit || !draft.exists(`${x.base}/infrastructure/postgresql/${x.folder}/configurations/${x.root}.schema.ts`)) {
-    draft.next.push(`implement create${pascal(name)}Query: ${type} in ${file}`);
+    draft.next.push(`implement create${pascal(name)}Query: ${type} in ${draft.at(file)}`);
     return;
   }
   draft.create(

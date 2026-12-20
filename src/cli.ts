@@ -18,6 +18,7 @@ const USAGE = `Usage:
   bokman refactor why <file> --node <table or capability>
   bokman add module <name> --aggregate <root> [--dry-run]
   bokman check config [dir]
+  bokman check env [dir] [--list]    unused keys of .env, or every variable the source reads
   bokman add kernel [--dry-run]
   bokman add database [--dry-run]
   bokman add firewall [--dry-run]
@@ -73,6 +74,7 @@ async function run(): Promise<number> {
       hook: { type: "boolean" },
       yes: { type: "boolean", short: "y" },
       check: { type: "boolean" },
+      list: { type: "boolean" },
       table: { type: "string" },
       node: { type: "string" },
       all: { type: "boolean" },
@@ -170,6 +172,8 @@ async function run(): Promise<number> {
   if (command === "guard") return (await import("./commands/check/guard")).guard();
   if (command === "check" && first === "config")
     return (await import("./commands/check/verify-config")).verifyConfig(second ?? ".");
+  if (command === "check" && first === "env")
+    return (await import("./commands/check/env")).checkEnv(second ?? ".", values.list ?? false);
   if (command === "check") return (await import("./commands/check/check")).check(first ?? ".", values.hook ?? false);
   if (command === "add" && first === "kernel") return (await import("./commands/setup/setup")).addKernel(".", dryRun);
   if (command === "add" && first === "database")

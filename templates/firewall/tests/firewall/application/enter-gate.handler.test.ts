@@ -7,6 +7,7 @@ import { readFirewallOptions } from "@/modules/firewall/infrastructure/redis/con
 
 const now = new Date("2026-01-01T00:00:00Z");
 const request = { userId: null, address: "10.0.0.1", requestId: "1", isRateLimited: true };
+
 const banned: GateCheckModel = {
   decision: "Banned",
   retryAfterMs: 60_000,
@@ -16,17 +17,26 @@ const banned: GateCheckModel = {
   isTracked: false,
 };
 
-function createHandler(enterAsync: FirewallStore["enterAsync"], environment: Record<string, string> = {}) {
+function createHandler(
+  enterAsync: FirewallStore["enterAsync"],
+  environment: Record<string, string> = {},
+) {
   const queue = createMemoryViolationQueue();
+
   const store: FirewallStore = {
     enterAsync,
     releaseAsync: async () => undefined,
     listBansAsync: async () => ({ items: [], total: 0 }),
     unbanAsync: async () => false,
   };
-  const handler = createEnterGateHandler(store, queue, readFirewallOptions(environment), { now: () => now });
+
+  const handler = createEnterGateHandler(store, queue, readFirewallOptions(environment), {
+    now: () => now,
+  });
+
   return { handler, queue };
 }
+
 const failAsync = async () => {
   throw new Error("no connection");
 };
@@ -34,11 +44,13 @@ const failAsync = async () => {
 describe("enter gate", () => {
   test("a new ban is refused and remembered for the history", async () => {
     const { handler, queue } = createHandler(async () => banned);
+
     expect(await handler.handleAsync(request)).toMatchObject({
       decision: "Banned",
       error: { code: "Firewall.Banned" },
       strike: 1,
     });
+
     expect(queue.take(10)).toEqual([
       { identifier: "ip:10.0.0.1", strike: 1, banSeconds: 60, banExpiresAt: banned.banExpiresAt! },
     ]);
@@ -46,6 +58,7 @@ describe("enter gate", () => {
 
   test("a ban that already ran is not remembered again", async () => {
     const { handler, queue } = createHandler(async () => ({ ...banned, newBanSeconds: null }));
+
     await handler.handleAsync(request);
     expect(queue.take(10)).toEqual([]);
   });
@@ -54,15 +67,23 @@ describe("enter gate", () => {
     const logs = [spyOn(console, "error"), spyOn(console, "warn")].map((log) =>
       log.mockImplementation(() => undefined),
     );
+
     const refused = await createHandler(failAsync).handler.handleAsync(request);
+
     expect(refused).toMatchObject({ decision: "Unavailable", retryAfterMs: 5000 });
+
     const open = createHandler(failAsync, { FIREWALL_FAIL_MODE: "Open" }).handler;
+
     expect((await open.handleAsync(request)).decision).toBe("Allowed");
     logs.forEach((log) => log.mockRestore());
   });
 
   test("a firewall that is turned off never asks the store", async () => {
     const { handler } = createHandler(failAsync, { FIREWALL_ENABLED: "false" });
-    expect(await handler.handleAsync(request)).toMatchObject({ decision: "Allowed", isTracked: false });
+
+    expect(await handler.handleAsync(request)).toMatchObject({
+      decision: "Allowed",
+      isTracked: false,
+    });
   });
 });

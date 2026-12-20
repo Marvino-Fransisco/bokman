@@ -3,13 +3,18 @@ import type { Settings } from "./define";
 import { locate, type Place } from "./place";
 import type { SourceFile } from "./project";
 
+type Resolution = Pick<Settings, "aliases" | "source">;
+
 const IMPORT = /\bfrom\s*["']([^"']+)["']/g;
 const graphs = new WeakMap<SourceFile[], Map<string, Set<string>>>();
 
-export function resolveImport(source: string, file: string, aliases: Settings["aliases"]): Place | undefined {
-  if (source.startsWith(".")) return locate(path.posix.join(path.posix.dirname(file), source) + ".ts");
+export function resolveImport(source: string, file: string, settings: Resolution): Place | undefined {
+  if (source.startsWith(".")) return locate(path.posix.join(path.posix.dirname(file), source) + ".ts", settings.source);
+  const { aliases } = settings;
   const alias = Object.keys(aliases).find((prefix) => source.startsWith(prefix));
-  return alias === undefined ? undefined : locate(path.posix.join(aliases[alias]!, source.slice(alias.length)) + ".ts");
+  return alias === undefined
+    ? undefined
+    : locate(path.posix.join(aliases[alias]!, source.slice(alias.length)) + ".ts", settings.source);
 }
 
 export function dependencyNode(place: Place): string {
@@ -29,13 +34,13 @@ function sharesProject(from: Place, to: Place): boolean {
   );
 }
 
-function graphOf(files: SourceFile[], aliases: Settings["aliases"]): Map<string, Set<string>> {
+function graphOf(files: SourceFile[], settings: Resolution): Map<string, Set<string>> {
   const known = graphs.get(files);
   if (known) return known;
   const graph = new Map<string, Set<string>>();
   for (const file of files) {
     for (const match of file.text.matchAll(IMPORT)) {
-      const target = resolveImport(match[1]!, file.place.path, aliases);
+      const target = resolveImport(match[1]!, file.place.path, settings);
       if (!target || !sharesProject(file.place, target)) continue;
       const node = dependencyNode(file.place);
       graph.set(node, (graph.get(node) ?? new Set()).add(dependencyNode(target)));
@@ -45,11 +50,11 @@ function graphOf(files: SourceFile[], aliases: Settings["aliases"]): Map<string,
   return graph;
 }
 
-export function cycleBetween(from: Place, to: Place, files: SourceFile[], aliases: Settings["aliases"]): boolean {
+export function cycleBetween(from: Place, to: Place, files: SourceFile[], settings: Resolution): boolean {
   const start = dependencyNode(to);
   const goal = dependencyNode(from);
   if (start === goal || !sharesProject(from, to)) return false;
-  const graph = graphOf(files, aliases);
+  const graph = graphOf(files, settings);
   const seen = new Set<string>();
   const waiting = [start];
   while (waiting.length > 0) {

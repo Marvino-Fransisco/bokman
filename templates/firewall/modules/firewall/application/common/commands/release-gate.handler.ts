@@ -9,7 +9,9 @@ export function createReleaseGateHandler(store: FirewallStore, settings: Firewal
       if (!settings.isEnabled) {
         return;
       }
+
       const identifier = createClientIdentifier(request.userId, request.address).value;
+
       try {
         await store.releaseAsync(
           { identifier, requestId: request.requestId },

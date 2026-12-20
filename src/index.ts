@@ -2,6 +2,8 @@ import type { ESLint, Linter, Rule } from "eslint";
 import path from "node:path";
 import tseslint from "typescript-eslint";
 import type { Settings } from "./linter/define";
+import { sourceOf } from "./linter/layout";
+import { SPACING, spacing } from "./linter/spacing";
 import { architectureRules } from "./rules/backend";
 import { compilerRules } from "./rules/quality/compiler";
 import { sonarRules } from "./rules/quality/sonar";
@@ -41,6 +43,7 @@ export { architectureRules, frontendRules };
 
 const settingsOf = (options: BokmanOptions): Settings => ({
   root: path.resolve(options.root),
+  source: sourceOf(path.resolve(options.root)),
   aliases: options.aliases ?? { "@/": "" },
   irregularPlurals: options.irregularPlurals ?? {},
   highRiskNames: options.highRiskNames ?? [],
@@ -73,7 +76,7 @@ export function react(options: BokmanOptions): Linter.Config[] {
       languageOptions: { parser: tseslint.parser as Linter.Parser, sourceType: "module" },
       linterOptions: { noInlineConfig: true },
       plugins: { bokman: plugin },
-      settings: { bokman: { ...settingsOf(options), aliases: options.aliases ?? { "@/": "src/" } } },
+      settings: { bokman: { ...settingsOf(options), source: "", aliases: options.aliases ?? { "@/": "src/" } } },
       rules: {
         ...Object.fromEntries(frontendRules.map((rule) => [`bokman/${rule.id.toLowerCase()}`, architecture])),
         ...Object.fromEntries(
@@ -83,13 +86,14 @@ export function react(options: BokmanOptions): Linter.Config[] {
         ),
         "no-empty": sonar,
         "max-depth": [sonar, MAX_DEPTH],
-        "max-lines-per-function": [sonar, { max: MAX_COMPONENT_LINES }],
+        "max-lines-per-function": [sonar, { max: MAX_COMPONENT_LINES, skipBlankLines: true }],
         curly: [style, "all"],
         eqeqeq: style,
         "no-var": style,
         "prefer-const": style,
         "object-shorthand": style,
         "no-useless-rename": style,
+        [SPACING]: [style, ...spacing],
       },
     },
   ];
@@ -131,7 +135,7 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
           },
         ],
         "max-depth": [sonar, MAX_DEPTH],
-        "max-lines-per-function": [sonar, { max: MAX_FUNCTION_LINES }],
+        "max-lines-per-function": [sonar, { max: MAX_FUNCTION_LINES, skipBlankLines: true }],
         "@typescript-eslint/no-unused-vars": [sonar, { args: "after-used", argsIgnorePattern: "^_" }],
         "@typescript-eslint/consistent-type-imports": [style, { fixStyle: "inline-type-imports" }],
         "@typescript-eslint/naming-convention": [
@@ -145,6 +149,7 @@ export default function bokman(options: BokmanOptions): Linter.Config[] {
         "prefer-const": style,
         "object-shorthand": style,
         "no-useless-rename": style,
+        [SPACING]: [style, ...spacing],
       },
     },
     {

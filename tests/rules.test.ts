@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import bokman, { architectureRules } from "../src";
+import { toDisk } from "../src/linter/layout";
 import { cases, type Source } from "./cases";
 
 const base = mkdtempSync(path.join(tmpdir(), "bokman-"));
@@ -34,6 +35,45 @@ describe("architecture rules", () => {
       expect(clean.filter((item) => item.startsWith("fatal"))).toEqual([]);
     });
   }
+});
+
+describe("a project with its code in src", () => {
+  const inSource = (source: Source): Source => ({
+    ...source,
+    path: toDisk(source.path, "src"),
+    also: Object.fromEntries(Object.entries(source.also ?? {}).map(([file, code]) => [toDisk(file, "src"), code])),
+  });
+  for (const [id, { bad, good }] of Object.entries(cases)) {
+    test(id, () => {
+      const rule = `bokman/${id.toLowerCase()}`;
+      expect(idsOf(lint(inSource(bad)))).toContain(rule);
+      expect(idsOf(lint(inSource(good)))).not.toContain(rule);
+    });
+  }
+  test("a file beside the four folders has no place", () => {
+    expect(idsOf(lint({ path: "src/helpers/a.ts", code: "export {};" }))).toContain("bokman/bkm028");
+    expect(idsOf(lint({ path: "src/a.ts", code: "export {};" }))).toContain("bokman/bkm028");
+  });
+});
+
+describe("options schemas", () => {
+  const found = (code: string, path = "platform/http/configurations/http.options.ts") =>
+    idsOf(lint({ path, code })).filter((id) => id === "bokman/bkm077");
+  test("each check that always passes is reported, only in options", () => {
+    for (const value of ["z.string()", "z.coerce.string().min(1)", "z.coerce.boolean()", "z.url().catch('a')"])
+      expect(found(`const schema = z.object({ A: ${value} });`)).toHaveLength(1);
+    expect(found("const load = () => read().catch(() => 1);")).toEqual([]);
+    expect(found("const schema = z.object({ A: z.string() });", "platform/http/a.ts")).toEqual([]);
+  });
+});
+
+describe("spacing", () => {
+  const messages = (code: string) =>
+    idsOf(lint({ path: "hosts/api/a.ts", code })).filter((id) => id === "padding-line-between-statements");
+  test("a step is separated from the next by a blank line", () => {
+    expect(messages("const a = 1;\nif (a) {\n  run();\n}\nstop();")).toHaveLength(2);
+    expect(messages("const a = 1;\nconst b = 2;\n\nif (a) {\n  run();\n}\n\nstop(b);\nleave();")).toEqual([]);
+  });
 });
 
 describe("drizzle and zod styles", () => {

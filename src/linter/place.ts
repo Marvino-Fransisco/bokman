@@ -1,4 +1,5 @@
 import path from "node:path";
+import { toLogical } from "./layout";
 
 export type Area = "modules" | "platform" | "shared-kernel" | "hosts" | "tests" | "root" | "other";
 
@@ -17,8 +18,8 @@ export type Place = {
 
 const AREAS = new Set(["modules", "platform", "shared-kernel", "hosts", "tests"]);
 
-export function locate(relative: string): Place {
-  const normalized = relative.split(path.sep).join("/");
+export function locate(relative: string, source = ""): Place {
+  const normalized = toLogical(relative.split(path.sep).join("/"), source);
   const segments = normalized.split("/");
   const file = segments.at(-1)!;
   const base = file.replace(/\.(d\.ts|[cm]?tsx?|[cm]?js)$/, "");

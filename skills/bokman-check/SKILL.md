@@ -13,5 +13,6 @@ It lints the project, runs its TypeScript compiler and, when the project has a P
 
 - Fix the cause in the code. Never turn a group down, add an ignore or delete a test to get `CHECK OK`. Inline `eslint-disable` comments have no effect.
 - Do not add warnings to a project in `report` mode: compare the count before and after your change.
+- `bokman format` also adds the blank lines that `padding-line-between-statements` asks for: around blocks, declarations and statements of several lines, and before `return`.
 - `eslint . --fix` fixes imports, braces and shorthand.
 - Say which checks you ran and what they printed. When the command is missing, run `bokman setup` or the `lint` script of the project.

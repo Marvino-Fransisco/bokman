@@ -63,6 +63,26 @@ describe("fix structure", () => {
     expect(existsSync(path.join(root, "modules/shop/constants"))).toBe(false);
   });
 
+  test("keeps a project inside src in src", () => {
+    const root = mkdtempSync(path.join(base, "project-"));
+    const inside = Object.entries(files).map(([file, text]) => [`src/${file}`, text] as const);
+    for (const [file, text] of [
+      ...inside,
+      ["tsconfig.json", '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}'] as const,
+    ]) {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    }
+    git(root, "init", "-q");
+    git(root, "add", ".");
+    git(root, "commit", "-q", "-m", "start");
+    fixStructure(root, true);
+    fixStructure(root, false);
+    expect(read(root, "src/modules/shop/domain/orders/order.entity.ts")).toContain('from "./value-objects/sku"');
+    expect(read(root, "src/hosts/api/main.ts")).toContain('from "@/modules/shop/domain/orders/order.entity"');
+    expect(existsSync(path.join(root, "modules"))).toBe(false);
+  });
+
   test("refuses a dirty tree, a taken target and a barrel used as a namespace, and changes nothing", () => {
     const dirty = project();
     fixStructure(dirty, true);

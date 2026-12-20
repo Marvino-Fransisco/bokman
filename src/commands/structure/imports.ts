@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { sourceOf, toLogical } from "../../linter/layout";
 import { UsageError } from "../shared/context";
 
 export type Reference = {
@@ -28,11 +29,13 @@ export function aliasesOf(root: string): Record<string, string> {
 
 export class Project {
   readonly root: string;
+  readonly source: string;
   readonly aliases: Record<string, string>;
   readonly modules = new Map<string, Module>();
 
   constructor(root: string, files: string[]) {
     this.root = root;
+    this.source = sourceOf(root);
     this.aliases = aliasesOf(root);
     const known = new Set(files);
     for (const file of files) {
@@ -111,11 +114,13 @@ export class Project {
 
   specifier(from: string, to: string): string {
     const bare = to.replace(/\.ts$/, "");
-    const owner = (file: string) =>
-      file
+    const owner = (file: string) => {
+      const local = toLogical(file, this.source);
+      return local
         .split("/")
-        .slice(0, file.startsWith("modules/") ? 2 : 1)
+        .slice(0, local.startsWith("modules/") ? 2 : 1)
         .join("/");
+    };
     const alias = Object.entries(this.aliases).find(([, base]) => bare.startsWith(base));
     if (alias && owner(from) !== owner(to)) return alias[0] + bare.slice(alias[1].length);
     const relative = path.posix.relative(path.posix.dirname(from), bare);

@@ -12,6 +12,7 @@ function createRepository(stored: Map<string, RateLimitViolation>): RateLimitVio
   const writeAsync = async (item: RateLimitViolation) => {
     stored.set(item.id, item);
   };
+
   return {
     getActiveAsync: async (identifier) =>
       [...stored.values()].filter((item) => item.identifier === identifier && item.isActive),
@@ -24,25 +25,36 @@ describe("write violations", () => {
   test("only the newest ban of a visitor stays active", async () => {
     const stored = new Map<string, RateLimitViolation>();
     const queue = createMemoryViolationQueue();
-    const handler = createWriteViolationsHandler(queue, createRepository(stored), unitOfWork, { now: () => now });
+
+    const handler = createWriteViolationsHandler(queue, createRepository(stored), unitOfWork, {
+      now: () => now,
+    });
+
     queue.enqueue(violation);
     queue.enqueue({ ...violation, strike: 2 });
     expect(await handler.handleAsync({ batchSize: 10 })).toBe(2);
+
     expect([...stored.values()].map((item) => [item.violationCount, item.isActive])).toEqual([
       [1, false],
       [2, true],
     ]);
+
     expect(await handler.handleAsync({ batchSize: 10 })).toBe(0);
   });
 
   test("a ban is kept when the database is down", async () => {
     const queue = createMemoryViolationQueue();
+
     const broken = {
       runAsync: async () => {
         throw new Error("no database");
       },
     };
-    const handler = createWriteViolationsHandler(queue, createRepository(new Map()), broken, { now: () => now });
+
+    const handler = createWriteViolationsHandler(queue, createRepository(new Map()), broken, {
+      now: () => now,
+    });
+
     queue.enqueue(violation);
     await expect(handler.handleAsync({ batchSize: 10 })).rejects.toThrow("no database");
     expect(queue.take(10)).toEqual([violation]);

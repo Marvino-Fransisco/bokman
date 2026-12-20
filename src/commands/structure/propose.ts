@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { toDisk, toLogical } from "../../linter/layout";
 import { kebab } from "../../linter/place";
 import type { Module, Project } from "./imports";
 import type { StructurePlan } from "./structure";
@@ -15,12 +16,12 @@ const stem = (file: string) =>
       "",
     )
     .replace(/\.test$/, "");
-const moduleOf = (file: string) => /^modules\/([^/]+)\//.exec(file)?.[1];
+const moduleOf = (file: string) => /^(?:src\/)?modules\/([^/]+)\//.exec(file)?.[1];
 
 function ownership(project: Project): Map<string, Set<string>> {
   const owners = new Map<string, Set<string>>();
   for (const entity of [...project.modules.keys()].filter((file) =>
-    /^modules\/[^/]+\/domain\/entities\/.+\.ts$/.test(file),
+    /^(?:src\/)?modules\/[^/]+\/domain\/entities\/.+\.ts$/.test(file),
   )) {
     const queue = [entity];
     const seen = new Set(queue);
@@ -65,7 +66,7 @@ export function propose(project: Project, pluralize: Pluralize): StructurePlan {
   const files = [...project.modules.keys()];
   const roots = new Map(
     files
-      .filter((file) => /^modules\/(?!shared\/)[^/]+\/domain\/entities\/[^/]+\.entity\.ts$/.test(file))
+      .filter((file) => /^(?:src\/)?modules\/(?!shared\/)[^/]+\/domain\/entities\/[^/]+\.entity\.ts$/.test(file))
       .map((file) => [stem(file), moduleOf(file)!]),
   );
   const users = (file: string) =>
@@ -97,24 +98,26 @@ export function propose(project: Project, pluralize: Pluralize): StructurePlan {
   for (const file of files) {
     const module = project.modules.get(file)!;
     const name = stem(file);
-    const to = (target: string, review?: string) => {
+    const local = toLogical(file, project.source);
+    const to = (place: string, review?: string) => {
+      const target = toDisk(place, project.source);
       if (target !== file) plan.moves[file] = target;
       if (review) plan.review[file] = review;
     };
     const owner = moduleOf(file);
-    if (module.barrel && owner && /^modules\/[^/]+\/index\.ts$/.test(file)) {
+    if (module.barrel && owner && /^modules\/[^/]+\/index\.ts$/.test(local)) {
       plan.remove.push(file);
       continue;
     }
     if (/\.test\.ts$/.test(file) && !file.startsWith("tests/")) {
       const layer = owner
-        ? (/^modules\/[^/]+\/(domain|application|infrastructure)\//.exec(file)?.[1] ?? "integration")
+        ? (/^modules\/[^/]+\/(domain|application|infrastructure)\//.exec(local)?.[1] ?? "integration")
         : undefined;
       if (owner && layer) to(`tests/${owner === "shared" ? "shared-kernel" : owner}/${layer}/${name}.test.ts`);
       else plan.review[file] = "choose tests/<module>/<layer>";
       continue;
     }
-    const rest = owner ? file.slice(`modules/${owner}/`.length) : file;
+    const rest = owner ? local.slice(`modules/${owner}/`.length) : local;
     const base = owner === "shared" ? "shared-kernel" : `modules/${owner}`;
     const area = owner === "shared" ? `${base}/domain` : `${base}/domain/${aggregate(file)}`;
     if (owner) {
@@ -163,8 +166,8 @@ export function propose(project: Project, pluralize: Pluralize): StructurePlan {
       to(`modules/${businessModule(file)}/api/http/controllers/${name}.controller.ts`);
     else if (/(^|\/)workers\/[^/]+\.worker\.ts$/.test(file) && businessModule(file))
       to(`modules/${businessModule(file)}/api/workers/${name}.worker.ts`);
-    else if (/^bootstrap\//.test(file)) to(`hosts/${kebab(name)}/main.ts`);
-    else if (!/^(hosts|platform|shared-kernel|tests|scripts|types)\//.test(file) && file.includes("/"))
+    else if (/^bootstrap\//.test(local)) to(`hosts/${kebab(name)}/main.ts`);
+    else if (!/^(hosts|platform|shared-kernel|tests|scripts|types)\//.test(local) && file.includes("/"))
       plan.review[file] = businessModule(file)
         ? `infrastructure/<technology> of the module ${businessModule(file)}`
         : "platform/<capability>, or a module";

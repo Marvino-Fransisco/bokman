@@ -50,7 +50,8 @@ export function contractOf(draft: Draft, x: Names, chosen?: string): { name: str
       ? found[0]
       : found.find((item) => item.name === `${x.M}Module`);
   if (match) return match;
-  if (found.length === 0) throw new UsageError(`${x.base}/api/public declares no interface; nothing was changed`);
+  if (found.length === 0)
+    throw new UsageError(`${draft.at(x.base)}/api/public declares no interface; nothing was changed`);
   throw new UsageError(`Choose the public interface with --contract: ${found.map((item) => item.name).join(", ")}`);
 }
 
@@ -115,7 +116,7 @@ export function wireOperation(draft: Draft, x: Names, operation: Operation, chos
 
   if (!draft.exists(facade) || !composition || !compose) {
     draft.next.push(
-      `hand ${method} to ${factory} in ${facade} and compose it: the facade or its composition was not found`,
+      `hand ${method} to ${factory} in ${draft.at(facade)} and compose it: the facade or its composition was not found`,
     );
     return;
   }
@@ -128,7 +129,7 @@ export function wireOperation(draft: Draft, x: Names, operation: Operation, chos
       `${method}: (request, signal) => ${added.access}.handleAsync(request, signal)`,
     );
   if (!added || !exposed) {
-    draft.next.push(`hand ${method} to ${factory} in ${facade} and compose it: the facade has its own shape`);
+    draft.next.push(`hand ${method} to ${factory} in ${draft.at(facade)} and compose it: the facade has its own shape`);
     return;
   }
   draft.set(facade, addImport(exposed, factory, importPath(facade, operation.handler), true));

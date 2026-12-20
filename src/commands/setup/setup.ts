@@ -103,9 +103,12 @@ function bootstrap(plan: Plan, formatted: boolean): void {
 
 export const hasKernel = (plan: Plan) => plan.exists("shared-kernel/application/contracts/outbound/unit-of-work.ts");
 
+const rooted = (text: string, plan: Plan) =>
+  text.replace(/"\.\/((?:modules|platform)\/)/g, (_, folder: string) => `"./${plan.at(folder)}`);
+
 function databaseFiles(plan: Plan): void {
   const source = path.join(packageRoot, "templates", "database");
-  for (const file of filesBelow(source)) plan.create(file, readFileSync(path.join(source, file), "utf8"));
+  for (const file of filesBelow(source)) plan.create(file, rooted(readFileSync(path.join(source, file), "utf8"), plan));
   const example = ".env.example";
   if (!plan.exists(example) || !plan.read(example).includes("DATABASE_URL="))
     plan.write(example, `${plan.exists(example) ? plan.read(example) : ""}DATABASE_URL=\n`);
@@ -139,7 +142,7 @@ export function addKernel(target: string, dryRun: boolean): number {
       value.dependencies = { ...KERNEL_PACKAGES, ...value.dependencies };
     });
   console.log(
-    `${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- imports use the @/ alias, so tsconfig.json needs "paths": { "@/*": ["./*"] }`,
+    `${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- imports use the @/ alias, so tsconfig.json needs "paths": { "@/*": ["./${plan.source ? `${plan.source}/` : ""}*"] }`,
   );
   return 0;
 }
@@ -163,8 +166,8 @@ function manifest(plan: Plan, fresh: boolean, has: (component: Component) => boo
     ...(fresh
       ? {
           typecheck: "tsc --noEmit",
-          start: "bun hosts/api/main.ts",
-          dev: "bun --watch hosts/api/main.ts",
+          start: `bun ${plan.at("hosts/api/main.ts")}`,
+          dev: `bun --watch ${plan.at("hosts/api/main.ts")}`,
           test: "bun test",
         }
       : {}),

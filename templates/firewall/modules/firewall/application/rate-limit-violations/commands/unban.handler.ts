@@ -18,6 +18,7 @@ export function createUnbanHandler(
       if (!(await store.unbanAsync(request.identifier, signal))) {
         throw new ErrorException(RateLimitViolationError.banNotFound);
       }
+
       await unitOfWork.runAsync(async () => {
         for (const violation of await violations.getActiveAsync(request.identifier, signal)) {
           await violations.saveAsync(unban(violation, clock.now()), signal);

@@ -7,6 +7,7 @@ import { projectFiles, type SourceFile } from "./project";
 
 export type Settings = {
   root: string;
+  source: string;
   aliases: Record<string, string>;
   irregularPlurals: Record<string, string>;
   highRiskNames: string[];
@@ -50,7 +51,11 @@ function importsOf(program: Node, file: string, settings: Settings): Import[] {
     .map((node: Node): Import => ({
       node,
       source: node.source.value,
-      target: resolveImport(node.source.value, locate(path.relative(settings.root, file)).path, settings.aliases),
+      target: resolveImport(
+        node.source.value,
+        locate(path.relative(settings.root, file), settings.source).path,
+        settings,
+      ),
       names: (node.specifiers ?? []).map((item: Node) => item.local?.name ?? item.exported?.name),
       typeOnly:
         node.importKind === "type" ||
@@ -79,7 +84,7 @@ export function define(definition: Definition): BokmanRule {
       if (!settings) throw new Error("bokman settings are missing: create the config with bokman({ root })");
       const relative = path.relative(settings.root, context.filename);
       if (relative.startsWith("..")) return {};
-      const place = locate(relative);
+      const place = locate(relative, settings.source);
       if (place.isTest !== Boolean(tests) || place.path.includes("/migrations/")) return {};
       const program = context.sourceCode.ast as Node;
       return (
@@ -91,7 +96,7 @@ export function define(definition: Definition): BokmanRule {
           declarations: declarations(program),
           imports: importsOf(program, context.filename, settings),
           text: (node) => context.sourceCode.getText(node),
-          files: () => projectFiles(settings.root),
+          files: () => projectFiles(settings.root, settings.source),
           report: (node, detail, fixer) =>
             context.report({
               node,

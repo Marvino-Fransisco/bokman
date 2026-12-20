@@ -1,5 +1,10 @@
 import { type AnyElysia, Elysia } from "elysia";
-import { type AccessChecker, type AccessPlugin, allowAnonymous, createAccessPlugin } from "@/platform/http/access";
+import {
+  type AccessChecker,
+  type AccessPlugin,
+  allowAnonymous,
+  createAccessPlugin,
+} from "@/platform/http/access";
 import { apiResponses } from "@/platform/http/api-responses";
 import { httpErrorPlugin } from "@/platform/http/http-error.plugin";
 
@@ -9,6 +14,7 @@ export function createApi(
   register: (access: AccessPlugin) => AnyElysia = () => new Elysia(),
 ) {
   const access = createAccessPlugin(checker);
+
   return new Elysia({ prefix })
     .use(httpErrorPlugin)
     .use(access)

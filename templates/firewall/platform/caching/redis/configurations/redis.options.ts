@@ -10,7 +10,10 @@ export type RedisOptions = {
   readonly keyPrefix: string;
 };
 
-export function readRedisOptions(environment: Readonly<Record<string, string | undefined>>): RedisOptions {
+export function readRedisOptions(
+  environment: Readonly<Record<string, string | undefined>>,
+): RedisOptions {
   const values = schema.parse(environment);
+
   return { url: values.REDIS_URL, keyPrefix: values.REDIS_KEY_PREFIX };
 }

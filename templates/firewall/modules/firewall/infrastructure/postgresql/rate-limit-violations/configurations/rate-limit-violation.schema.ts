@@ -16,5 +16,7 @@ export const rateLimitViolationsTable = firewallSchema.table(
     isActive: boolean().notNull(),
     unbannedAt: timestamp({ withTimezone: true }),
   },
-  (table) => [index("ix_rate_limit_violations_identifier_is_active").on(table.identifier, table.isActive)],
+  (table) => [
+    index("ix_rate_limit_violations_identifier_is_active").on(table.identifier, table.isActive),
+  ],
 );

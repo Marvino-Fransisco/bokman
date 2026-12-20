@@ -88,3 +88,4 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM074](rules/BKM074.md) | Repositories only load roots to change them, add, save, remove and clean up |
 | [BKM075](rules/BKM075.md) | Query handlers only read |
 | [BKM076](rules/BKM076.md) | Business rules are checked in the domain |
+| [BKM077](rules/BKM077.md) | An options schema rejects a missing or wrong value |

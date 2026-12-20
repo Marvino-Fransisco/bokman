@@ -9,7 +9,12 @@ export function createListBansHandler(store: FirewallStore) {
     async handleAsync(request: ListBansRequest, signal?: AbortSignal): Promise<ListBansResponse> {
       const page = Math.max(request.page ?? 1, 1);
       const pageSize = Math.min(Math.max(request.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
-      const bans = await store.listBansAsync({ offset: (page - 1) * pageSize, limit: pageSize }, signal);
+
+      const bans = await store.listBansAsync(
+        { offset: (page - 1) * pageSize, limit: pageSize },
+        signal,
+      );
+
       return toListBansResponse(bans, page, pageSize);
     },
   };

@@ -12,7 +12,9 @@ export function createViolationHistoryWorker(firewall: FirewallWorkerModule) {
       do {
         try {
           await firewall.waitForViolationsAsync(signal);
+
           let written = VIOLATION_BATCH_SIZE;
+
           while (written === VIOLATION_BATCH_SIZE) {
             written = await firewall.writeViolationsAsync(
               { batchSize: VIOLATION_BATCH_SIZE },

@@ -14,16 +14,28 @@ export interface AccessChecker {
 
 export const allowAnonymous: AccessPolicy = { isPublic: true, permission: null };
 export const authenticated: AccessPolicy = { isPublic: false, permission: null };
-export const hasPermission = (permission: string): AccessPolicy => ({ isPublic: false, permission });
+export const hasPermission = (permission: string): AccessPolicy => ({
+  isPublic: false,
+  permission,
+});
 
-async function enforceAsync(checker: AccessChecker, policy: AccessPolicy, request: Request): Promise<void> {
+async function enforceAsync(
+  checker: AccessChecker,
+  policy: AccessPolicy,
+  request: Request,
+): Promise<void> {
   if (policy.isPublic) {
     return;
   }
+
   if (!(await checker.isAuthenticatedAsync(request))) {
     throw new ErrorException(ApiError.unauthorized);
   }
-  if (policy.permission !== null && !(await checker.hasPermissionAsync(request, policy.permission))) {
+
+  if (
+    policy.permission !== null &&
+    !(await checker.hasPermissionAsync(request, policy.permission))
+  ) {
     throw new ErrorException(ApiError.forbidden);
   }
 }

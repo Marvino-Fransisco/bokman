@@ -23,7 +23,7 @@ const TABLE = /^(pgTable|mysqlTable|sqliteTable|table)$/;
 const PRISMA = ["prisma/schema.prisma", "schema.prisma"];
 
 export const isTest = (file: string) => /^tests?\/|\.(test|spec)\.ts$/.test(file);
-export const moduleOf = (file: string) => /^modules\/([^/]+)\//.exec(file)?.[1];
+export const moduleOf = (file: string) => /^(?:src\/)?modules\/([^/]+)\//.exec(file)?.[1];
 const camel = (text: string) => text.slice(0, 1).toLowerCase() + text.slice(1);
 const textOf = (node: ts.Node | undefined) => (node && ts.isStringLiteralLike(node) ? node.text : undefined);
 const calledName = (node: ts.CallExpression) =>

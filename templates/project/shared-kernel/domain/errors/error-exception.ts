@@ -11,7 +11,9 @@ export class ErrorException extends Error {
 
   with(context: Readonly<Record<string, string | number | boolean>>): this {
     const details = Object.entries(context).map(([key, value]) => `${key}=${value}`);
+
     this.message = `${this.message} (${details.join(", ")})`;
+
     return this;
   }
 }

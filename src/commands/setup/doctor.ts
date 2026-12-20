@@ -178,13 +178,13 @@ async function rules(plan: Plan): Promise<Finding[]> {
   try {
     const { ESLint } = await import("eslint");
     const active = await new ESLint({ cwd: plan.target }).calculateConfigForFile(
-      "modules/sample/domain/samples/sample.entity.ts",
+      plan.at("modules/sample/domain/samples/sample.entity.ts"),
     );
     const on = Object.keys(active?.rules ?? {}).filter((rule) => rule.startsWith("bokman/")).length;
     found.add(
       on > 0,
       `ESLint loads ${on} bokman rules`,
-      "ESLint loads no bokman rule for modules/**/*.ts",
+      `ESLint loads no bokman rule for ${plan.at("modules")}/**/*.ts`,
       `check ${file}`,
     );
   } catch (error) {

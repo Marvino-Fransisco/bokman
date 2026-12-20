@@ -9,7 +9,7 @@ description: Create a new business module with its first aggregate, public API, 
 bokman add module <name> --aggregate <root> [--dry-run]
 ```
 
-Run it from the folder that holds `modules`. It writes the module definition, the public interface and facade, the root with its repository contract and errors, one create handler with its DTOs and mapper, and two tests. With a database platform (`bokman add database`) it also writes the table, the repository and the registration. It changes nothing when a file already exists.
+Run it from the project folder, the one with `package.json`; the module goes in `src/modules`. It writes the module definition, the public interface and facade, the root with its repository contract and errors, one create handler with its DTOs and mapper, and two tests. With a database platform (`bokman add database`) it also writes the table, the repository and the registration. It changes nothing when a file already exists.
 
 The command needs the shared kernel. In an existing project without one, run `bokman add kernel` first; it keeps files that already exist.
 

@@ -14,14 +14,15 @@ const run = (target: string, mode: string) =>
     encoding: "utf8",
   });
 
-export function format(directory: string): number {
+export async function format(directory: string): Promise<number> {
   const target = path.resolve(directory);
   if (!existsSync(binary(target)))
     throw new UsageError("Prettier is not installed here; add it with: bun add -d --exact prettier");
   if (!hasConfig(target))
-    throw new UsageError('This project has no Prettier config; start with .prettierrc.json: { "printWidth": 120 }');
+    throw new UsageError('This project has no Prettier config; start with .prettierrc.json: { "printWidth": 100 }');
   const result = run(target, "--write");
-  if (result.status !== 0) console.error(result.stderr.trim());
+  if (result.status === 0) await (await import("./check")).space(target);
+  else console.error(result.stderr.trim());
   console.log(`FORMAT ${result.status === 0 ? "OK" : "FAILED"}`);
   return result.status === 0 ? 0 : 1;
 }

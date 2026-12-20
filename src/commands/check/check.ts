@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { ESLint } from "eslint";
 import type { Group } from "../setup/components";
+import { SPACING } from "../../linter/spacing";
 import { unformatted } from "./format";
 import { isFrontend } from "../add/frontend";
 
@@ -25,7 +26,7 @@ async function ownEslint(target: string): Promise<typeof ESLint> {
   }
 }
 
-async function load(target: string, fixes = false): Promise<ESLint> {
+async function load(target: string, fixes: ESLint.Options["fix"] = false): Promise<ESLint> {
   const { readdirSync } = await import("node:fs");
   if (readdirSync(target).some((name) => CONFIG.test(name)))
     return new (await ownEslint(target))({ cwd: target, fix: fixes });
@@ -36,6 +37,12 @@ async function load(target: string, fixes = false): Promise<ESLint> {
     overrideConfigFile: true,
     overrideConfig: preset({ root: target, architecture: "report", sonar: "report", style: "report" }),
   });
+}
+
+export async function space(target: string): Promise<void> {
+  const eslint = await load(target, ({ ruleId }) => ruleId === SPACING);
+
+  await ESLint.outputFixes(await eslint.lintFiles(["."]));
 }
 
 export async function fix(directory: string): Promise<number> {

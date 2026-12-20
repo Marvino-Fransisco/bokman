@@ -18,6 +18,7 @@ export function readRequestGateOptions(
   prefix: string,
 ): RequestGateOptions {
   const values = schema.parse(environment);
+
   return {
     addressHeader: values.CLIENT_ADDRESS_HEADER ?? null,
     openPaths: [`${prefix}/health`],

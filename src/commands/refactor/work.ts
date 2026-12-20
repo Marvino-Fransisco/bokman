@@ -1,6 +1,7 @@
 import { movedNodes, type RefactorPlan, type Scope } from "./plan";
 import { type Analysis, type Endpoint, moduleOf, pathTo, type Use } from "./analysis";
 import { slugOf } from "./scenarios";
+import { toDisk } from "../../linter/layout";
 
 export type Work = {
   tables: string[];
@@ -12,13 +13,13 @@ export type Work = {
   readers: string[];
 };
 
-const HOME = /^(modules|shared-kernel|platform)\//;
+const HOME = /^(?:src\/)?(modules|shared-kernel|platform)\//;
 
 export function isLegacy(file: string, plan: RefactorPlan, scope: Scope): boolean {
   const home = moduleOf(file);
   return (
     !plan.modules.some((module) => module.name === home && (module.status === "done" || module === scope.module)) &&
-    !/^(shared-kernel|platform)\//.test(file)
+    !/^(?:src\/)?(shared-kernel|platform)\//.test(file)
   );
 }
 
@@ -132,7 +133,7 @@ export function workText(scope: Scope, work: Work, endpoints: Endpoint[]): strin
 
 export function codeProblems(analysis: Analysis, plan: RefactorPlan, scope: Scope, last: boolean): string[] {
   const { module } = scope;
-  const home = `modules/${module.name}/`;
+  const home = toDisk(`modules/${module.name}/`, analysis.project.source);
   const files = [...analysis.project.modules.keys()];
   if (!files.some((file) => file.startsWith(home))) return [`${home} does not exist`];
   const own = new Set(scope.tables);

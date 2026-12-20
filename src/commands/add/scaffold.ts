@@ -201,7 +201,7 @@ function command(draft: Draft, x: Item, options: ScaffoldOptions): void {
     const fakes = draft
       .files("tests")
       .filter((file) => draft.read(file).includes("addAsync") && draft.read(file).includes(x.R));
-    fakes.forEach((file) => draft.next.push(`add saveAsync to the repository in ${file}`));
+    fakes.forEach((file) => draft.next.push(`add saveAsync to the repository in ${draft.at(file)}`));
   }
   draft.create(`tests/${x.module}/domain/${x.name}.test.ts`, failing(words(x.name), `changes the ${words(x.root)}`));
   draft.next.push(`write the rule and the change in ${x.n} of ${entity}`);
@@ -465,7 +465,9 @@ export function scaffold(options: ScaffoldOptions): number {
   };
   const draft = new Draft(options.target, options.dryRun);
   if (!end && !draft.exists(x.base))
-    throw new UsageError(`${x.base} does not exist; start with bokman add module ${x.module} --aggregate <root>`);
+    throw new UsageError(
+      `${draft.at(x.base)} does not exist; start with bokman add module ${x.module} --aggregate <root>`,
+    );
   if (options.aggregate && !draft.exists(entityFile(x)))
     throw new UsageError(
       `${entityFile(x)} does not exist; start with bokman add aggregate ${x.root} --module ${x.module}`,

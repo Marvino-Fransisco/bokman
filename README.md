@@ -52,6 +52,8 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman test perf <scenario> --base-url <url>` | Runs a k6 scenario in Docker |
 | `bokman refactor <step>` | Moves an old project to modules one by one, and compares its behaviour before and after; see `skills/legacy-refactor` |
 | `bokman check [dir]` | Lints and type checks; works without setup too |
+| `bokman check env [dir]` | Names the keys of the local `.env` files that nothing reads, such as a misspelled one. Prints no values and only warns |
+| `bokman check env [dir] --list` | Lists every variable the source reads, with its type, default and rules. Does not open `.env` |
 | `bokman check config [dir]` | Finds committed secrets and tracked `.env` files |
 | `bokman fix [dir]` | Applies the safe automatic fixes |
 | `bokman fix async [dir]` | Renames promise-returning functions to end with `Async`, with their callers |
@@ -60,7 +62,7 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman add firewall` | Adds the Firewall module: rate limits, a limit on running requests and growing bans in Redis, the ban history in PostgreSQL, and endpoints to list and lift bans. Needs Bun and `bokman add database` |
 | `bokman reset firewall --ip <address>` | Clears the counters, bans and strikes of one visitor (`--user <id>`) or of everybody (`--all`). Only in development and only on a local Redis |
 | `bokman add <kind> <name> --module <module>` | Writes and wires an aggregate (`--crud --http`), field, entity, value-object, domain-service, command, query, controller, worker, test or provider type; see `skills/scaffold` |
-| `bokman format [dir]` | Formats with Prettier; `bokman check` fails on unformatted files when the project has a Prettier config |
+| `bokman format [dir]` | Formats with Prettier and puts a blank line between the steps of a function; `bokman check` fails on unformatted files when the project has a Prettier config |
 | `bokman add kernel` | Adds the shared kernel and HTTP platform to an existing project |
 | `bokman fix structure [dir] --plan` | Proposes where every file of an older layout belongs, in `bokman.structure.json` |
 | `bokman fix structure [dir]` | Applies the edited plan: moves files with Git, rewrites imports and removes barrels |
@@ -112,8 +114,8 @@ Each group takes `off`, `report` (warnings) or `strict` (errors, the default). I
 
 | Option | Meaning |
 | --- | --- |
-| `root` | Folder that holds `modules`, `platform`, `shared-kernel` and `hosts` |
-| `aliases` | Import prefixes, default `{ "@/": "" }` |
+| `root` | The project folder. `modules`, `platform`, `shared-kernel` and `hosts` are in its `src`, or directly in it when an older project has them there |
+| `aliases` | Import prefixes, default `{ "@/": "" }`, which starts at the folder that holds `modules` |
 | `irregularPlurals` | Aggregate names such as `{ person: "people" }` |
 | `highRiskNames` | Extra entity property names that need a value object |
 | `ignores` | Extra ignored globs |
@@ -121,17 +123,18 @@ Each group takes `off`, `report` (warnings) or `strict` (errors, the default). I
 ## Layout
 
 ```text
-hosts/                                  compose the modules
-shared-kernel/{domain,application,modules}
-platform/<capability>/<part>
-modules/<module>/
-  <module>.module-definition.ts
-  domain/<aggregates>/<root>.entity.ts, <root>-repository.ts
-  domain/<aggregates>/{entities,value-objects,enumerations,errors,constants}
-  domain/{shared,services}
-  application/<aggregates|common>/{commands,queries,constants,contracts,dtos,enumerations,mappers,permissions}
-  infrastructure/<technology>/<aggregates>/{configurations,queries,repositories,sql}
-  api/{public,http,workers}
+src/
+  hosts/                                  compose the modules
+  shared-kernel/{domain,application,modules}
+  platform/<capability>/<part>
+  modules/<module>/
+    <module>.module-definition.ts
+    domain/<aggregates>/<root>.entity.ts, <root>-repository.ts
+    domain/<aggregates>/{entities,value-objects,enumerations,errors,constants}
+    domain/{shared,services}
+    application/<aggregates|common>/{commands,queries,constants,contracts,dtos,enumerations,mappers,permissions}
+    infrastructure/<technology>/<aggregates>/{configurations,queries,repositories,sql}
+    api/{public,http,workers}
 tests/<module>/{domain,application,infrastructure,api,integration}
 ```
 

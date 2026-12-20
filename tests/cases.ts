@@ -321,6 +321,11 @@ export const cases: Record<string, Case> = {
     'import type { OrderRepository } from "../../../domain/orders/order-repository";',
     'import type { Query } from "@/shared-kernel/application/contracts/outbound/query";',
   ),
+  BKM077: of(
+    "platform/http/configurations/http.options.ts",
+    "const schema = z.object({ API_URL: z.string(), LOCAL_ACCESS: z.coerce.boolean() });",
+    "const schema = z.object({ API_URL: z.string().min(1), LOCAL_ACCESS: z.stringbool().default(false), NOTE: z.string().optional() });",
+  ),
   BKM076: of(
     handler,
     "throw new ErrorException(OrderError.shipped);",

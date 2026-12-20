@@ -26,6 +26,7 @@ export function createRateLimitViolation(
   if (identifier.length === 0 || identifier.length > IDENTIFIER_MAX_LENGTH) {
     throw new ErrorException(FirewallError.invalidIdentifier);
   }
+
   return {
     id,
     identifier,

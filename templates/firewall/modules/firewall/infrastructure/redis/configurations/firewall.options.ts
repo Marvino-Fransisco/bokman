@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { FAIL_MODES } from "../../../domain/shared/enumerations/fail-mode";
 import { createBanPolicy } from "../../../domain/shared/value-objects/ban-policy";
-import { createFirewallSettings, type FirewallSettings } from "../../../domain/shared/value-objects/firewall-settings";
+import {
+  createFirewallSettings,
+  type FirewallSettings,
+} from "../../../domain/shared/value-objects/firewall-settings";
 import { createRateLimitPolicy } from "../../../domain/shared/value-objects/rate-limit-policy";
 import {
   DEFAULT_BAN_REQUESTS_PER_MINUTE,
@@ -36,8 +39,11 @@ const schema = z.object({
 
 export type FirewallOptions = FirewallSettings;
 
-export function readFirewallOptions(environment: Readonly<Record<string, string | undefined>>): FirewallOptions {
+export function readFirewallOptions(
+  environment: Readonly<Record<string, string | undefined>>,
+): FirewallOptions {
   const values = schema.parse(environment);
+
   return createFirewallSettings(
     {
       isEnabled: values.FIREWALL_ENABLED,

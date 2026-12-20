@@ -16,7 +16,10 @@ export type HttpOptions = {
   readonly prefix: string;
 };
 
-export function readHttpOptions(environment: Readonly<Record<string, string | undefined>>): HttpOptions {
+export function readHttpOptions(
+  environment: Readonly<Record<string, string | undefined>>,
+): HttpOptions {
   const values = schema.parse(environment);
+
   return { port: values.PORT, prefix: values.API_PREFIX };
 }

@@ -100,7 +100,8 @@ export function addFirewall(target: string, dryRun: boolean): number {
   if (!draft.exists("platform/http/access.ts"))
     throw new UsageError("This project has no bokman platform; run bokman add kernel first");
   if (!kit) throw new UsageError("The firewall keeps its ban history in PostgreSQL; run bokman add database first");
-  if (draft.files("modules/firewall").length > 0) throw new UsageError("modules/firewall already exists");
+  if (draft.files("modules/firewall").length > 0)
+    throw new UsageError(`${draft.at("modules/firewall")} already exists`);
   const files = filesBelow(SOURCE).map((file) => file.split(path.sep).join("/"));
   const standard = kit.database === "@/platform/persistence/postgresql/postgres.connection";
   for (const file of files.filter((item) => item !== HOST && !draft.exists(item)))

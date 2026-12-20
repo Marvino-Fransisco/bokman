@@ -6,6 +6,10 @@ export type ErrorDefinition = {
   readonly message: string;
 };
 
-export function defineError(category: ErrorCategory, code: string, message: string): ErrorDefinition {
+export function defineError(
+  category: ErrorCategory,
+  code: string,
+  message: string,
+): ErrorDefinition {
   return Object.freeze({ category, code, message });
 }

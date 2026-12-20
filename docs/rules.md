@@ -450,6 +450,12 @@
 
 **Fix:** Move the check into the root, a value object or a domain service.
 
+## BKM077: An options schema rejects a missing or wrong value
+
+**Why:** A check that always passes lets the host start with an empty or wrong setting, and the error shows up later in a request or a job.
+
+**Fix:** Use z.stringbool() for a flag, z.string().min(1) for a required text, z.string() instead of z.coerce.string(), and default or optional instead of catch.
+
 ## BKU001: A component folder is complete
 
 **Why:** Every component is read the same way: index.ts exports it, type.ts holds its props, variants.ts its looks, the story shows it.

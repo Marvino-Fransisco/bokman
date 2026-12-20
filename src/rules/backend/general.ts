@@ -10,6 +10,7 @@ import {
   unwrap,
   walk,
   type Node,
+  rootName,
 } from "../../linter/ast";
 import { define, type Scope } from "../../linter/define";
 import { cycleBetween } from "../../linter/graph";
@@ -120,6 +121,29 @@ export const generalRules = [
     },
   }),
   define({
+    id: "BKM077",
+    title: "An options schema rejects a missing or wrong value",
+    why: "A check that always passes lets the host start with an empty or wrong setting, and the error shows up later in a request or a job.",
+    fix: "Use z.stringbool() for a flag, z.string().min(1) for a required text, z.string() instead of z.coerce.string(), and default or optional instead of catch.",
+    check(scope) {
+      if (scope.place.folder !== "configurations" || !/\.options$/.test(scope.place.base)) return;
+      return {
+        CallExpression(node: Node) {
+          const called = scope.text(node.callee).replace(/\s/g, "");
+          if (called === "z.coerce.boolean") scope.report(node, "z.coerce.boolean() reads the text 'false' as true.");
+          if (called === "z.coerce.string")
+            scope.report(node, "z.coerce.string() reads a missing value as 'undefined'.");
+          if (callee(node) === "catch" && rootName(node.callee.object) === "z")
+            scope.report(node, "catch() replaces a wrong value without an error.");
+        },
+        Property(node: Node) {
+          if (node.value.type === "CallExpression" && scope.text(node.value.callee) === "z.string")
+            scope.report(node, `'${nameOf(node.key)}' is required but accepts an empty text.`);
+        },
+      };
+    },
+  }),
+  define({
     id: "BKM010",
     title: "No hard-coded secrets",
     why: "A secret in source code stays in git history forever.",
@@ -222,7 +246,7 @@ export const generalRules = [
         if (item.target) {
           const reason = isRegistration(place) ? undefined : forbidden(place, item.target);
           if (reason) scope.report(item.node, `${reason}; '${item.source}' is not allowed.`);
-          else if (cycleBetween(place, item.target, scope.files(), scope.settings.aliases))
+          else if (cycleBetween(place, item.target, scope.files(), scope.settings))
             scope.report(item.node, `This folder and the folder of '${item.source}' depend on each other.`);
           continue;
         }

@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { toDisk } from "../src/linter/layout";
 import { architectureRules } from "../src/rules/backend";
 import { frontendRules } from "../src/rules/frontend";
 import { cases, type Source } from "../tests/cases";
@@ -64,7 +65,7 @@ await writeFile(
   `# bokman rules\n\n${[...architectureRules, ...frontendRules].map((rule) => `## ${rule.id}: ${rule.title}\n\n**Why:** ${rule.why}\n\n**Fix:** ${rule.fix}\n`).join("\n")}`,
 );
 
-const example = (source: Source) => `\`\`\`ts\n// ${source.path}\n${source.code}\n\`\`\``;
+const example = (source: Source) => `\`\`\`ts\n// ${toDisk(source.path, "src")}\n${source.code}\n\`\`\``;
 await rm("skills/bokman-rules", { recursive: true, force: true });
 await mkdir("skills/bokman-rules/rules", { recursive: true });
 for (const rule of architectureRules) {
