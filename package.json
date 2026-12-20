@@ -23,6 +23,7 @@
     "src/ui/util.ts",
     "src/ui/styles.css",
     "src/ui/common",
+    "src/ui/palette.css",
     "src/skills",
     "tsconfig.strict.json",
     "README.md",
@@ -43,6 +44,7 @@
     "@types/bun": "^1.4.0",
     "@types/node": "^26.4.0",
     "eslint": "^10.17.0",
+    "postcss": "^8.5.35",
     "prettier": "3.10.3",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.76.0"

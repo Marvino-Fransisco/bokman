@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { packageSpec, UsageError } from "../shared/context";
+import { parse, type Root } from "postcss";
+import { packageRoot, packageSpec, UsageError } from "../shared/context";
 import { Plan } from "../shared/plan";
 import { pascal } from "../../linter/place";
 
 const UI = "bokman-ui";
 const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-const CSS = ["src/app/globals.css", "src/app/global.css", "app/globals.css"];
+const CSS = ["src/app/globals.css", "src/app/global.css", "app/globals.css", "app/global.css", "globals.css"];
 const CONFIGS = ["next.config.ts", "next.config.mjs", "next.config.js"];
 
 type Manifest = { name?: string; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
@@ -28,6 +29,57 @@ function finish(plan: Plan, title: string, next: string[]): number {
   return 0;
 }
 
+function addStyleImports(sheet: Root): void {
+  const imports = new Set<string>();
+  sheet.walkAtRules("import", (rule) => {
+    const name = rule.params.match(/^(?:url\(\s*)?["']?([^"'\s)]+)/)?.[1];
+    if (name) imports.add(name);
+  });
+  const styles = `${UI}/styles.css`;
+  if (!imports.has(styles)) {
+    const lastImport = sheet.nodes.findLast(
+      (node) => node.type === "atrule" && ["charset", "import"].includes(node.name),
+    );
+    const statement = `@import "${styles}";`;
+    if (lastImport) lastImport.after(statement);
+    else sheet.prepend(statement);
+  }
+  if (!imports.has("tailwindcss")) {
+    const statement = '@import "tailwindcss";';
+    if (sheet.first?.type === "atrule" && sheet.first.name === "charset") sheet.first.after(statement);
+    else sheet.prepend(statement);
+  }
+}
+
+function addPalette(sheet: Root): void {
+  const defined = new Set<string>();
+  sheet.walkRules((rule) => {
+    if (!rule.selectors.includes(":root")) return;
+    for (const node of rule.nodes) if (node.type === "decl") defined.add(node.prop);
+  });
+  const palette = parse(readFileSync(path.join(packageRoot, "src/ui/palette.css"), "utf8"));
+  palette.walkDecls((decl) => {
+    if (defined.has(decl.prop)) decl.remove();
+  });
+  const defaults = palette.first;
+  if (defaults?.type === "rule" && defaults.nodes.length) {
+    defaults.raws.before = "\n\n";
+    sheet.append(defaults);
+  }
+}
+
+function installStyles(plan: Plan, next: string[]): void {
+  const existing = CSS.find((file) => plan.exists(file));
+  const file = existing ?? (plan.exists("app") ? "app/globals.css" : "src/app/globals.css");
+  const source = existing ? plan.read(file) : "";
+  const sheet = parse(source);
+  addStyleImports(sheet);
+  addPalette(sheet);
+  const result = sheet.toString();
+  if (result !== source) plan.write(file, result.endsWith("\n") ? result : `${result}\n`);
+  if (!existing) next.push(`import "./globals.css" in ${path.dirname(file)}/layout.tsx`);
+}
+
 export function addUi(target: string, dryRun: boolean): number {
   const plan = new Plan(path.resolve(target), dryRun);
   const manifest = manifestOf(plan.target);
@@ -41,10 +93,7 @@ export function addUi(target: string, dryRun: boolean): number {
   const npmrc = plan.exists(".npmrc") ? plan.read(".npmrc") : "";
   const usesNpm = plan.exists("package-lock.json");
   if (usesNpm && !npmrc.includes("install-links")) plan.write(".npmrc", `${npmrc}install-links=true\n`);
-  const css = CSS.find((file) => plan.exists(file));
-  if (!css) next.push(`add @import "${UI}/styles.css"; after @import "tailwindcss" in the global CSS file`);
-  else if (!plan.read(css).includes(UI))
-    plan.write(css, plan.read(css).replace(/(@import ["']tailwindcss["'];\n)/, `$1@import "${UI}/styles.css";\n`));
+  installStyles(plan, next);
   const config = CONFIGS.find((file) => plan.exists(file));
   const text = config ? plan.read(config) : "";
   if (config && !text.includes(UI)) {

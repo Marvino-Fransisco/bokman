@@ -218,6 +218,37 @@ describe("frontend commands", () => {
   const read = (root: string, file: string) => readFileSync(path.join(root, file), "utf8");
   const next = { name: "web", dependencies: { next: "16.3.0", react: "19.2.8" } };
 
+  test("add ui creates a complete palette only outside dry run", () => {
+    const root = project(next, { "app/layout.tsx": "" });
+    const file = "app/globals.css";
+    addUi(root, true);
+    expect(existsSync(path.join(root, file))).toBe(false);
+    addUi(root, false);
+    const css = read(root, file);
+    expect(css).toStartWith('@import "tailwindcss";\n@import "bokman-ui/styles.css";');
+    expect(css).toContain("color-scheme: light dark;");
+    expect(css.match(/light-dark\(/g)).toHaveLength(14);
+    for (const state of ["error", "warning", "confirmation", "success"]) {
+      expect(css).toContain(`--bg-${state}:`);
+      expect(css).toContain(`--text-${state}:`);
+    }
+  });
+
+  test("add ui fills gaps without overriding existing imports, colors or scheme", () => {
+    const file = "src/app/globals.css";
+    const custom = `@import 'tailwindcss';\n@import 'bokman-ui/styles.css';\n:root { --primary: teal; color-scheme: dark; }\n.dark { --primary: pink; }\n/* --bg: old; */`;
+    const root = project(next, { [file]: custom });
+    addUi(root, false);
+    const css = read(root, file);
+    expect(css).toContain(custom);
+    expect(css.match(/--primary:/g)).toHaveLength(2);
+    expect(css.match(/color-scheme:/g)).toHaveLength(1);
+    expect(css.match(/bokman-ui/g)).toHaveLength(1);
+    expect(css).toContain("--bg: light-dark(");
+    addUi(root, false);
+    expect(read(root, file)).toBe(css);
+  });
+
   test("add ui connects a Next.js app and can run again", () => {
     const root = project(next, {
       "package-lock.json": "{}",

@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light dark;
+  --bg-background: light-dark(#f5f5f5, #0a0a0a);
+  --bg: light-dark(#ffffff, #171717);
+  --bg-light: light-dark(#e5e5e5, #262626);
+  --primary: light-dark(#171717, #fafafa);
+  --muted: light-dark(#666666, #a3a3a3);
+  --border: light-dark(#d4d4d4, #404040);
+  --bg-error: light-dark(#fef2f2, #450a0a);
+  --text-error: light-dark(#b91c1c, #fca5a5);
+  --bg-warning: light-dark(#fffbeb, #451a03);
+  --text-warning: light-dark(#92400e, #fcd34d);
+  --bg-confirmation: light-dark(#eff6ff, #172554);
+  --text-confirmation: light-dark(#1d4ed8, #93c5fd);
+  --bg-success: light-dark(#f0fdf4, #052e16);
+  --text-success: light-dark(#15803d, #86efac);
+}
