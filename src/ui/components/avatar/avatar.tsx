@@ -7,13 +7,13 @@ import type { AvatarProps } from "./type";
 import { avatarVariants } from "./variants";
 
 export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
-  ({ className, name, src, fallback, size, ...props }, ref) => {
+  ({ className, radius, name, src, fallback, size, ...props }, ref) => {
     return (
       <AvatarPrimitive.Root
         ref={ref}
         role="img"
         aria-label={name}
-        className={cn(avatarVariants({ size }), className)}
+        className={cn(avatarVariants({ radius, size }), className)}
         {...props}
       >
         <AvatarPrimitive.Image src={src} alt="" className="size-full animate-ui-fade-in object-cover" />

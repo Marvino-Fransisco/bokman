@@ -3,10 +3,11 @@
 import { Slider as SliderPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { radiusVariants } from "../../common/radius/variants";
 import { resolveThumbs } from "./resolver";
 import type { SliderProps } from "./type";
 
-export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, label, ...props }, ref) => {
+export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, radius, label, ...props }, ref) => {
   return (
     <SliderPrimitive.Root
       ref={ref}
@@ -19,7 +20,12 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, lab
       )}
       {...props}
     >
-      <SliderPrimitive.Track className="relative grow overflow-hidden rounded-full bg-muted-foreground/30 data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5">
+      <SliderPrimitive.Track
+        className={cn(
+          "relative grow overflow-hidden bg-muted-foreground/30 data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5",
+          radiusVariants({ radius }),
+        )}
+      >
         <SliderPrimitive.Range className="absolute bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full" />
       </SliderPrimitive.Track>
       {resolveThumbs(label, props.value ?? props.defaultValue).map((name) => (
@@ -27,7 +33,8 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, lab
           key={name}
           aria-label={name}
           className={cn(
-            "block size-4 rounded-full border border-primary bg-background shadow-sm outline-none",
+            radiusVariants({ radius }),
+            "block size-4 border border-primary bg-background shadow-sm outline-none",
             "transition-[scale,box-shadow] duration-150 ease-out motion-reduce:transition-none",
             "not-data-[disabled]:cursor-grab not-data-[disabled]:hover:ring-4 not-data-[disabled]:hover:ring-ring/15",
             "not-data-[disabled]:active:scale-115 not-data-[disabled]:active:cursor-grabbing",

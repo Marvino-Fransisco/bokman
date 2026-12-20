@@ -6,7 +6,7 @@ import { cn } from "../../util";
 import { inputVariants } from "./variants";
 import { resolveFormFieldVariant, useFormField } from "../form-field";
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, variant, size, ...props }, ref) => {
+export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, radius, variant, size, ...props }, ref) => {
   const formFieldContext = useFormField();
   const state = formFieldContext?.state;
 
@@ -21,7 +21,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, vari
     <input
       ref={ref}
       aria-invalid={state === "error"}
-      className={cn(inputVariants({ variant: resolvedVariant, size }), className)}
+      className={cn(inputVariants({ radius, variant: resolvedVariant, size }), className)}
       {...props}
     />
   );

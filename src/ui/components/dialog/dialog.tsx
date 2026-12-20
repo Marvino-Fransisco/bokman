@@ -8,7 +8,10 @@ import type { DialogProps } from "./type";
 import { dialogVariants } from "./variants";
 
 export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
-  ({ title, description, trigger, open, defaultOpen, onOpenChange, size, className, children, ...props }, ref) => {
+  (
+    { title, description, trigger, open, defaultOpen, onOpenChange, size, className, radius, children, ...props },
+    ref,
+  ) => {
     const describedBy = description ? {} : { "aria-describedby": undefined };
 
     return (
@@ -18,7 +21,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-foreground/40 data-[state=closed]:animate-ui-fade-out" />
           <DialogPrimitive.Content
             ref={ref}
-            className={cn(dialogVariants({ size }), className)}
+            className={cn(dialogVariants({ radius, size }), className)}
             {...describedBy}
             {...props}
           >
@@ -33,7 +36,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
             {children}
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute top-4 right-4 ui-press cursor-pointer rounded-md p-1 outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring"
+              className="absolute top-4 right-4 ui-press cursor-pointer p-1 outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X size={16} />
             </DialogPrimitive.Close>

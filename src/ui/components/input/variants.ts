@@ -1,9 +1,9 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
 export const inputVariants = cva(
   [
     "flex w-full",
-    "rounded-lg",
     "border",
     "bg-background",
     "text-sm",
@@ -17,6 +17,7 @@ export const inputVariants = cva(
   ],
   {
     variants: {
+      radius: radiusOptions,
       variant: {
         default: ["border-input enabled:hover:border-foreground/40", "focus-visible:border-ring"],
         error: ["border-destructive", "focus-visible:border-destructive", "focus-visible:ring-destructive"],
@@ -29,6 +30,7 @@ export const inputVariants = cva(
       },
     },
     defaultVariants: {
+      radius: "default",
       variant: "default",
       size: "md",
     },

@@ -1,7 +1,9 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
 export const formMessageVariants = cva("text-sm", {
   variants: {
+    radius: radiusOptions,
     variant: {
       error: "text-destructive",
       success: "text-success",
@@ -9,6 +11,7 @@ export const formMessageVariants = cva("text-sm", {
     },
   },
   defaultVariants: {
+    radius: "default",
     variant: "error",
   },
 });

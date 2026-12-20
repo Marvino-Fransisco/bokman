@@ -4,13 +4,14 @@ import { Check, ChevronDown } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { radiusVariants } from "../../common/radius/variants";
 import { resolveFormFieldVariant, useFormField } from "../form-field";
 import type { SelectProps } from "./type";
 import { selectVariants } from "./variants";
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, ref) => {
   const { options, placeholder, value, defaultValue, onValueChange, name, required, disabled, ...rest } = properties;
-  const { className, variant, size, ...props } = rest;
+  const { className, radius, variant, size, ...props } = rest;
   const state = useFormField()?.state;
   const resolvedVariant = variant ?? resolveFormFieldVariant(state, { error: "error" });
   const root = { value, defaultValue, onValueChange, name, required, disabled };
@@ -20,7 +21,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
       <SelectPrimitive.Trigger
         ref={ref}
         aria-invalid={state === "error"}
-        className={cn(selectVariants({ variant: resolvedVariant, size }), className)}
+        className={cn(selectVariants({ radius, variant: resolvedVariant, size }), className)}
         {...props}
       >
         <SelectPrimitive.Value placeholder={placeholder} />
@@ -35,7 +36,10 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-50 origin-(--radix-select-content-transform-origin) animate-ui-pop-in max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
+          className={cn(
+            "z-50 origin-(--radix-select-content-transform-origin) animate-ui-pop-in max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden border border-border bg-popover text-popover-foreground shadow-md",
+            radiusVariants({ radius }),
+          )}
         >
           <SelectPrimitive.Viewport className="p-1">
             {options.map((option) => (
@@ -44,7 +48,8 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
                 value={option.value}
                 disabled={option.disabled}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none",
+                  radiusVariants({ radius }),
+                  "flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-sm outline-none select-none",
                   "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground active:bg-accent/70",
                   "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
                 )}

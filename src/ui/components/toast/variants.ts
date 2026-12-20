@@ -1,9 +1,10 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
 export const toastVariants = cva(
   [
     "pointer-events-auto flex w-full cursor-grab touch-pan-y items-center gap-3 select-none active:cursor-grabbing",
-    "rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none",
+    "border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none",
     "focus-visible:ring-1 focus-visible:ring-ring",
     "animate-ui-slide-in [--ui-slide-x:100%] data-[state=closed]:animate-ui-fade-out",
     "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x)",
@@ -12,6 +13,7 @@ export const toastVariants = cva(
   ],
   {
     variants: {
+      radius: radiusOptions,
       variant: {
         neutral: "border-border",
         success: "border-success",
@@ -20,6 +22,7 @@ export const toastVariants = cva(
       },
     },
     defaultVariants: {
+      radius: "default",
       variant: "neutral",
     },
   },

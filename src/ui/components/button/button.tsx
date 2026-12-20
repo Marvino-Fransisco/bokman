@@ -7,10 +7,10 @@ import { ButtonProps } from "./type";
 import { buttonVariants } from "./variants";
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, radius, variant, size, asChild = false, ...props }, ref) => {
     const Element = asChild ? Slot.Root : "button";
 
-    return <Element ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+    return <Element ref={ref} className={cn(buttonVariants({ radius, variant, size }), className)} {...props} />;
   },
 );
 

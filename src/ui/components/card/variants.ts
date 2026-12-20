@@ -1,7 +1,9 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
-export const cardVariants = cva(["rounded-xl border", "bg-card text-card-foreground"], {
+export const cardVariants = cva(["border", "bg-card text-card-foreground"], {
   variants: {
+    radius: radiusOptions,
     variant: {
       default: "border-border",
       muted: "border-transparent bg-muted",
@@ -20,6 +22,7 @@ export const cardVariants = cva(["rounded-xl border", "bg-card text-card-foregro
     },
   },
   defaultVariants: {
+    radius: "default",
     variant: "default",
     size: "md",
   },

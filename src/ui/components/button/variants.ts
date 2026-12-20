@@ -1,10 +1,10 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
 export const buttonVariants = cva(
   [
     "inline-flex items-center justify-center",
     "whitespace-nowrap",
-    "rounded-lg",
     "text-sm font-medium",
     "ui-press",
     "outline-none",
@@ -15,6 +15,7 @@ export const buttonVariants = cva(
   ],
   {
     variants: {
+      radius: radiusOptions,
       variant: {
         solid: ["bg-primary", "text-primary-foreground", "hover:bg-primary/90 active:bg-primary/80"],
         outline: [
@@ -40,6 +41,7 @@ export const buttonVariants = cva(
       },
     },
     defaultVariants: {
+      radius: "default",
       variant: "solid",
       size: "md",
     },

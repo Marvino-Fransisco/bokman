@@ -5,10 +5,10 @@ import type { SpinnerProps } from "./type";
 import { spinnerVariants } from "./variants";
 
 export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(
-  ({ className, label = "Loading", size, ...props }, ref) => {
+  ({ className, radius, label = "Loading", size, ...props }, ref) => {
     return (
       <span ref={ref} role="status" className={cn("inline-flex", className)} {...props}>
-        <LoaderCircle aria-hidden className={spinnerVariants({ size })} />
+        <LoaderCircle aria-hidden className={spinnerVariants({ radius, size })} />
         <span className="sr-only">{label}</span>
       </span>
     );

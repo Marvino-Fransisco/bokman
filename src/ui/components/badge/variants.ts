@@ -1,15 +1,17 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
 export const badgeVariants = cva(
   [
     "inline-flex items-center gap-1.5",
-    "rounded-full border border-border",
+    "border border-border",
     "px-2 py-0.5",
     "text-xs font-medium text-foreground",
-    "before:size-2 before:shrink-0 before:rounded-full",
+    "before:size-2 before:shrink-0",
   ],
   {
     variants: {
+      radius: radiusOptions,
       variant: {
         neutral: "before:bg-muted-foreground",
         success: "before:bg-success",
@@ -18,6 +20,7 @@ export const badgeVariants = cva(
       },
     },
     defaultVariants: {
+      radius: "default",
       variant: "neutral",
     },
   },

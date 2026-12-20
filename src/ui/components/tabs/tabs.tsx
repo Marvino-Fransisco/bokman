@@ -3,10 +3,11 @@
 import { Tabs as TabsPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { radiusVariants } from "../../common/radius/variants";
 import type { TabsProps } from "./type";
 
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
-  ({ label, items, defaultValue = items[0]?.value, className, ...props }, ref) => {
+  ({ label, items, defaultValue = items[0]?.value, className, radius, ...props }, ref) => {
     return (
       <TabsPrimitive.Root
         ref={ref}
@@ -21,7 +22,8 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
               value={item.value}
               disabled={item.disabled}
               className={cn(
-                "ui-press cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium outline-none hover:bg-accent",
+                radiusVariants({ radius }),
+                "ui-press cursor-pointer px-3 py-1.5 text-sm font-medium outline-none hover:bg-accent",
                 "focus-visible:ring-1 focus-visible:ring-ring",
                 "data-[state=active]:bg-muted data-[state=inactive]:text-muted-foreground hover:data-[state=inactive]:text-foreground",
                 "disabled:cursor-not-allowed disabled:opacity-50",
@@ -35,7 +37,10 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
           <TabsPrimitive.Content
             key={item.value}
             value={item.value}
-            className="animate-ui-fade-in rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className={cn(
+              "animate-ui-fade-in outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              radiusVariants({ radius }),
+            )}
           >
             {item.content}
           </TabsPrimitive.Content>

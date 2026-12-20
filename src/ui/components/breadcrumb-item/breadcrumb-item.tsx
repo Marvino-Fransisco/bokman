@@ -8,7 +8,7 @@ import type { BreadcrumbItemProps } from "./type";
 import { breadcrumbItemVariants } from "./variants";
 
 export const BreadcrumbItem = forwardRef<HTMLAnchorElement, BreadcrumbItemProps>(
-  ({ className, current = false, asChild = false, ...props }, ref) => {
+  ({ className, radius, current = false, asChild = false, ...props }, ref) => {
     const Element = asChild ? Slot.Root : "a";
 
     return (
@@ -16,7 +16,7 @@ export const BreadcrumbItem = forwardRef<HTMLAnchorElement, BreadcrumbItemProps>
         <Element
           ref={ref}
           aria-current={current ? "page" : undefined}
-          className={cn(breadcrumbItemVariants({ current }), className)}
+          className={cn(breadcrumbItemVariants({ radius, current }), className)}
           {...props}
         />
         <ChevronRight size={14} aria-hidden className="text-muted-foreground group-last:hidden" />

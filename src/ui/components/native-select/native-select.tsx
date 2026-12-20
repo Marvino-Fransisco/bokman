@@ -8,7 +8,7 @@ import { ChevronDown } from "lucide-react";
 import { resolveFormFieldVariant, useFormField } from "../form-field";
 
 export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
-  ({ className, variant, size, ...props }, ref) => {
+  ({ className, radius, variant, size, ...props }, ref) => {
     const formFieldContext = useFormField();
     const state = formFieldContext?.state;
 
@@ -19,7 +19,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
       });
 
     return (
-      <div className={cn(nativeSelectVariants({ variant: resolvedVariant, size }), className)}>
+      <div className={cn(nativeSelectVariants({ radius, variant: resolvedVariant, size }), className)}>
         <select
           ref={ref}
           aria-invalid={state === "error"}
@@ -27,7 +27,6 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
             "h-full w-full",
             "appearance-none",
             "bg-transparent",
-            "rounded-lg",
             "font-medium text-sm",
             "outline-none",
             "disabled:cursor-not-allowed",

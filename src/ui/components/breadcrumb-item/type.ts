@@ -1,6 +1,7 @@
 import type { AnchorHTMLAttributes } from "react";
+import type { RadiusProps } from "../../common/radius/type";
 
-export interface BreadcrumbItemProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+export interface BreadcrumbItemProps extends RadiusProps, AnchorHTMLAttributes<HTMLAnchorElement> {
   current?: boolean;
   asChild?: boolean;
 }

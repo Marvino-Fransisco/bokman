@@ -7,7 +7,7 @@ const meta = {
   component: ScrollArea,
   args: {
     label: "Releases",
-    className: "h-40 w-64 rounded-lg border border-border",
+    className: "h-40 w-64 border border-border",
     children: (
       <ul className="p-3 text-sm">
         {RELEASES.map((release) => (

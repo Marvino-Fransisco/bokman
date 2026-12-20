@@ -2,11 +2,12 @@
 
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { radiusVariants } from "../../common/radius/variants";
 import { SORT_ICONS } from "./constants";
 import type { TableHeadProps } from "./type";
 
 export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
-  ({ className, sort = "none", onSort, children, ...props }, ref) => {
+  ({ className, radius, sort = "none", onSort, children, ...props }, ref) => {
     const Icon = SORT_ICONS[sort];
 
     return (
@@ -21,7 +22,10 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
           <button
             type="button"
             onClick={onSort}
-            className="ui-press -mx-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-1 focus-visible:ring-ring"
+            className={cn(
+              "ui-press -mx-1.5 inline-flex cursor-pointer items-center gap-1 px-1.5 py-0.5 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-1 focus-visible:ring-ring",
+              radiusVariants({ radius }),
+            )}
           >
             {children}
             <Icon size={14} aria-hidden />

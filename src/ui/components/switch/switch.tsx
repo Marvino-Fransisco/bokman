@@ -7,7 +7,7 @@ import { resolveFormFieldVariant, useFormField } from "../form-field";
 import type { SwitchProps } from "./type";
 import { switchVariants } from "./variants";
 
-export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(({ className, variant, ...props }, ref) => {
+export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(({ className, radius, variant, ...props }, ref) => {
   const state = useFormField()?.state;
   const resolvedVariant = variant ?? resolveFormFieldVariant(state, { error: "error" });
 
@@ -15,10 +15,10 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(({ className, v
     <SwitchPrimitive.Root
       ref={ref}
       aria-invalid={state === "error"}
-      className={cn(switchVariants({ variant: resolvedVariant }), className)}
+      className={cn(switchVariants({ radius, variant: resolvedVariant }), className)}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-full bg-background shadow-sm transition-[translate,width] duration-150 ease-out group-enabled:group-active:w-5 data-[state=checked]:translate-x-4 group-enabled:group-active:data-[state=checked]:translate-x-3 motion-reduce:transition-none" />
+      <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-[inherit] bg-background shadow-sm transition-[translate,width] duration-150 ease-out group-enabled:group-active:w-5 data-[state=checked]:translate-x-4 group-enabled:group-active:data-[state=checked]:translate-x-3 motion-reduce:transition-none" />
     </SwitchPrimitive.Root>
   );
 });

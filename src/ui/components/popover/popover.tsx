@@ -3,10 +3,11 @@
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { radiusVariants } from "../../common/radius/variants";
 import type { PopoverProps } from "./type";
 
 export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
-  ({ label, trigger, open, defaultOpen, onOpenChange, className, sideOffset = 4, ...props }, ref) => {
+  ({ label, trigger, open, defaultOpen, onOpenChange, className, radius, sideOffset = 4, ...props }, ref) => {
     return (
       <PopoverPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
         <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
@@ -16,8 +17,9 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
             aria-label={label}
             sideOffset={sideOffset}
             className={cn(
-              "z-50 w-72 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md outline-none",
+              "z-50 w-72 border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md outline-none",
               "origin-(--radix-popover-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
+              radiusVariants({ radius }),
               className,
             )}
             {...props}

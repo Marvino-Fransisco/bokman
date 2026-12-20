@@ -15,6 +15,7 @@
     "components",
     "!components/**/*.stories.tsx",
     "util.ts",
+    "common",
     "styles.css"
   ],
   "scripts": {

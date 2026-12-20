@@ -7,10 +7,10 @@ import { formFieldVariants } from "./variants";
 import { FormFieldContext } from "./context";
 
 export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
-  ({ children, className, state, layout, ...props }, ref) => {
+  ({ children, className, radius, state, layout, ...props }, ref) => {
     return (
       <FormFieldContext.Provider value={{ state }}>
-        <div ref={ref} className={cn(formFieldVariants({ layout }), className)} {...props}>
+        <div ref={ref} className={cn(formFieldVariants({ radius, layout }), className)} {...props}>
           {children}
         </div>
       </FormFieldContext.Provider>

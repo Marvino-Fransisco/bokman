@@ -5,14 +5,14 @@ import type { AlertProps } from "./type";
 import { alertVariants } from "./variants";
 
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(
-  ({ className, variant = "neutral", children, ...props }, ref) => {
+  ({ className, radius, variant = "neutral", children, ...props }, ref) => {
     const Icon = ICONS[variant];
 
     return (
       <div
         ref={ref}
         role={variant === "destructive" ? "alert" : "status"}
-        className={cn(alertVariants({ variant }), className)}
+        className={cn(alertVariants({ radius, variant }), className)}
         {...props}
       >
         <Icon size={16} aria-hidden className="mt-0.5 shrink-0" />

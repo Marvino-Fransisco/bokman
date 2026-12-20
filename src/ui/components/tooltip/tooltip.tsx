@@ -3,11 +3,12 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { forwardRef, useRef, useState } from "react";
 import { cn } from "../../util";
+import { radiusVariants } from "../../common/radius/variants";
 import { DELAY_MS } from "./constants";
 import type { TooltipProps } from "./type";
 
 export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
-  ({ content, children, delayDuration = DELAY_MS, className, sideOffset = 4, ...props }, ref) => {
+  ({ content, children, delayDuration = DELAY_MS, className, radius, sideOffset = 4, ...props }, ref) => {
     const trigger = useRef<HTMLButtonElement>(null);
     const [align, setAlign] = useState<"start" | "end">("start");
 
@@ -35,8 +36,9 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
               align={align}
               sideOffset={sideOffset}
               className={cn(
-                "z-50 max-w-64 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground",
+                "z-50 max-w-64 bg-primary px-2.5 py-1.5 text-xs text-primary-foreground",
                 "origin-(--radix-tooltip-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
+                radiusVariants({ radius }),
                 className,
               )}
               {...props}

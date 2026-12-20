@@ -6,8 +6,8 @@ import { LabelProps } from "./type";
 import { labelVariants } from "./variants";
 import { cn } from "../../util";
 
-export const Label = forwardRef<HTMLLabelElement, LabelProps>(({ className, variant, ...props }, ref) => {
-  return <LabelPrimitive.Root ref={ref} className={cn(labelVariants({ variant }), className)} {...props} />;
+export const Label = forwardRef<HTMLLabelElement, LabelProps>(({ className, radius, variant, ...props }, ref) => {
+  return <LabelPrimitive.Root ref={ref} className={cn(labelVariants({ radius, variant }), className)} {...props} />;
 });
 
 Label.displayName = "Label";

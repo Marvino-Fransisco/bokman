@@ -1,11 +1,11 @@
 import { cva } from "class-variance-authority";
+import { radiusOptions } from "../../common/radius/variants";
 
 export const textAreaVariants = cva(
   [
     "w-full",
     "min-h-24",
     "resize-y",
-    "rounded-lg",
     "border",
     "bg-background",
     "px-3",
@@ -21,6 +21,7 @@ export const textAreaVariants = cva(
   ],
   {
     variants: {
+      radius: radiusOptions,
       variant: {
         default: ["border-input enabled:hover:border-foreground/40", "focus:border-ring", "focus:ring-ring/20"],
         error: ["border-destructive", "focus:border-destructive", "focus:ring-destructive/20"],
@@ -28,6 +29,7 @@ export const textAreaVariants = cva(
     },
 
     defaultVariants: {
+      radius: "default",
       variant: "default",
     },
   },
