@@ -19,7 +19,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
 
     if (!scale || main.length === 0) {
       return (
-        <div ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props}>
+        <div ref={ref} className={cn("text-sm text-muted", className)} {...props}>
           No data yet
         </div>
       );
@@ -31,7 +31,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
     return (
       <div ref={ref} className={cn("flex flex-col gap-2", className)} {...props}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-live="polite">
-          <span className="text-muted-foreground">{active.date}</span>
+          <span className="text-muted">{active.date}</span>
           {readings.map(({ name, point }, position) => (
             <span key={name} className="inline-flex items-center gap-1.5">
               <span className={cn("h-0.5 w-4", FILLS[position])} />
@@ -43,7 +43,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
         <div ref={plotRef} className="w-full">
           <svg
             viewBox={`0 0 ${width} ${HEIGHT}`}
-            className="block w-full touch-pan-y outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="block w-full touch-pan-y outline-none focus-visible:ring-1 focus-visible:ring-primary"
             role="img"
             aria-label={`${label}. Use the arrow keys to read each value.`}
             tabIndex={0}
@@ -61,11 +61,11 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
                       y={top}
                       width={right - PADDING.left}
                       height={bottom - top}
-                      className="fill-muted"
+                      className="fill-light"
                     />
                   )}
                   {bottom - top >= BAND_LABEL_HEIGHT && (
-                    <text x={PADDING.left + 8} y={top + 13} className="fill-muted-foreground text-[11px]">
+                    <text x={PADDING.left + 8} y={top + 13} className="fill-muted text-[11px]">
                       {band.label}
                     </text>
                   )}
@@ -86,7 +86,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
                   x={PADDING.left - 8}
                   y={scale.y(tick) + 4}
                   textAnchor="end"
-                  className="fill-muted-foreground text-[11px] tabular-nums"
+                  className="fill-muted text-[11px] tabular-nums"
                 >
                   {formatValue(tick)}
                 </text>
@@ -98,7 +98,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
                 x={x}
                 y={HEIGHT - 8}
                 textAnchor={tick === 0 ? "start" : tick === scale.dates.length - 1 ? "end" : "middle"}
-                className="fill-muted-foreground text-[11px]"
+                className="fill-muted text-[11px]"
               >
                 {new Date(scale.dateAt(x)).toISOString().slice(0, 7)}
               </text>
@@ -118,14 +118,14 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
               x2={scale.x(active.date)}
               y1={PADDING.top}
               y2={BOTTOM}
-              className="stroke-muted-foreground"
+              className="stroke-muted"
               strokeWidth={index === null ? 0 : 1}
             />
             <circle
               cx={scale.x(active.date)}
               cy={scale.y(active.value)}
               r={4.5}
-              className="fill-foreground stroke-background"
+              className="fill-primary stroke-background"
               strokeWidth={2}
             />
           </svg>

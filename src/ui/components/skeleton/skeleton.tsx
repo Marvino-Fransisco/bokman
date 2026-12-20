@@ -8,7 +8,7 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(({ className, 
     <div
       ref={ref}
       className={cn(
-        "animate-pulse bg-muted-foreground/20 motion-reduce:animate-none",
+        "animate-pulse bg-muted/20 motion-reduce:animate-none",
         radiusVariants({ radius }),
         className,
       )}

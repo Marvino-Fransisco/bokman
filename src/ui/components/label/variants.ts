@@ -5,9 +5,9 @@ export const labelVariants = cva("text-sm font-medium leading-none", {
   variants: {
     radius: radiusOptions,
     variant: {
-      default: "text-foreground",
-      error: "text-destructive",
-      muted: "text-muted-foreground",
+      default: "text-primary",
+      error: "text-error",
+      muted: "text-muted",
     },
   },
   defaultVariants: {

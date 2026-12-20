@@ -2,7 +2,7 @@ import { cva } from "class-variance-authority";
 import { radiusOptions } from "../../common/radius/variants";
 
 export const avatarVariants = cva(
-  "inline-flex shrink-0 items-center justify-center overflow-hidden bg-accent font-medium text-accent-foreground select-none",
+  "inline-flex shrink-0 items-center justify-center overflow-hidden bg-light font-medium text-primary select-none",
   {
     variants: {
       radius: radiusOptions,

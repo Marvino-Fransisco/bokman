@@ -23,9 +23,9 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
               disabled={item.disabled}
               className={cn(
                 radiusVariants({ radius }),
-                "ui-press cursor-pointer px-3 py-1.5 text-sm font-medium outline-none hover:bg-accent",
-                "focus-visible:ring-1 focus-visible:ring-ring",
-                "data-[state=active]:bg-muted data-[state=inactive]:text-muted-foreground hover:data-[state=inactive]:text-foreground",
+                "ui-press cursor-pointer px-3 py-1.5 text-sm font-medium outline-none hover:bg-light",
+                "focus-visible:ring-1 focus-visible:ring-primary",
+                "data-[state=active]:bg-light data-[state=inactive]:text-muted hover:data-[state=inactive]:text-primary",
                 "disabled:cursor-not-allowed disabled:opacity-50",
               )}
             >
@@ -38,7 +38,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
             key={item.value}
             value={item.value}
             className={cn(
-              "animate-ui-fade-in outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              "animate-ui-fade-in outline-none focus-visible:ring-1 focus-visible:ring-primary",
               radiusVariants({ radius }),
             )}
           >

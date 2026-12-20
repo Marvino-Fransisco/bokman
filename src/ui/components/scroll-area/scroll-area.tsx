@@ -20,7 +20,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
           role="region"
           aria-label={label}
           tabIndex={0}
-          className="size-full max-h-[inherit] rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          className="size-full max-h-[inherit] rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
         >
           {children}
         </ScrollAreaPrimitive.Viewport>
@@ -30,7 +30,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
             orientation={orientation}
             className={scrollbarVariants({ orientation, radius })}
           >
-            <ScrollAreaPrimitive.Thumb className="relative flex-1 bg-muted-foreground/40 transition-colors hover:bg-muted-foreground/70 active:bg-muted-foreground" />
+            <ScrollAreaPrimitive.Thumb className="relative flex-1 bg-muted/40 transition-colors hover:bg-muted/70 active:bg-muted" />
           </ScrollAreaPrimitive.Scrollbar>
         ))}
         <ScrollAreaPrimitive.Corner />

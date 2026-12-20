@@ -7,7 +7,7 @@ export const textAreaVariants = cva(
     "min-h-24",
     "resize-y",
     "border",
-    "bg-background",
+    "bg-base",
     "px-3",
     "py-2",
     "text-sm",
@@ -15,7 +15,7 @@ export const textAreaVariants = cva(
     "leading-5",
     "outline-none",
     "transition-colors",
-    "placeholder:text-muted-foreground",
+    "placeholder:text-muted",
     "focus:ring-1",
     "disabled:cursor-not-allowed disabled:opacity-50",
   ],
@@ -23,8 +23,8 @@ export const textAreaVariants = cva(
     variants: {
       radius: radiusOptions,
       variant: {
-        default: ["border-input enabled:hover:border-foreground/40", "focus:border-ring", "focus:ring-ring/20"],
-        error: ["border-destructive", "focus:border-destructive", "focus:ring-destructive/20"],
+        default: ["border-border enabled:hover:border-primary/40", "focus:border-primary", "focus:ring-primary/20"],
+        error: ["border-error", "focus:border-error", "focus:ring-error/20"],
       },
     },
 

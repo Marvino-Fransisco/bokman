@@ -22,7 +22,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, rad
     >
       <SliderPrimitive.Track
         className={cn(
-          "relative grow overflow-hidden bg-muted-foreground/30 data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5",
+          "relative grow overflow-hidden bg-muted/30 data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5",
           radiusVariants({ radius }),
         )}
       >
@@ -34,11 +34,11 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, rad
           aria-label={name}
           className={cn(
             radiusVariants({ radius }),
-            "block size-4 border border-primary bg-background shadow-sm outline-none",
+            "block size-4 border border-primary bg-base shadow-sm outline-none",
             "transition-[scale,box-shadow] duration-150 ease-out motion-reduce:transition-none",
-            "not-data-[disabled]:cursor-grab not-data-[disabled]:hover:ring-4 not-data-[disabled]:hover:ring-ring/15",
+            "not-data-[disabled]:cursor-grab not-data-[disabled]:hover:ring-4 not-data-[disabled]:hover:ring-primary/15",
             "not-data-[disabled]:active:scale-115 not-data-[disabled]:active:cursor-grabbing",
-            "focus-visible:ring-2 focus-visible:ring-ring",
+            "focus-visible:ring-2 focus-visible:ring-primary",
           )}
         />
       ))}

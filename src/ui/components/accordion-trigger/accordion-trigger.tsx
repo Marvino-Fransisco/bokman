@@ -15,8 +15,8 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
           ref={ref}
           className={cn(
             "group flex flex-1 cursor-pointer items-center justify-between gap-4 py-3 text-left text-sm font-medium",
-            "transition-colors outline-none hover:text-foreground/70 active:text-foreground/50",
-            "focus-visible:ring-1 focus-visible:ring-ring",
+            "transition-colors outline-none hover:text-primary/70 active:text-primary/50",
+            "focus-visible:ring-1 focus-visible:ring-primary",
             "disabled:cursor-not-allowed disabled:opacity-50",
             radiusVariants({ radius }),
             className,
@@ -27,7 +27,7 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
           <ChevronDown
             size={16}
             aria-hidden
-            className="shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            className="shrink-0 text-muted transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
           />
         </AccordionPrimitive.Trigger>
       </AccordionPrimitive.Header>

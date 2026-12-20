@@ -54,7 +54,7 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
               align={align}
               sideOffset={sideOffset}
               className={cn(
-                "z-50 max-w-[min(16rem,var(--radix-tooltip-content-available-width))] wrap-anywhere bg-primary px-2.5 py-1.5 text-xs text-primary-foreground",
+                "z-50 max-w-[min(16rem,var(--radix-tooltip-content-available-width))] wrap-anywhere bg-primary px-2.5 py-1.5 text-xs text-background",
                 "origin-(--radix-tooltip-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
                 radiusVariants({ radius }),
                 className,

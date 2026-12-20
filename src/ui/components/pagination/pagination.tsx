@@ -22,7 +22,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
         </Button>
         {resolvePages(page, pageCount).map((item) =>
           typeof item === "string" ? (
-            <span key={item} aria-hidden className="w-7 text-center text-sm text-muted-foreground">
+            <span key={item} aria-hidden className="w-7 text-center text-sm text-muted">
               …
             </span>
           ) : (

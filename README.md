@@ -102,6 +102,18 @@ src/ui/components/<name>/
 
 Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on, which is the `index.ts` of that component, its only entry point for projects and for other components. Besides these the package exports `bokman-ui/util` (`cn`) and `bokman-ui/styles.css`; every other file is private, and BKU017 reports an import of it. After a change in `src/ui`, raise its version and install it again in the project.
 
+### UI colors
+
+`bokman add ui` adds the Tailwind and `bokman-ui/styles.css` imports and missing palette defaults to your global CSS. If it creates `globals.css`, import it in your app layout. Run the command again after upgrading. Existing `:root` values are yours to keep. Defaults use `light-dark()` with `color-scheme: light dark`; set the scheme to `light` or `dark` to force a theme.
+
+| Variables | Tailwind utilities |
+| --- | --- |
+| `--bg-background`, `--bg`, `--bg-light` | `bg-background` for pages, `bg-base` for controls and panels, `bg-light` for highlights |
+| `--primary`, `--muted`, `--border` | `text-primary`, `text-muted`, `border-border` |
+| `--bg-<state>`, `--text-<state>` | `bg-error text-error`, and the same pairs for `warning`, `confirmation` and `success` |
+
+Use a primary color that contrasts with your surfaces: it doubles as the solid button background. Storybook previews the installer defaults from `src/ui/palette.css`.
+
 ## Configuration
 
 ```js

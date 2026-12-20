@@ -9,7 +9,7 @@ export const buttonVariants = cva(
     "ui-press",
     "outline-none",
     "focus-visible:ring-1",
-    "focus-visible:ring-ring",
+    "focus-visible:ring-primary",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "cursor-pointer",
   ],
@@ -17,19 +17,19 @@ export const buttonVariants = cva(
     variants: {
       radius: radiusOptions,
       variant: {
-        solid: ["bg-primary", "text-primary-foreground", "hover:bg-primary/90 active:bg-primary/80"],
+        solid: ["bg-primary", "text-background", "hover:bg-primary/90 active:bg-primary/80"],
         outline: [
-          "border border-input",
-          "bg-background",
-          "text-foreground",
-          "hover:bg-accent active:bg-accent/70",
-          "hover:text-accent-foreground",
+          "border border-border",
+          "bg-base",
+          "text-primary",
+          "hover:bg-light active:bg-light/70",
+          "hover:text-primary",
         ],
-        ghost: ["bg-transparent", "hover:bg-accent active:bg-accent/70", "hover:text-accent-foreground"],
+        ghost: ["bg-transparent", "hover:bg-light active:bg-light/70", "hover:text-primary"],
         destructive: [
-          "bg-destructive",
-          "text-destructive-foreground",
-          "hover:bg-destructive/90 active:bg-destructive/80",
+          "bg-error",
+          "text-error",
+          "hover:bg-error/90 active:bg-error/80",
         ],
       },
       size: {

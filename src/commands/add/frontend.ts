@@ -132,7 +132,7 @@ export interface ${type}Props extends HTMLAttributes<HTMLDivElement>, VariantPro
     `${folder}/variants.ts`,
     `import { cva } from "class-variance-authority";
 
-export const ${variants} = cva("text-foreground", {
+export const ${variants} = cva("text-primary", {
   variants: {
     size: {
       sm: "text-sm",

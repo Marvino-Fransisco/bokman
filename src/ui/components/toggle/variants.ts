@@ -4,9 +4,9 @@ import { radiusOptions } from "../../common/radius/variants";
 export const toggleVariants = cva(
   [
     "ui-press inline-flex cursor-pointer items-center justify-center gap-2 text-sm font-medium whitespace-nowrap",
-    "text-muted-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/70",
-    "data-[state=on]:bg-accent data-[state=on]:text-accent-foreground",
-    "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+    "text-muted hover:bg-light hover:text-primary active:bg-light/70",
+    "data-[state=on]:bg-light data-[state=on]:text-primary",
+    "outline-none focus-visible:ring-1 focus-visible:ring-primary",
     "disabled:cursor-not-allowed disabled:opacity-50",
   ],
   {
@@ -14,7 +14,7 @@ export const toggleVariants = cva(
       radius: radiusOptions,
       variant: {
         ghost: "bg-transparent",
-        outline: "border border-input bg-background data-[state=on]:border-ring",
+        outline: "border border-border bg-base data-[state=on]:border-primary",
       },
       size: {
         sm: "h-6 min-w-6 px-2",

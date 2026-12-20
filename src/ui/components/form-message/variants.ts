@@ -5,7 +5,7 @@ export const formMessageVariants = cva("text-sm", {
   variants: {
     radius: radiusOptions,
     variant: {
-      error: "text-destructive",
+      error: "text-error",
       success: "text-success",
       warning: "text-warning",
     },

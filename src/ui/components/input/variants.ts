@@ -5,13 +5,13 @@ export const inputVariants = cva(
   [
     "flex w-full",
     "border",
-    "bg-background",
+    "bg-base",
     "text-sm",
     "outline-none",
     "transition-colors",
-    "placeholder:text-muted-foreground",
+    "placeholder:text-muted",
     "focus-visible:ring-1",
-    "focus-visible:ring-ring",
+    "focus-visible:ring-primary",
     "disabled:cursor-not-allowed",
     "disabled:opacity-50",
   ],
@@ -19,8 +19,8 @@ export const inputVariants = cva(
     variants: {
       radius: radiusOptions,
       variant: {
-        default: ["border-input enabled:hover:border-foreground/40", "focus-visible:border-ring"],
-        error: ["border-destructive", "focus-visible:border-destructive", "focus-visible:ring-destructive"],
+        default: ["border-border enabled:hover:border-primary/40", "focus-visible:border-primary"],
+        error: ["border-error", "focus-visible:border-error", "focus-visible:ring-error"],
         success: ["border-success", "focus-visible:border-success", "focus-visible:ring-success"],
       },
       size: {

@@ -19,7 +19,7 @@ export const BreadcrumbItem = forwardRef<HTMLAnchorElement, BreadcrumbItemProps>
           className={cn(breadcrumbItemVariants({ radius, current }), className)}
           {...props}
         />
-        <ChevronRight size={14} aria-hidden className="text-muted-foreground group-last:hidden" />
+        <ChevronRight size={14} aria-hidden className="text-muted group-last:hidden" />
       </li>
     );
   },

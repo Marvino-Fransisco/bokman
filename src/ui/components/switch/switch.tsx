@@ -18,7 +18,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(({ className, r
       className={cn(switchVariants({ radius, variant: resolvedVariant }), className)}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-[inherit] bg-background shadow-sm transition-[translate,width] duration-150 ease-out group-enabled:group-active:w-5 data-[state=checked]:translate-x-4 group-enabled:group-active:data-[state=checked]:translate-x-3 motion-reduce:transition-none" />
+      <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-[inherit] bg-base shadow-sm transition-[translate,width] duration-150 ease-out group-enabled:group-active:w-5 data-[state=checked]:translate-x-4 group-enabled:group-active:data-[state=checked]:translate-x-3 motion-reduce:transition-none" />
     </SwitchPrimitive.Root>
   );
 });

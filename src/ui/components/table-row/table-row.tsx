@@ -9,8 +9,8 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
         ref={ref}
         data-selected={selected || undefined}
         className={cn(
-          "border-b border-border transition-colors [tbody>&]:hover:bg-muted/60",
-          "data-selected:bg-muted",
+          "border-b border-border transition-colors [tbody>&]:hover:bg-light/60",
+          "data-selected:bg-light",
           className,
         )}
         {...props}

@@ -18,7 +18,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
       <DialogPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
         {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-foreground/40 data-[state=closed]:animate-ui-fade-out" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-primary/40 data-[state=closed]:animate-ui-fade-out" />
           <DialogPrimitive.Content
             ref={ref}
             className={cn(dialogVariants({ radius, size }), className)}
@@ -28,7 +28,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
             <div className="flex flex-col gap-1 pr-8">
               <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="text-sm text-muted-foreground">
+                <DialogPrimitive.Description className="text-sm text-muted">
                   {description}
                 </DialogPrimitive.Description>
               )}
@@ -36,7 +36,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
             {children}
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute top-4 right-4 ui-press cursor-pointer p-1 outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring"
+              className="absolute top-4 right-4 ui-press cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
             >
               <X size={16} />
             </DialogPrimitive.Close>

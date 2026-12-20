@@ -39,7 +39,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
         <ChevronDown
           className={cn(
             "pointer-events-none",
-            "text-muted-foreground",
+            "text-muted",
             "absolute",
             "right-2",
             "top-1/2",

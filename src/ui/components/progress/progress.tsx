@@ -17,7 +17,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
         aria-label={label}
         value={value}
         max={max}
-        className={cn("h-1.5 w-full overflow-hidden bg-muted-foreground/30", radiusVariants({ radius }), className)}
+        className={cn("h-1.5 w-full overflow-hidden bg-muted/30", radiusVariants({ radius }), className)}
         {...props}
       >
         <ProgressPrimitive.Indicator

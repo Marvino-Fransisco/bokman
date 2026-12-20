@@ -17,7 +17,7 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(
             ref={ref}
             sideOffset={sideOffset}
             className={cn(
-              "z-50 min-w-40 border border-border bg-popover p-1 text-popover-foreground shadow-md",
+              "z-50 min-w-40 border border-border bg-base p-1 text-primary shadow-md",
               "origin-(--radix-dropdown-menu-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
               radiusVariants({ radius }),
               className,

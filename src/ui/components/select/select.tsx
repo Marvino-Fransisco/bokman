@@ -28,7 +28,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
         <SelectPrimitive.Icon>
           <ChevronDown
             size={16}
-            className="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            className="text-muted transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
           />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
@@ -37,7 +37,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
           position="popper"
           sideOffset={4}
           className={cn(
-            "z-50 origin-(--radix-select-content-transform-origin) animate-ui-pop-in max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden border border-border bg-popover text-popover-foreground shadow-md",
+            "z-50 origin-(--radix-select-content-transform-origin) animate-ui-pop-in max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden border border-border bg-base text-primary shadow-md",
             radiusVariants({ radius }),
           )}
         >
@@ -50,7 +50,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
                 className={cn(
                   radiusVariants({ radius }),
                   "flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-sm outline-none select-none",
-                  "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground active:bg-accent/70",
+                  "data-[highlighted]:bg-light data-[highlighted]:text-primary active:bg-light/70",
                   "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
                 )}
               >

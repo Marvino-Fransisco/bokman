@@ -1,21 +1,21 @@
 import { cva } from "class-variance-authority";
 import { radiusOptions } from "../../common/radius/variants";
 
-export const nativeSelectVariants = cva(["relative", "w-full", "border", "bg-background", "transition-colors"], {
+export const nativeSelectVariants = cva(["relative", "w-full", "border", "bg-base", "transition-colors"], {
   variants: {
     radius: radiusOptions,
     variant: {
       default: [
-        "border-input has-[:enabled:hover]:border-foreground/40",
-        "has-[:focus-visible]:border-ring",
+        "border-border has-[:enabled:hover]:border-primary/40",
+        "has-[:focus-visible]:border-primary",
         "has-[:focus-visible]:ring-1",
-        "has-[:focus-visible]:ring-ring",
+        "has-[:focus-visible]:ring-primary",
       ],
       error: [
-        "border-destructive",
-        "has-[:focus-visible]:border-destructive",
+        "border-error",
+        "has-[:focus-visible]:border-error",
         "has-[:focus-visible]:ring-1",
-        "has-[:focus-visible]:ring-destructive",
+        "has-[:focus-visible]:ring-error",
       ],
     },
 

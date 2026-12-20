@@ -19,7 +19,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) =>
     <DialogPrimitive.Root open={isOpen} onOpenChange={setOpen}>
       {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-foreground/40 data-[state=closed]:animate-ui-fade-out" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-primary/40 data-[state=closed]:animate-ui-fade-out" />
         <DialogPrimitive.Content
           ref={ref}
           className={cn(sheetVariants({ radius, side }), className)}
@@ -27,13 +27,13 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) =>
           {...props}
         >
           <div aria-hidden data-sheet-handle className={sheetHandleVariants({ side })} {...drag}>
-            <span className="bg-muted-foreground/40 transition-colors group-hover:bg-muted-foreground/70 group-active:bg-foreground" />
+            <span className="bg-muted/40 transition-colors group-hover:bg-muted/70 group-active:bg-primary" />
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
             <div className="flex flex-col gap-1 pr-8">
               <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="text-sm text-muted-foreground">
+                <DialogPrimitive.Description className="text-sm text-muted">
                   {description}
                 </DialogPrimitive.Description>
               )}
@@ -42,7 +42,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) =>
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
-            className="ui-press absolute top-4 right-4 cursor-pointer p-1 outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring"
+            className="ui-press absolute top-4 right-4 cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
           >
             <X size={16} />
           </DialogPrimitive.Close>

@@ -3,7 +3,7 @@ import { radiusOptions } from "../../common/radius/variants";
 
 export const sheetVariants = cva(
   [
-    "fixed z-50 flex flex-col border-border bg-popover text-popover-foreground shadow-lg outline-none",
+    "fixed z-50 flex flex-col border-border bg-base text-primary shadow-lg outline-none",
     "animate-ui-slide-in data-[state=closed]:animate-ui-slide-out",
     "[--sheet-drag:0px] data-[state=open]:not-data-dragging:transition-[translate]",
   ],

@@ -15,7 +15,7 @@ export const Toast = forwardRef<HTMLLIElement, ToastProps>(
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastPrimitive.Title className="font-medium">{title}</ToastPrimitive.Title>
           {description && (
-            <ToastPrimitive.Description className="text-muted-foreground">{description}</ToastPrimitive.Description>
+            <ToastPrimitive.Description className="text-muted">{description}</ToastPrimitive.Description>
           )}
         </div>
         {action && (
@@ -29,7 +29,7 @@ export const Toast = forwardRef<HTMLLIElement, ToastProps>(
         )}
         <ToastPrimitive.Close
           aria-label="Dismiss"
-          className="ui-press cursor-pointer p-1 text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-1 focus-visible:ring-ring"
+          className="ui-press cursor-pointer p-1 text-muted outline-none hover:bg-light hover:text-primary focus-visible:ring-1 focus-visible:ring-primary"
         >
           <X size={14} />
         </ToastPrimitive.Close>

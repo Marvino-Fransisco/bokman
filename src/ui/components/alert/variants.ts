@@ -1,14 +1,14 @@
 import { cva } from "class-variance-authority";
 import { radiusOptions } from "../../common/radius/variants";
 
-export const alertVariants = cva("flex w-full gap-3 border bg-card p-4 text-sm text-card-foreground", {
+export const alertVariants = cva("flex w-full gap-3 border bg-base p-4 text-sm text-primary", {
   variants: {
     radius: radiusOptions,
     variant: {
-      neutral: "border-border [&>svg]:text-muted-foreground",
-      success: "border-success [&>svg]:text-success",
-      warning: "border-warning [&>svg]:text-warning",
-      destructive: "border-destructive [&>svg]:text-destructive",
+      neutral: "border-border [&>svg]:text-muted",
+      success: "border-success bg-success text-success",
+      warning: "border-warning bg-warning text-warning",
+      destructive: "border-error bg-error text-error",
     },
   },
   defaultVariants: {

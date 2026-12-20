@@ -15,7 +15,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
         ref={ref}
         scope="col"
         aria-sort={onSort ? sort : undefined}
-        className={cn("px-3 py-2 align-middle font-medium text-muted-foreground", className)}
+        className={cn("px-3 py-2 align-middle font-medium text-muted", className)}
         {...props}
       >
         {onSort ? (
@@ -23,7 +23,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, TableHeadProps>(
             type="button"
             onClick={onSort}
             className={cn(
-              "ui-press -mx-1.5 inline-flex cursor-pointer items-center gap-1 px-1.5 py-0.5 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-1 focus-visible:ring-ring",
+              "ui-press -mx-1.5 inline-flex cursor-pointer items-center gap-1 px-1.5 py-0.5 outline-none hover:bg-light hover:text-primary focus-visible:ring-1 focus-visible:ring-primary",
               radiusVariants({ radius }),
             )}
           >

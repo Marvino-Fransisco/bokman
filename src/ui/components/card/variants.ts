@@ -1,12 +1,12 @@
 import { cva } from "class-variance-authority";
 import { radiusOptions } from "../../common/radius/variants";
 
-export const cardVariants = cva(["border", "bg-card text-card-foreground"], {
+export const cardVariants = cva(["border", "bg-base text-primary"], {
   variants: {
     radius: radiusOptions,
     variant: {
       default: "border-border",
-      muted: "border-transparent bg-muted",
+      muted: "border-transparent bg-light",
     },
     size: {
       sm: "p-3",
@@ -16,8 +16,8 @@ export const cardVariants = cva(["border", "bg-card text-card-foreground"], {
     interactive: {
       true: [
         "ui-press cursor-pointer outline-none",
-        "hover:border-foreground/30 active:bg-accent",
-        "focus-visible:ring-1 focus-visible:ring-ring",
+        "hover:border-primary/30 active:bg-light",
+        "focus-visible:ring-1 focus-visible:ring-primary",
       ],
     },
   },

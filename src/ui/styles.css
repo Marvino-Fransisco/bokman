@@ -1,6 +1,23 @@
 @source "./components";
 @source "./common";
 
+@theme inline {
+  --color-background: var(--bg-background);
+  --background-color-base: var(--bg);
+  --color-light: var(--bg-light);
+  --color-primary: var(--primary);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --background-color-error: var(--bg-error);
+  --color-error: var(--text-error);
+  --background-color-warning: var(--bg-warning);
+  --color-warning: var(--text-warning);
+  --background-color-confirmation: var(--bg-confirmation);
+  --color-confirmation: var(--text-confirmation);
+  --background-color-success: var(--bg-success);
+  --color-success: var(--text-success);
+}
+
 @theme {
   --animate-ui-fade-in: ui-fade-in 150ms ease-out;
   --animate-ui-fade-out: ui-fade-out 120ms ease-in forwards;

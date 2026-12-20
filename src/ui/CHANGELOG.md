@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Light and dark colors
+
+Bokman UI and Storybook now use the same 14 color tokens. Your app owns the values in `globals.css`; `bokman-ui/styles.css` provides the Tailwind utilities. The defaults follow the system theme through `light-dark()`.
+
+Run `bokman add ui` again to add missing imports and defaults without replacing existing `:root` values. If the command creates `globals.css`, import it in your app layout.
+
+| Before | Now |
+| --- | --- |
+| `bg-card`, `bg-popover` | `bg-base` for panels and controls; keep `bg-background` for the page |
+| `bg-accent`, `bg-muted` | `bg-light` for highlights |
+| `text-foreground`, `text-muted-foreground` | `text-primary`, `text-muted` |
+| `border-input`, `ring-ring` | `border-border`, `ring-primary` |
+| `bg-destructive`, `text-destructive` | `bg-error`, `text-error` |
+
+Check your existing `--muted` value: it now colors secondary text instead of a surface. Error, warning, confirmation and success each have separate background and text colors. The `destructive` component variant still works.
+
 ### Tooltip placement
 
 Tooltips switch from below to above the trigger when space runs out, and vice versa. While open, they realign to the left or right edge as the trigger moves across the viewport. On narrow screens, text wraps to keep the tooltip inside the viewport.

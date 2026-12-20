@@ -15,7 +15,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       <AlertDialogPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
         {trigger && <AlertDialogPrimitive.Trigger asChild>{trigger}</AlertDialogPrimitive.Trigger>}
         <AlertDialogPrimitive.Portal>
-          <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-foreground/40 data-[state=closed]:animate-ui-fade-out" />
+          <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 animate-ui-fade-in bg-primary/40 data-[state=closed]:animate-ui-fade-out" />
           <AlertDialogPrimitive.Content
             ref={ref}
             className={cn(alertDialogVariants({ radius, size }), className)}
@@ -23,7 +23,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
           >
             <div className="flex flex-col gap-1">
               <AlertDialogPrimitive.Title className="text-lg font-semibold">{title}</AlertDialogPrimitive.Title>
-              <AlertDialogPrimitive.Description className="text-sm text-muted-foreground">
+              <AlertDialogPrimitive.Description className="text-sm text-muted">
                 {description}
               </AlertDialogPrimitive.Description>
             </div>

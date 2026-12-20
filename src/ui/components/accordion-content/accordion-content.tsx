@@ -13,7 +13,7 @@ export const AccordionContent = forwardRef<HTMLDivElement, AccordionContentProps
         className="overflow-hidden data-[state=closed]:animate-ui-collapse data-[state=open]:animate-ui-expand motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
         {...props}
       >
-        <div className={cn("pb-4 text-sm text-muted-foreground", className)}>{children}</div>
+        <div className={cn("pb-4 text-sm text-muted", className)}>{children}</div>
       </AccordionPrimitive.Content>
     );
   },
