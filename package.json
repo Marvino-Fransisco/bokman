@@ -1,6 +1,6 @@
 {
   "name": "bokman",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Architecture, Sonar and compiler rules for modular TypeScript backends and Next.js frontends",
   "type": "module",
@@ -20,6 +20,8 @@
     "src/templates",
     "src/ui/components",
     "src/ui/package.json",
+    "src/ui/CHANGELOG.md",
+    "src/ui/ROADMAP.md",
     "src/ui/util.ts",
     "src/ui/styles.css",
     "src/ui/common",

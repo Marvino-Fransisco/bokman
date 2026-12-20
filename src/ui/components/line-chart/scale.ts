@@ -1,3 +1,4 @@
+import { linearScale } from "../../common/chart/scale";
 import { DATE_TICKS, HEIGHT, MARGIN_SHARE, NARROW_DATE_TICKS, NARROW_WIDTH, PADDING, TICKS } from "./constants";
 import type { LineChartBand, LineChartPoint, LineChartSeries, Scale } from "./type";
 
@@ -29,8 +30,7 @@ export function createScale(
   const margin = (high - low || Math.abs(high) || 1) * MARGIN_SHARE;
   const [bottom, top] = [low - margin, high + margin];
   const plotWidth = width - PADDING.left - PADDING.right;
-  const plotHeight = HEIGHT - PADDING.top - PADDING.bottom;
-  const y = (value: number) => PADDING.top + ((top - value) / (top - bottom)) * plotHeight;
+  const y = linearScale(bottom, top, HEIGHT - PADDING.bottom, PADDING.top);
   const dateTicks = width < NARROW_WIDTH ? NARROW_DATE_TICKS : DATE_TICKS;
   const step = tickStep(top - bottom);
   const first = Math.ceil(bottom / step);
@@ -57,6 +57,18 @@ export function linePath(points: readonly LineChartPoint[], scale: Scale, steppe
       return stepped ? `H${x}V${y}` : `L${x} ${y}`;
     })
     .join("");
+}
+
+export function areaPath(points: readonly LineChartPoint[], scale: Scale, stepped: boolean) {
+  const first = points[0];
+
+  if (!first) {
+    return "";
+  }
+
+  const bottom = HEIGHT - PADDING.bottom;
+
+  return linePath(points, scale, stepped) + "V" + bottom + "H" + scale.x(first.date) + "Z";
 }
 
 export function pointAt(points: readonly LineChartPoint[], time: number): LineChartPoint | undefined {

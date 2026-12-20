@@ -4,8 +4,10 @@ import type { CardProps } from "./type";
 import { cardVariants } from "./variants";
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(
-  ({ className, radius, variant, size, interactive, ...props }, ref) => {
-    return <div ref={ref} className={cn(cardVariants({ radius, variant, size, interactive }), className)} {...props} />;
+  ({ className, radius, variant, elevation, size, interactive, ...props }, ref) => {
+    const classes = cardVariants({ radius, variant, elevation, size, interactive });
+
+    return <div ref={ref} className={cn(classes, className)} {...props} />;
   },
 );
 

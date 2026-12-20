@@ -9,8 +9,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Solid: Story = {};
+export const HeaderActions: Story = {
+  args: { size: "xl" },
+  render: (args) => (
+    <div className="flex items-center gap-2">
+      <Button {...args} variant="ghost">
+        Log in
+      </Button>
+      <Button {...args} variant="solid">
+        Join for free
+      </Button>
+    </div>
+  ),
+};
 export const Outline: Story = { args: { variant: "outline" } };
 export const Ghost: Story = { args: { variant: "ghost" } };
+export const Link: Story = { args: { variant: "link", children: "Forgot password?" } };
 export const Destructive: Story = { args: { variant: "destructive" } };
 export const Large: Story = { args: { size: "xl" } };
 export const Icon: Story = { args: { size: "icon", "aria-label": "Add", children: <Plus size={16} /> } };

@@ -26,11 +26,8 @@ export const buttonVariants = cva(
           "hover:text-primary",
         ],
         ghost: ["bg-transparent", "hover:bg-light active:bg-light/70", "hover:text-primary"],
-        destructive: [
-          "bg-error",
-          "text-error",
-          "hover:bg-error/90 active:bg-error/80",
-        ],
+        link: ["bg-transparent", "text-primary", "underline underline-offset-4", "hover:text-primary/80"],
+        destructive: ["bg-error", "text-error", "hover:bg-error/90 active:bg-error/80"],
       },
       size: {
         sm: "h-6 px-3.5",
@@ -40,6 +37,7 @@ export const buttonVariants = cva(
         icon: "size-7",
       },
     },
+    compoundVariants: [{ variant: "link", class: "px-0" }],
     defaultVariants: {
       radius: "default",
       variant: "solid",

@@ -1,13 +1,15 @@
 import { cva } from "class-variance-authority";
+import { elevationOptions } from "../../common/elevation/variants";
 import { radiusOptions } from "../../common/radius/variants";
 
-export const cardVariants = cva(["border", "bg-base text-primary"], {
+export const cardVariants = cva("border text-primary", {
   variants: {
     radius: radiusOptions,
     variant: {
-      default: "border-border",
+      default: "border-border bg-base",
       muted: "border-transparent bg-light",
     },
+    elevation: elevationOptions,
     size: {
       sm: "p-3",
       md: "p-4",

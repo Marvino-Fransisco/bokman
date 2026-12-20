@@ -1,6 +1,27 @@
 # bokman-ui changelog
 
-## Unreleased
+## 0.6.0 — bundled with Bokman 0.4.0
+
+### Layout and controls
+
+- Build responsive layouts with Container, Navbar and Sidebar. Navigation supports active links, a mobile disclosure and a Sheet drawer.
+- Use Button's `link` variant for underlined text. Card now accepts `elevation`: `background`, `base`, `light` or `transparent`.
+- Compose forms with InputGroup, Combobox, MultiSelect, DatePicker, DateRangePicker, InputOTP and PasswordInput. Date entry uses the browser's native calendar.
+- Add keyboard search with Command and Kbd. SegmentedControl, HoverCard, ResizablePanel, Stepper, Timeline, Banner, CopyButton and EmptyState cover common interactions and feedback.
+
+### Data and charts
+
+- DataTable supports client-side filtering, numeric sorting, column visibility, selection and pagination. Pagination now accepts total results and page-size controls.
+- Show measurements with Stat, Sparkline and RangeBar. Direction and semantic tone are independent. Out-of-range readings retain their true value.
+- Added AreaChart, BarChart, StackedBarChart, ScatterChart, Heatmap, ChartLegend and ChartTooltip. LineChart now shares formatting and rendering helpers with the new charts.
+
+### Upgrading from 0.5.0
+
+Update the local CLI and run `bokman add ui` in the consuming Next.js project, then reinstall dependencies. Each component has its own entry point, such as `bokman-ui/navbar`. See the [roadmap and examples](ROADMAP.md) for all 32 additions and extensions.
+
+The default light palette now places the canvas below base and light surfaces and uses a darker success text color. Existing application overrides are preserved. Check contrast if you maintain a custom palette.
+
+For library contributors, Bokman UI's ESLint configuration rejects React `useEffect`. LineChart now subscribes to size changes through a React 19 callback ref with cleanup. Consumer lint rules are unchanged.
 
 ### Light and dark colors
 

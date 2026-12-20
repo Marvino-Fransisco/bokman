@@ -1,5 +1,6 @@
 import { cva } from "class-variance-authority";
 import { radiusOptions } from "../../common/radius/variants";
+import { toneOptions } from "../../common/tone/variants";
 
 export const toastVariants = cva(
   [
@@ -16,9 +17,9 @@ export const toastVariants = cva(
       radius: radiusOptions,
       variant: {
         neutral: "border-border",
-        success: "border-success bg-success text-success",
-        warning: "border-warning bg-warning text-warning",
-        destructive: "border-error bg-error text-error",
+        success: toneOptions.success,
+        warning: toneOptions.warning,
+        destructive: toneOptions.error,
       },
     },
     defaultVariants: {

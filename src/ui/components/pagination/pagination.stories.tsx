@@ -16,6 +16,26 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+export const WithTotals: Story = {
+  render: function WithTotals() {
+    const [size, setSize] = useState(10);
+    const [page, setPage] = useState(1);
+
+    return (
+      <Pagination
+        total={123}
+        pageSize={size}
+        page={page}
+        pageCount={Math.ceil(123 / size)}
+        onPageChange={setPage}
+        onPageSizeChange={(value) => {
+          setPage(1);
+          setSize(value);
+        }}
+      />
+    );
+  },
+};
 export const FirstPage: Story = {};
 export const Middle: Story = { args: { page: 6 } };
 export const Short: Story = { args: { pageCount: 3 } };

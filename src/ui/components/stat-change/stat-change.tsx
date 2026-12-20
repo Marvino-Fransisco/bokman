@@ -1,0 +1,23 @@
+import { forwardRef } from "react";
+import { cn } from "../../util";
+import { toneText } from "../../common/tone/variants";
+import type { StatChangeProps } from "./type";
+
+export const StatChange = forwardRef<HTMLSpanElement, StatChangeProps>(
+  ({ direction, tone = "default", children, className, ...props }, ref) => {
+    const symbol = { up: "↑", down: "↓", flat: "→" };
+
+    return (
+      <span
+        ref={ref}
+        className={cn("inline-flex items-center gap-1 text-sm tabular-nums", toneText[tone], className)}
+        {...props}
+      >
+        <span aria-hidden>{symbol[direction]}</span>
+        <span className="sr-only">{{ up: "Up", down: "Down", flat: "Unchanged" }[direction]}</span>
+        {children}
+      </span>
+    );
+  },
+);
+StatChange.displayName = "StatChange";

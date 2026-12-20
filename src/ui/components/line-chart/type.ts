@@ -9,6 +9,7 @@ export interface LineChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "ch
   series: readonly LineChartSeries[];
   bands?: readonly LineChartBand[];
   stepped?: boolean;
+  area?: boolean;
   formatValue: (value: number) => string;
 }
 

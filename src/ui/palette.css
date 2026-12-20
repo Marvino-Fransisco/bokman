@@ -1,8 +1,8 @@
 :root {
   color-scheme: light dark;
-  --bg-background: light-dark(#f5f5f5, #0a0a0a);
-  --bg: light-dark(#ffffff, #171717);
-  --bg-light: light-dark(#e5e5e5, #262626);
+  --bg-background: light-dark(#e5e5e5, #0a0a0a);
+  --bg: light-dark(#f5f5f5, #171717);
+  --bg-light: light-dark(#ffffff, #262626);
   --primary: light-dark(#171717, #fafafa);
   --muted: light-dark(#666666, #a3a3a3);
   --border: light-dark(#d4d4d4, #404040);
@@ -13,5 +13,5 @@
   --bg-confirmation: light-dark(#eff6ff, #172554);
   --text-confirmation: light-dark(#1d4ed8, #93c5fd);
   --bg-success: light-dark(#f0fdf4, #052e16);
-  --text-success: light-dark(#15803d, #86efac);
+  --text-success: light-dark(#166534, #86efac);
 }

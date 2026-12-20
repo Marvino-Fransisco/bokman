@@ -3,15 +3,54 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { NativeSelect } from "../native-select";
+import { NativeOption } from "../native-option";
 import { Button } from "../button";
 import { resolvePages } from "./resolver";
 import type { PaginationProps } from "./type";
 
 export const Pagination = forwardRef<HTMLElement, PaginationProps>(
-  ({ className, label = "Pagination", page, pageCount, onPageChange, ...props }, ref) => {
+  (
+    {
+      className,
+      label = "Pagination",
+      page,
+      pageCount,
+      onPageChange,
+      total,
+      pageSize,
+      pageSizes = [10, 25, 50],
+      onPageSizeChange,
+      ...props
+    },
+    ref,
+  ) => {
     return (
-      <nav ref={ref} aria-label={label} className={cn("flex items-center gap-1", className)} {...props}>
+      <nav ref={ref} aria-label={label} className={cn("flex flex-wrap items-center gap-1", className)} {...props}>
+        {total !== undefined && (
+          <span className="me-2 text-sm text-muted" aria-live="polite">
+            {total + " results"}
+          </span>
+        )}
+        {pageSize !== undefined && onPageSizeChange && (
+          <NativeSelect
+            className="w-auto"
+            aria-label="Page size"
+            value={pageSize}
+            onChange={(event) => onPageSizeChange(Number(event.currentTarget.value))}
+          >
+            {Array.from(new Set([...pageSizes, pageSize]))
+              .filter((size) => Number.isInteger(size) && size > 0)
+              .sort((a, b) => a - b)
+              .map((size) => (
+                <NativeOption key={size} value={size}>
+                  {size}
+                </NativeOption>
+              ))}
+          </NativeSelect>
+        )}
         <Button
+          type="button"
           variant="ghost"
           size="icon"
           aria-label="Previous page"
@@ -27,6 +66,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
             </span>
           ) : (
             <Button
+              type="button"
               key={item}
               variant={item === page ? "outline" : "ghost"}
               aria-label={`Page ${item}`}
@@ -39,6 +79,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
           ),
         )}
         <Button
+          type="button"
           variant="ghost"
           size="icon"
           aria-label="Next page"

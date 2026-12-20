@@ -29,7 +29,7 @@ const MAX_COMPONENT_LINES = 120;
 const TESTS = ["tests/**/*.ts", "**/*.test.ts", "**/*.spec.ts"];
 
 export const plugin: ESLint.Plugin = {
-  meta: { name: "bokman", version: "0.3.1" },
+  meta: { name: "bokman", version: "0.4.0" },
   rules: {
     ...Object.fromEntries(
       [...architectureRules, ...frontendRules].map((rule): [string, Rule.RuleModule] => [rule.id.toLowerCase(), rule]),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { DEFAULT_WIDTH } from "./constants";
 import type { Scale } from "./type";
 import type { LineChartPoint } from "./type";
@@ -39,12 +39,9 @@ export function useActivePoint(points: readonly LineChartPoint[], scale: Scale |
 }
 
 export function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
 
-  useEffect(() => {
-    const element = ref.current;
-
+  const ref = useCallback((element: HTMLDivElement | null) => {
     if (!element) {
       return;
     }

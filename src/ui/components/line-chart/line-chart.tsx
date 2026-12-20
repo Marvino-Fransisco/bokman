@@ -1,16 +1,38 @@
 "use client";
 
 import { forwardRef } from "react";
+import { fill, stroke } from "../../common/chart/palette";
 import { cn } from "../../util";
-import { BAND_LABEL_HEIGHT, DASHES, FILLS, HEIGHT, PADDING, STROKES } from "./constants";
+import { BAND_LABEL_HEIGHT, DASHES, HEIGHT, PADDING } from "./constants";
 import { useActivePoint, useWidth } from "./hook";
-import { createScale, linePath, pointAt } from "./scale";
-import type { LineChartProps } from "./type";
+import { ChartTooltip } from "../chart-tooltip";
+import { areaPath, createScale, linePath, pointAt } from "./scale";
+import type { LineChartProps, LineChartBand, Scale } from "./type";
 
 const BOTTOM = HEIGHT - PADDING.bottom;
 
+function renderBands(bands: readonly LineChartBand[], scale: Scale, right: number) {
+  return bands.map((band, position) => {
+    const top = scale.clampY(band.to, PADDING.top);
+    const bottom = scale.clampY(band.from, BOTTOM);
+
+    return (
+      <g key={band.label}>
+        {position % 2 === 0 && (
+          <rect x={PADDING.left} y={top} width={right - PADDING.left} height={bottom - top} className="fill-light" />
+        )}
+        {bottom - top >= BAND_LABEL_HEIGHT && (
+          <text x={PADDING.left + 8} y={top + 13} className="fill-muted text-[11px]">
+            {band.label}
+          </text>
+        )}
+      </g>
+    );
+  });
+}
+
 export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
-  ({ className, label, series, bands = [], stepped = false, formatValue, ...props }, ref) => {
+  ({ className, label, series, bands = [], stepped = false, area = false, formatValue, ...props }, ref) => {
     const { ref: plotRef, width } = useWidth();
     const right = width - PADDING.right;
     const scale = createScale(series, bands, width);
@@ -30,16 +52,10 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
 
     return (
       <div ref={ref} className={cn("flex flex-col gap-2", className)} {...props}>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-live="polite">
-          <span className="text-muted">{active.date}</span>
-          {readings.map(({ name, point }, position) => (
-            <span key={name} className="inline-flex items-center gap-1.5">
-              <span className={cn("h-0.5 w-4", FILLS[position])} />
-              {name}
-              <strong className="font-semibold tabular-nums">{point ? formatValue(point.value) : "no data"}</strong>
-            </span>
-          ))}
-        </div>
+        <ChartTooltip
+          label={active.date}
+          items={readings.map(({ name, point }) => ({ name, value: point ? formatValue(point.value) : "no data" }))}
+        />
         <div ref={plotRef} className="w-full">
           <svg
             viewBox={`0 0 ${width} ${HEIGHT}`}
@@ -49,29 +65,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
             tabIndex={0}
             {...handlers}
           >
-            {bands.map((band, position) => {
-              const top = scale.clampY(band.to, PADDING.top);
-              const bottom = scale.clampY(band.from, BOTTOM);
-
-              return (
-                <g key={band.label}>
-                  {position % 2 === 0 && (
-                    <rect
-                      x={PADDING.left}
-                      y={top}
-                      width={right - PADDING.left}
-                      height={bottom - top}
-                      className="fill-light"
-                    />
-                  )}
-                  {bottom - top >= BAND_LABEL_HEIGHT && (
-                    <text x={PADDING.left + 8} y={top + 13} className="fill-muted text-[11px]">
-                      {band.label}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
+            {renderBands(bands, scale, right)}
             {(stepped ? [] : scale.ticks).map((tick) => (
               <g key={tick}>
                 <line
@@ -103,14 +97,23 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
                 {new Date(scale.dateAt(x)).toISOString().slice(0, 7)}
               </text>
             ))}
+            {area &&
+              series.map((item, index) => (
+                <path
+                  key={item.name}
+                  d={areaPath(item.points, scale, stepped)}
+                  className={fill(index)}
+                  fillOpacity={0.15}
+                />
+              ))}
             {series.map((item, position) => (
               <path
                 key={item.name}
                 d={linePath(item.points, scale, stepped)}
-                className={cn("fill-none", STROKES[position])}
+                className={cn("fill-none", stroke(position))}
                 strokeWidth={2}
                 strokeLinejoin="round"
-                strokeDasharray={DASHES[position]}
+                strokeDasharray={DASHES[position % DASHES.length]}
               />
             ))}
             <line
