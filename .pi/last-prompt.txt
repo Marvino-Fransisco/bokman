@@ -1,1 +1,80 @@
-okay mantap
+# Git Commit
+
+Review the current changes and create commits based on the actual files changed and the logical features or fixes implemented.
+
+## Workflow
+
+```text
+Inspect git status and diff
+→ Understand what each changed file belongs to
+→ Group related changes by feature, fix, refactor, migration, or supporting work
+→ Decide whether the changes belong in one commit or multiple commits
+→ Verify each logical group
+→ Stage only the files or hunks for that group
+→ Create the commit
+→ Repeat until all intended changes are committed
+→ Review final git status and commit history
+```
+
+## Rules
+
+- Do not assume all current changes belong in one commit.
+- Split changes into multiple commits when they represent different logical units of work.
+- A commit should represent one coherent change that can be understood independently.
+- Group changes by behavior and purpose, not only by file location.
+
+Examples of separate logical commits:
+
+- feature implementation
+- bug fix
+- refactor
+- database migration
+- API behavior change
+- test updates
+- isolated supporting infrastructure change
+- configuration change
+
+- Changes across multiple files may belong in the same commit when they are required for the same feature.
+- Changes inside one file may need to be split across multiple commits when they belong to different logical changes.
+- Inspect the diff before deciding commit boundaries.
+- Use partial staging when necessary to separate unrelated changes in the same file.
+- Do not blindly use `git add .`.
+- Stage only the files or hunks belonging to the current commit.
+- Do not include unrelated user changes.
+- Preserve existing user work that is outside the current task.
+- Run relevant verification before committing when practical.
+- Do not create commits for trivial intermediate edits.
+- Prefer meaningful, reviewable commits over excessively small commits.
+- Write commit messages that describe the completed behavior or change.
+- After each commit, inspect the remaining changes before creating the next commit.
+- Continue until all intended changes are committed.
+- Do not push automatically unless explicitly requested or another command requires it.
+
+## Commit Boundary Guidance
+
+Prefer a separate commit when:
+
+- the changes implement a different feature
+- the changes fix an unrelated bug
+- the changes perform an independent refactor
+- the migration can be reviewed separately
+- the tests belong to a different behavior change
+- the configuration change is independent
+- the changes could reasonably be reverted without reverting the other work
+
+Keep changes in the same commit when:
+
+- they are required together for one behavior
+- separating them would leave the code in a broken or misleading state
+- they are implementation, test, and migration changes for the same logical feature
+
+## Final Check
+
+After creating the commits:
+
+```text
+git status
+→ confirm no intended changes remain uncommitted
+→ review recent commits
+→ confirm commit boundaries match the implemented work
+```
