@@ -15,3 +15,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const EdgeAlignment: Story = {
+  render: (args) => (
+    <div className="flex w-[90vw] justify-between">
+      <Tooltip {...args} />
+      <Tooltip {...args} />
+    </div>
+  ),
+};
