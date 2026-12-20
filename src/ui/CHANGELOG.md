@@ -1,5 +1,11 @@
 # bokman-ui changelog
 
+## Unreleased
+
+### Tooltip placement
+
+Tooltips switch from below to above the trigger when space runs out, and vice versa. While open, they realign to the left or right edge as the trigger moves across the viewport. On narrow screens, text wraps to keep the tooltip inside the viewport.
+
 ## 0.5.0
 
 ### Upgrading from 0.4.0

@@ -18,7 +18,9 @@ export const Default: Story = {};
 
 export const EdgeAlignment: Story = {
   render: (args) => (
-    <div className="flex w-[90vw] justify-between">
+    <div className="fixed inset-4 grid content-between grid-cols-2 justify-items-start [&>:nth-child(even)]:justify-self-end">
+      <Tooltip {...args} side="top" />
+      <Tooltip {...args} side="top" />
       <Tooltip {...args} />
       <Tooltip {...args} />
     </div>
