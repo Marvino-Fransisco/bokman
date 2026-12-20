@@ -16,6 +16,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
     const scale = createScale(series, bands, width);
     const main = series[0]?.points ?? [];
     const { index, handlers } = useActivePoint(main, scale);
+
     if (!scale || main.length === 0) {
       return (
         <div ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props}>
@@ -23,6 +24,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
         </div>
       );
     }
+
     const active = main[Math.min(index ?? main.length - 1, main.length - 1)]!;
     const readings = series.map((item) => ({ name: item.name, point: pointAt(item.points, Date.parse(active.date)) }));
 
@@ -50,6 +52,7 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
             {bands.map((band, position) => {
               const top = scale.clampY(band.to, PADDING.top);
               const bottom = scale.clampY(band.from, BOTTOM);
+
               return (
                 <g key={band.label}>
                   {position % 2 === 0 && (

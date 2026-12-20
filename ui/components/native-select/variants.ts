@@ -6,7 +6,7 @@ export const nativeSelectVariants = cva(
     variants: {
       variant: {
         default: [
-          "border-input",
+          "border-input has-[:enabled:hover]:border-foreground/40",
           "has-[:focus-visible]:border-ring",
           "has-[:focus-visible]:ring-1",
           "has-[:focus-visible]:ring-ring",

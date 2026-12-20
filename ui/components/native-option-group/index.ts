@@ -1,1 +1,2 @@
-export * from "./native-option-group";
+export { NativeOptionGroup } from "./native-option-group";
+export type { NativeOptionGroupProps } from "./type";

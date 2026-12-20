@@ -1,1 +1,2 @@
-export * from "./form-message";
+export { FormMessage } from "./form-message";
+export type { FormMessageProps } from "./type";

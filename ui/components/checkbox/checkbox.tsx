@@ -19,7 +19,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(({ classNam
       className={cn(checkboxVariants({ variant: resolvedVariant }), className)}
       {...props}
     >
-      <CheckboxPrimitive.Indicator>
+      <CheckboxPrimitive.Indicator className="animate-ui-pop-in">
         <Check className="hidden size-3.5 group-data-[state=checked]:block" strokeWidth={3} />
         <Minus className="hidden size-3.5 group-data-[state=indeterminate]:block" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>

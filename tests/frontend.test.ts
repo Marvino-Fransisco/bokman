@@ -23,6 +23,7 @@ const cases: Record<string, { bad: Source[]; good: Source[] }> = {
     bad: [
       { path: button, code: component },
       { path: button, code: component, also: complete.slice(0, 2) },
+      { path: button, code: component, also: complete.slice(1) },
       { path: "components/button/helpers.ts", code: "" },
       { path: "components/button/parts/context.ts", code: "" },
     ],
@@ -142,6 +143,28 @@ const cases: Record<string, { bad: Source[]; good: Source[] }> = {
       { path: "components/button/index.ts", code: 'export * from "./button";' },
     ],
   },
+  BKU017: {
+    bad: [
+      { path: view, code: 'import { Button } from "bokman-ui";' },
+      { path: view, code: 'import { Button } from "bokman-ui/button/variants";' },
+      { path: view, code: 'import { Button } from "bokman-ui/components/button";' },
+      { path: view, code: 'import { Button } from "../../../../node_modules/bokman-ui/components/button";' },
+      { path: view, code: 'const a = import("bokman-ui/button/hook");' },
+      { path: view, code: 'export { a } from "bokman-ui/button/hook";' },
+      { path: "components/button/index.ts", code: 'export * from "./button";' },
+      { path: "components/button/index.ts", code: 'export { Button } from "../button";' },
+      { path: "components/button/index.ts", code: "export const Button = 1;" },
+      { path: "components/button/index.ts", code: 'export { buttonVariants } from "./variants";' },
+    ],
+    good: [
+      { path: view, code: 'import { Button } from "bokman-ui/button";\nimport { cn } from "bokman-ui/util";' },
+      { path: "src/app/layout.tsx", code: 'import "bokman-ui/styles.css";' },
+      {
+        path: "components/button/index.ts",
+        code: 'export { Button } from "./button";\nexport type { ButtonProps } from "./type";',
+      },
+    ],
+  },
 };
 
 function lint({ path: file, code, also = [] }: Source): string[] {
@@ -215,6 +238,15 @@ describe("frontend commands", () => {
     addView(app, "overview", "macro", false);
     expect(verify(app, "src/modules/macro/views/overview-view.tsx")).toEqual([]);
     expect(read(app, "src/modules/macro/index.ts")).toBe('export { OverviewView } from "./views/overview-view";\n');
+  });
+
+  test("the library package exposes only the index.ts of each component", () => {
+    const manifest = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../ui/package.json"), "utf8"));
+    expect(manifest.exports).toEqual({
+      "./styles.css": "./styles.css",
+      "./util": "./util.ts",
+      "./*": "./components/*/index.ts",
+    });
   });
 
   test("setup gives a Next.js app the frontend rules and skills", () => {

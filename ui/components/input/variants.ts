@@ -18,7 +18,7 @@ export const inputVariants = cva(
   {
     variants: {
       variant: {
-        default: ["border-input", "focus-visible:border-ring"],
+        default: ["border-input enabled:hover:border-foreground/40", "focus-visible:border-ring"],
         error: ["border-destructive", "focus-visible:border-destructive", "focus-visible:ring-destructive"],
         success: ["border-success", "focus-visible:border-success", "focus-visible:ring-success"],
       },

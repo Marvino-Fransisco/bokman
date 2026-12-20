@@ -18,6 +18,7 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
               sideOffset={sideOffset}
               className={cn(
                 "z-50 max-w-64 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground",
+                "origin-(--radix-tooltip-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
                 className,
               )}
               {...props}

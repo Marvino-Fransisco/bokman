@@ -4,7 +4,7 @@ export const radioVariants = cva(
   [
     "grid size-4.5 shrink-0 place-content-center",
     "rounded-full border bg-transparent",
-    "transition-colors",
+    "ui-press cursor-pointer data-[state=unchecked]:hover:bg-accent",
     "focus-visible:outline-none focus-visible:ring-1",
     "disabled:cursor-not-allowed disabled:opacity-50",
   ],

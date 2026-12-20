@@ -4,6 +4,7 @@ import { TextArea } from ".";
 const meta = { component: TextArea, args: { "aria-label": "Note", placeholder: "Write a note" } } satisfies Meta<
   typeof TextArea
 >;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

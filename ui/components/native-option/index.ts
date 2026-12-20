@@ -1,1 +1,2 @@
-export * from "./native-option";
+export { NativeOption } from "./native-option";
+export type { NativeOptionProps } from "./type";

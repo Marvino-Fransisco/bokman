@@ -4,6 +4,7 @@ import { FormMessage } from ".";
 const meta = { component: FormMessage, args: { children: "Enter a valid email address" } } satisfies Meta<
   typeof FormMessage
 >;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

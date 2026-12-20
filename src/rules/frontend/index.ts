@@ -4,6 +4,7 @@ import type { Node } from "../../linter/ast";
 import { define, type BokmanRule, type Scope } from "../../linter/define";
 
 const HOOK = /^use[A-Z]/;
+const LIBRARY_INSIDE = /^bokman-ui(?:$|\/[^/]+\/)|\/bokman-ui(?:\/|$)/;
 const RADIX = /^(radix-ui|@radix-ui\/)/;
 const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 const CONTROLS: Record<string, string> = {
@@ -71,6 +72,16 @@ function knownFile(scope: Scope): void {
     !/^(index|type|variants|context|hook|resolver|constants|scale)\.ts$/.test(file!)
   )
     scope.report(scope.program, `'${file}' is not a file of the component pattern.`);
+}
+
+function publicApi(scope: Scope, name: string): void {
+  const names: string[] = [];
+  for (const node of scope.program.body) {
+    if (node.type === "ExportNamedDeclaration" && /^\.\/[^/]+$/.test(node.source?.value ?? ""))
+      names.push(...node.specifiers.map((item: Node) => item.exported.name));
+    else scope.report(node, "index.ts holds more than named exports of its own folder.");
+  }
+  if (!names.includes(name)) scope.report(scope.program, `index.ts does not export ${name}.`);
 }
 
 export const frontendRules: BokmanRule[] = [
@@ -336,6 +347,24 @@ export const frontendRules: BokmanRule[] = [
       for (const node of scope.program.body)
         if (!/^Export(All|Named)Declaration$/.test(node.type) || !node.source)
           scope.report(node, "index.ts holds more than exports.");
+    },
+  }),
+  define({
+    id: "BKU017",
+    title: "A component has one entry point, its index.ts",
+    why: "A project that only knows the public API keeps working when the inside of a component changes.",
+    fix: 'Import from "bokman-ui/<name>"; in the library export the component, its props and what projects need by name from index.ts, and keep nothing else there',
+    check(scope) {
+      const part = libraryPart(scope.place.path);
+      const inspect = (node: Node, source: unknown) => {
+        if (typeof source === "string" && LIBRARY_INSIDE.test(source))
+          scope.report(node, `'${source}' is inside the UI library.`);
+      };
+      for (const { node, source } of scope.imports) inspect(node, source);
+      if (part?.[2] === "index.ts") publicApi(scope, pascal(part[1]!));
+      return {
+        ImportExpression: (node: Node) => inspect(node, node.source.value),
+      };
     },
   }),
 ];

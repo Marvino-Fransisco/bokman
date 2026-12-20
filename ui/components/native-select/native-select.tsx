@@ -11,6 +11,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
   ({ className, variant, size, ...props }, ref) => {
     const formFieldContext = useFormField();
     const state = formFieldContext?.state;
+
     const resolvedVariant =
       variant ??
       resolveFormFieldVariant(state, {

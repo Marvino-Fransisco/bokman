@@ -21,9 +21,9 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
               value={item.value}
               disabled={item.disabled}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-medium outline-none hover:bg-accent",
+                "ui-press cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium outline-none hover:bg-accent",
                 "focus-visible:ring-1 focus-visible:ring-ring",
-                "data-[state=active]:bg-muted data-[state=inactive]:text-muted-foreground",
+                "data-[state=active]:bg-muted data-[state=inactive]:text-muted-foreground hover:data-[state=inactive]:text-foreground",
                 "disabled:cursor-not-allowed disabled:opacity-50",
               )}
             >
@@ -35,7 +35,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
           <TabsPrimitive.Content
             key={item.value}
             value={item.value}
-            className="rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="animate-ui-fade-in rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {item.content}
           </TabsPrimitive.Content>

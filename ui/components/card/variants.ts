@@ -11,6 +11,13 @@ export const cardVariants = cva(["rounded-xl border", "bg-card text-card-foregro
       md: "p-4",
       lg: "p-6",
     },
+    interactive: {
+      true: [
+        "ui-press cursor-pointer outline-none",
+        "hover:border-foreground/30 active:bg-accent",
+        "focus-visible:ring-1 focus-visible:ring-ring",
+      ],
+    },
   },
   defaultVariants: {
     variant: "default",

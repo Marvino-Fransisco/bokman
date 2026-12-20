@@ -551,3 +551,9 @@
 **Why:** A component can change its files when nothing outside its folder imports them.
 
 **Fix:** Import ../<name>, export what others need from its index.ts, and keep only exports in index.ts
+
+## BKU017: A component has one entry point, its index.ts
+
+**Why:** A project that only knows the public API keeps working when the inside of a component changes.
+
+**Fix:** Import from "bokman-ui/<name>"; in the library export the component, its props and what projects need by name from index.ts, and keep nothing else there

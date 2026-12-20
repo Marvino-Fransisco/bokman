@@ -21,6 +21,10 @@ description: Decide where React and Next.js code belongs, create components, vie
 
 `bokman-ui` is the `ui` folder of bokman. `bokman add ui` installs it in an app; `import { Button } from "bokman-ui/button"` uses it. Look there before you write a control.
 
+`bokman-ui/<name>` is the `index.ts` of a component and the only way in, for apps and for other components. Every other file is private: apps use the API they are given and never import or change the inside.
+
+Parts that belong together are separate components that share a context: `Accordion` > `AccordionItem` > `AccordionTrigger` + `AccordionContent`, `ToggleGroup` > `ToggleGroupItem`, `Table` > `TableHeader`/`TableBody` > `TableRow` > `TableHead`/`TableCell`.
+
 A component is a folder:
 
 | File | Holds |
@@ -28,7 +32,7 @@ A component is a folder:
 | `<name>.tsx` | the component: `forwardRef`, `cn`, `displayName` |
 | `type.ts` | `<Name>Props` |
 | `variants.ts` | the `cva` call |
-| `index.ts` | only exports; other components import `../<name>`, never its files |
+| `index.ts` | the one entry point: named exports of the component, its props and what others need, never `export *`; other components import `../<name>`, never its files |
 | `<name>.stories.tsx` | one story per variant and state |
 | `context.ts`, `hook.ts` | when parts share state: `createContext` in `context.ts`, the one `useContext` in `hook.ts`, the value type in `type.ts` |
 | `resolver.ts`, `constants.ts`, `scale.ts` | only when needed |
@@ -36,6 +40,8 @@ A component is a folder:
 There are no other files and no folders inside; the linter reports them.
 
 Behaviour such as focus, keyboard control and positioning comes from `radix-ui`; do not write it by hand. Only the library imports Radix. Use a native element when the browser already does the work (`Input`, `NativeSelect`). `bun run storybook` in the library shows every component.
+
+Every control has a hover, pressed, focus and disabled look. `ui-press` gives a clickable element its transition and press; overlays use `animate-ui-pop-in` and `data-[state=closed]:animate-ui-pop-out`. Both live in `styles.css`, stay under 300 ms and stop moving with reduced motion; add a new animation only when these do not fit.
 
 `bokman add component <name>` in the library and `bokman add view <name> --module <module>` in an app write these files.
 

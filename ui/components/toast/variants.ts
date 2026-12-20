@@ -1,0 +1,26 @@
+import { cva } from "class-variance-authority";
+
+export const toastVariants = cva(
+  [
+    "pointer-events-auto flex w-full cursor-grab touch-pan-y items-center gap-3 select-none active:cursor-grabbing",
+    "rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none",
+    "focus-visible:ring-1 focus-visible:ring-ring",
+    "animate-ui-slide-in [--ui-slide-x:100%] data-[state=closed]:animate-ui-fade-out",
+    "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x)",
+    "data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-[translate]",
+    "data-[state=closed]:data-[swipe=end]:animate-ui-swipe-out",
+  ],
+  {
+    variants: {
+      variant: {
+        neutral: "border-border",
+        success: "border-success",
+        warning: "border-warning",
+        destructive: "border-destructive",
+      },
+    },
+    defaultVariants: {
+      variant: "neutral",
+    },
+  },
+);

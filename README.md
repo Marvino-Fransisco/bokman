@@ -100,7 +100,7 @@ ui/components/<name>/
   variants.ts  context.ts  hook.ts  resolver.ts  constants.ts  scale.ts     only these, when needed
 ```
 
-Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on. After a change in `ui`, raise its version and install it again in the project.
+Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on, which is the `index.ts` of that component, its only entry point for projects and for other components. Besides these the package exports `bokman-ui/util` (`cn`) and `bokman-ui/styles.css`; every other file is private, and BKU017 reports an import of it. After a change in `ui`, raise its version and install it again in the project.
 
 ## Configuration
 

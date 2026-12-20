@@ -9,6 +9,7 @@ const meta = {
     children: <Button variant="outline">Sahm rule</Button>,
   },
 } satisfies Meta<typeof Tooltip>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

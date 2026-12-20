@@ -18,6 +18,7 @@ const preview: Preview = {
   decorators: [
     (Story, { globals }) => {
       document.documentElement.style.colorScheme = globals["theme"] === "system" ? "light dark" : globals["theme"];
+
       return Story();
     },
   ],

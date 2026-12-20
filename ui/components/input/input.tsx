@@ -9,6 +9,7 @@ import { resolveFormFieldVariant, useFormField } from "../form-field";
 export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, variant, size, ...props }, ref) => {
   const formFieldContext = useFormField();
   const state = formFieldContext?.state;
+
   const resolvedVariant =
     variant ??
     resolveFormFieldVariant(state, {

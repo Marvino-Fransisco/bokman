@@ -10,6 +10,7 @@ const meta = {
     children: "FRED and the Bureau of Labor Statistics",
   },
 } satisfies Meta<typeof Popover>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

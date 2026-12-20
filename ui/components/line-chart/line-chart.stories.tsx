@@ -14,6 +14,7 @@ const meta = {
     formatValue: (value: number) => `${value.toFixed(1)}%`,
   },
 } satisfies Meta<typeof LineChart>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

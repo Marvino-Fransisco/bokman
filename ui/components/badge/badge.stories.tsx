@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from ".";
 
 const meta = { component: Badge, args: { children: "Calm" } } satisfies Meta<typeof Badge>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

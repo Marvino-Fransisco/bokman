@@ -14,6 +14,7 @@ const meta = {
     ),
   },
 } satisfies Meta<typeof NativeSelect>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

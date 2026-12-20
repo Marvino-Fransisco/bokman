@@ -6,6 +6,7 @@ const STEPS = [1, 2, 2.5, 5, 10];
 function tickStep(span: number): number {
   const rough = span / TICKS;
   const power = 10 ** Math.floor(Math.log10(rough));
+
   return (STEPS.find((step) => step * power >= rough) ?? 1) * power;
 }
 
@@ -15,9 +16,11 @@ export function createScale(
   width: number,
 ): Scale | undefined {
   const points = series.flatMap((item) => item.points);
+
   if (points.length === 0) {
     return undefined;
   }
+
   const edges = bands.flatMap((band) => [band.from, band.to]).filter((edge) => edge !== null);
   const values = [...points.map((point) => point.value), ...edges];
   const times = points.map((point) => Date.parse(point.date));
@@ -31,6 +34,7 @@ export function createScale(
   const dateTicks = width < NARROW_WIDTH ? NARROW_DATE_TICKS : DATE_TICKS;
   const step = tickStep(top - bottom);
   const first = Math.ceil(bottom / step);
+
   return {
     x: (date) => PADDING.left + ((Date.parse(date) - start) / (end - start || 1)) * plotWidth,
     y,
@@ -45,9 +49,11 @@ export function linePath(points: readonly LineChartPoint[], scale: Scale, steppe
   return points
     .map((point, index) => {
       const [x, y] = [scale.x(point.date).toFixed(1), scale.y(point.value).toFixed(1)];
+
       if (index === 0) {
         return `M${x} ${y}`;
       }
+
       return stepped ? `H${x}V${y}` : `L${x} ${y}`;
     })
     .join("");

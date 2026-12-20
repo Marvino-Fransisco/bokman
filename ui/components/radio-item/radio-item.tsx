@@ -17,7 +17,7 @@ export const RadioItem = forwardRef<HTMLButtonElement, RadioItemProps>(({ classN
       className={cn(radioVariants({ variant: resolvedVariant }), className)}
       {...props}
     >
-      <RadioGroupPrimitive.Indicator className="size-2.5 rounded-full bg-primary" />
+      <RadioGroupPrimitive.Indicator className="size-2.5 animate-ui-pop-in rounded-full bg-primary" />
     </RadioGroupPrimitive.Item>
   );
 });

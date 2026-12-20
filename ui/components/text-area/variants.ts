@@ -17,11 +17,12 @@ export const textAreaVariants = cva(
     "transition-colors",
     "placeholder:text-muted-foreground",
     "focus:ring-1",
+    "disabled:cursor-not-allowed disabled:opacity-50",
   ],
   {
     variants: {
       variant: {
-        default: ["border-input", "focus:border-ring", "focus:ring-ring/20"],
+        default: ["border-input enabled:hover:border-foreground/40", "focus:border-ring", "focus:ring-ring/20"],
         error: ["border-destructive", "focus:border-destructive", "focus:ring-destructive/20"],
       },
     },

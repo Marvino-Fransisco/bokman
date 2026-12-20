@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Checkbox } from ".";
 
 const meta = { component: Checkbox, args: { "aria-label": "Show bands" } } satisfies Meta<typeof Checkbox>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

@@ -1,0 +1,26 @@
+"use client";
+
+import { Switch as SwitchPrimitive } from "radix-ui";
+import { forwardRef } from "react";
+import { cn } from "../../util";
+import { resolveFormFieldVariant, useFormField } from "../form-field";
+import type { SwitchProps } from "./type";
+import { switchVariants } from "./variants";
+
+export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(({ className, variant, ...props }, ref) => {
+  const state = useFormField()?.state;
+  const resolvedVariant = variant ?? resolveFormFieldVariant(state, { error: "error" });
+
+  return (
+    <SwitchPrimitive.Root
+      ref={ref}
+      aria-invalid={state === "error"}
+      className={cn(switchVariants({ variant: resolvedVariant }), className)}
+      {...props}
+    >
+      <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-full bg-background shadow-sm transition-[translate,width] duration-150 ease-out group-enabled:group-active:w-5 data-[state=checked]:translate-x-4 group-enabled:group-active:data-[state=checked]:translate-x-3 motion-reduce:transition-none" />
+    </SwitchPrimitive.Root>
+  );
+});
+
+Switch.displayName = "Switch";

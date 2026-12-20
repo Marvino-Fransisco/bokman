@@ -4,14 +4,17 @@ export const selectVariants = cva(
   [
     "flex w-full items-center justify-between gap-2",
     "rounded-lg border bg-background px-2 text-sm font-medium",
-    "transition-colors outline-none focus-visible:ring-1",
+    "group cursor-pointer transition-colors outline-none focus-visible:ring-1",
     "data-[placeholder]:text-muted-foreground",
     "disabled:cursor-not-allowed disabled:opacity-50",
   ],
   {
     variants: {
       variant: {
-        default: ["border-input", "focus-visible:border-ring focus-visible:ring-ring"],
+        default: [
+          "border-input enabled:hover:border-foreground/40 enabled:active:bg-accent",
+          "focus-visible:border-ring focus-visible:ring-ring",
+        ],
         error: ["border-destructive", "focus-visible:ring-destructive"],
       },
       size: {

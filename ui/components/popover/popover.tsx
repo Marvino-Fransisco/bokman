@@ -17,6 +17,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
             sideOffset={sideOffset}
             className={cn(
               "z-50 w-72 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md outline-none",
+              "origin-(--radix-popover-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
               className,
             )}
             {...props}

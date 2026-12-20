@@ -14,6 +14,7 @@ const meta = {
     ),
   ],
 } satisfies Meta<typeof NativeOptionGroup>;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;

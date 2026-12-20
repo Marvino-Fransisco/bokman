@@ -66,7 +66,10 @@ export function addComponent(target: string, name: string, dryRun: boolean): num
   if (plan.exists(folder)) throw new UsageError(`${folder} already exists`);
   const type = pascal(name);
   const variants = `${type[0]!.toLowerCase()}${type.slice(1)}Variants`;
-  plan.create(`${folder}/index.ts`, `export * from "./${name}";\n`);
+  plan.create(
+    `${folder}/index.ts`,
+    `export { ${type} } from "./${name}";\nexport type { ${type}Props } from "./type";\n`,
+  );
   plan.create(
     `${folder}/type.ts`,
     `import type { VariantProps } from "class-variance-authority";

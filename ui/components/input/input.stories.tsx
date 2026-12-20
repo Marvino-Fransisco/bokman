@@ -4,6 +4,7 @@ import { Input } from ".";
 const meta = { component: Input, args: { "aria-label": "Note", placeholder: "Write a note" } } satisfies Meta<
   typeof Input
 >;
+
 export default meta;
 
 type Story = StoryObj<typeof meta>;
