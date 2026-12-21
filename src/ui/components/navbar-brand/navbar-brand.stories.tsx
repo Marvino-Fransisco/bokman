@@ -4,6 +4,8 @@ import { NavbarBrand } from ".";
 export default { component: NavbarBrand } satisfies Meta<typeof NavbarBrand>;
 export const Default = () => (
   <NavbarBrand>
-    <a href="#home">Brand</a>
+    <a className="ui-target inline-flex items-center" href="#home">
+      Brand
+    </a>
   </NavbarBrand>
 );

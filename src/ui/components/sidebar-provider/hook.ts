@@ -1,7 +1,7 @@
 import { useCallback, useContext, useSyncExternalStore } from "react";
 import { SidebarContext } from "./context";
 
-const desktopQuery = "(min-width: 48rem)";
+const desktopQuery = "(min-width: 64rem)";
 const isDesktop = () => window.matchMedia(desktopQuery).matches;
 
 export function useDesktop(setOpen: (open: boolean) => void) {

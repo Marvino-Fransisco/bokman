@@ -69,7 +69,7 @@ function option(
         }
       }}
       className={cn(
-        "flex cursor-pointer items-center justify-between gap-2 px-2 py-1 text-sm hover:bg-light",
+        "flex ui-target cursor-pointer items-center justify-between gap-2 px-2 py-1 text-sm hover:bg-light",
         item === active && "bg-light underline",
       )}
       onMouseDown={(e) => e.preventDefault()}

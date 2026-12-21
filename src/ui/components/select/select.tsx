@@ -49,7 +49,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
                 disabled={option.disabled}
                 className={cn(
                   radiusVariants({ radius }),
-                  "flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-sm outline-none select-none",
+                  "flex ui-target cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-sm outline-none select-none",
                   "data-[highlighted]:bg-light data-[highlighted]:text-primary active:bg-light/70",
                   "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
                 )}

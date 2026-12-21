@@ -112,6 +112,24 @@ Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on, which is th
 | `--primary`, `--muted`, `--border` | `text-primary`, `text-muted`, `border-border` |
 | `--bg-<state>`, `--text-<state>` | `bg-error text-error`, and the same pairs for `warning`, `confirmation` and `success` |
 
+### Mobile-first UI rules
+
+Start with the phone layout. Wrap or stack content by default, add tablet layouts at `md:` (768px) and desktop behavior at `lg:` (1024px). Fluid components need no breakpoints. Use `ui-target` on interactive controls for a minimum 44×44px hit area below desktop. Keep wide content such as tables in a local scroll container. The UI ESLint config rejects named `max-*:` breakpoint overrides.
+
+`Sidebar` opens in a drawer below desktop. On desktop, drag its outer edge or focus the separator and press Left/Right (16px), Home (192px) or End (480px). Collapsing preserves the width. Use `resizable={false}` for fixed sizing.
+
+Add Storybook examples for new components and important states. To reproduce the UI workflow locally, start at the repository root:
+
+```sh
+bun install --frozen-lockfile && bun run build
+cd src/ui
+bun install --frozen-lockfile
+bunx playwright-core install --only-shell chromium
+bun run check
+```
+
+`bun run test:responsive` rebuilds Storybook and measures each story in Chromium at 320, 768 and 1024px. It checks page overflow, common visible touch targets below desktop, panel stacking, pagination and sidebar interactions. Review complex layouts visually too; these checks cannot detect every overlap or clipped label.
+
 Use a primary color that contrasts with your surfaces: it doubles as the solid button background. Storybook previews the installer defaults from `src/ui/palette.css`.
 
 ## Configuration

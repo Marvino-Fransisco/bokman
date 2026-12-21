@@ -30,21 +30,14 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(
             "font-medium text-sm",
             "outline-none",
             "disabled:cursor-not-allowed",
-            "pl-2",
+            "pl-2 pr-7",
             "disabled:opacity-50",
           )}
           {...props}
         />
 
         <ChevronDown
-          className={cn(
-            "pointer-events-none",
-            "text-muted",
-            "absolute",
-            "right-2",
-            "top-1/2",
-            "-translate-y-1/2",
-          )}
+          className={cn("pointer-events-none", "text-muted", "absolute", "right-2", "top-1/2", "-translate-y-1/2")}
           size={16}
         />
       </div>

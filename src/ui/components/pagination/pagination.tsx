@@ -61,7 +61,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
         </Button>
         {resolvePages(page, pageCount).map((item) =>
           typeof item === "string" ? (
-            <span key={item} aria-hidden className="w-7 text-center text-sm text-muted">
+            <span key={item} aria-hidden className="hidden md:inline w-7 text-center text-sm text-muted">
               …
             </span>
           ) : (
@@ -71,7 +71,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(
               variant={item === page ? "outline" : "ghost"}
               aria-label={`Page ${item}`}
               aria-current={item === page ? "page" : undefined}
-              className="min-w-7 px-2 tabular-nums"
+              className="hidden aria-[current=page]:inline-flex md:inline-flex lg:min-w-7 px-2 tabular-nums"
               onClick={() => onPageChange(item)}
             >
               {item}

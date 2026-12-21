@@ -3,7 +3,7 @@ import { radiusOptions } from "../../common/radius/variants";
 
 export const inputVariants = cva(
   [
-    "flex w-full",
+    "ui-target flex w-full",
     "border",
     "bg-base",
     "text-sm",

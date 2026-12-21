@@ -8,7 +8,7 @@ export const breadcrumbItemVariants = cva(
       radius: radiusOptions,
       current: {
         true: "font-medium text-primary",
-        false: "text-muted hover:text-primary active:text-primary/70",
+        false: "ui-target inline-flex items-center justify-center text-muted hover:text-primary active:text-primary/70",
       },
     },
     defaultVariants: {

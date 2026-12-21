@@ -15,7 +15,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(({ className, rad
         "group relative flex touch-none items-center select-none",
         "data-[orientation=horizontal]:h-5 data-[orientation=horizontal]:w-full",
         "data-[orientation=vertical]:h-40 data-[orientation=vertical]:w-5 data-[orientation=vertical]:flex-col",
-        "cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+        "ui-target cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
         className,
       )}
       {...props}

@@ -6,7 +6,7 @@ export const buttonVariants = cva(
     "inline-flex items-center justify-center",
     "whitespace-nowrap",
     "text-sm font-medium",
-    "ui-press",
+    "ui-press ui-target",
     "outline-none",
     "focus-visible:ring-1",
     "focus-visible:ring-primary",

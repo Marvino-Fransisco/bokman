@@ -1,6 +1,6 @@
 {
   "name": "bokman-ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "React components for Next.js on Radix, written in the bokman component pattern",
   "sideEffects": [
@@ -22,6 +22,8 @@
   ],
   "scripts": {
     "lint": "bokman check",
+    "test:responsive": "bun run build:storybook && bun responsive.browser.ts",
+    "check": "bun run typecheck && eslint components responsive.browser.ts && bun test ./*.test.ts && bun run test:responsive",
     "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -h 127.0.0.1 -p 6006",
     "build:storybook": "storybook build -o storybook-static"
@@ -45,6 +47,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10.17.0",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",

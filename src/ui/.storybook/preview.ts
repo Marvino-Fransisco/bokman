@@ -3,7 +3,16 @@ import "./theme.css";
 
 const preview: Preview = {
   tags: ["autodocs"],
-  parameters: { a11y: { test: "error" } },
+  parameters: {
+    a11y: { test: "error" },
+    viewport: {
+      options: {
+        mobile: { name: "Mobile", styles: { width: "320px", height: "800px" } },
+        tablet: { name: "Tablet", styles: { width: "768px", height: "800px" } },
+        desktop: { name: "Desktop", styles: { width: "1024px", height: "800px" } },
+      },
+    },
+  },
   globalTypes: {
     theme: {
       toolbar: {

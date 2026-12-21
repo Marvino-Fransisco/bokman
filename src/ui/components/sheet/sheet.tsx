@@ -33,16 +33,14 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) =>
             <div className="flex flex-col gap-1 pr-8">
               <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="text-sm text-muted">
-                  {description}
-                </DialogPrimitive.Description>
+                <DialogPrimitive.Description className="text-sm text-muted">{description}</DialogPrimitive.Description>
               )}
             </div>
             {children}
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
-            className="ui-press absolute top-4 right-4 cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
+            className="ui-press absolute top-4 right-4 ui-target grid place-items-center cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
           >
             <X size={16} />
           </DialogPrimitive.Close>

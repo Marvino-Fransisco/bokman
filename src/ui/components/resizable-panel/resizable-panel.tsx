@@ -20,7 +20,10 @@ export const ResizablePanel = forwardRef<HTMLDivElement, ResizablePanelProps>(
     return (
       <div
         ref={ref}
-        className={cn("grid min-w-0 grid-cols-[minmax(0,var(--first))_0.5rem_minmax(0,var(--second))]", className)}
+        className={cn(
+          "grid min-w-0 grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,var(--first))_0.5rem_minmax(0,var(--second))]",
+          className,
+        )}
         style={{ "--first": position + "fr", "--second": 100 - position + "fr", ...style } as React.CSSProperties}
         {...props}
       >
@@ -36,7 +39,7 @@ export const ResizablePanel = forwardRef<HTMLDivElement, ResizablePanelProps>(
           aria-valuemin={low}
           aria-valuemax={high}
           aria-valuenow={position}
-          className="cursor-col-resize touch-none bg-light outline-none hover:bg-border focus-visible:ring-1 focus-visible:ring-primary"
+          className="hidden md:block cursor-col-resize touch-none bg-light outline-none hover:bg-border focus-visible:ring-1 focus-visible:ring-primary"
           onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={(e) => {
             if (e.currentTarget.hasPointerCapture(e.pointerId)) {

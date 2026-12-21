@@ -3,7 +3,7 @@ import { radiusOptions } from "../../common/radius/variants";
 
 export const selectVariants = cva(
   [
-    "flex w-full items-center justify-between gap-2",
+    "ui-target flex w-full items-center justify-between gap-2",
     "border bg-base px-2 text-sm font-medium",
     "group cursor-pointer transition-colors outline-none focus-visible:ring-1",
     "data-[placeholder]:text-muted",

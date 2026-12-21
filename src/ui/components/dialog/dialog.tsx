@@ -28,15 +28,13 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
             <div className="flex flex-col gap-1 pr-8">
               <DialogPrimitive.Title className="text-lg font-semibold">{title}</DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="text-sm text-muted">
-                  {description}
-                </DialogPrimitive.Description>
+                <DialogPrimitive.Description className="text-sm text-muted">{description}</DialogPrimitive.Description>
               )}
             </div>
             {children}
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute top-4 right-4 ui-press cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
+              className="absolute top-4 right-4 ui-press ui-target grid place-items-center cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
             >
               <X size={16} />
             </DialogPrimitive.Close>

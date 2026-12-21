@@ -17,7 +17,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
             aria-label={label}
             sideOffset={sideOffset}
             className={cn(
-              "z-50 w-72 border border-border bg-base p-4 text-sm text-primary shadow-md outline-none",
+              "z-50 w-72 max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] max-h-(--radix-popover-content-available-height) overflow-auto border border-border bg-base p-4 text-sm text-primary shadow-md outline-none",
               "origin-(--radix-popover-content-transform-origin) animate-ui-pop-in data-[state=closed]:animate-ui-pop-out",
               radiusVariants({ radius }),
               className,

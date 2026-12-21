@@ -1,5 +1,25 @@
 # bokman-ui changelog
 
+## 0.7.0 — Mobile-first layouts and a resizable sidebar
+
+### Phones and tablets
+
+- Below 768px, `ResizablePanel` stacks its panes and `Pagination` shows the current page with Previous and Next controls. At 768px, the horizontal split and full page navigation return.
+- Below 1024px, common controls such as `Button`, `Input`, `Select` and `Toggle` have a minimum 44 × 44px touch target. Checkboxes, radio buttons and switches keep their compact visuals inside a larger hit area.
+- `Popover` now fits the available viewport space and scrolls internally when needed.
+
+### Desktop sidebar
+
+At 1024px and above, drag the expanded sidebar’s outer edge to adjust its width. It starts at 256px and remembers the chosen width when collapsed and reopened. Keyboard users can focus the separator and press Left or Right to resize in 16px steps, Home for 192px or End for 480px.
+
+### Upgrading from 0.6.0
+
+**The sidebar now stays in a drawer until 1024px, up from 768px.** Keep `SidebarTrigger` accessible on tablets. If your layout reserves a fixed width, use `<Sidebar resizable={false}>` to disable desktop resizing. Review dense toolbars and forms for wrapping with the larger touch targets.
+
+### For library contributors
+
+Storybook includes phone, tablet and desktop presets. Run `bun run check` in `src/ui` to run the same checks as CI. Chromium checks every story at 320, 768 and 1024px for page overflow, measures common touch targets below desktop and tests sidebar interactions. The library ESLint config rejects named `max-*:` breakpoint overrides. Consumer lint rules are unchanged.
+
 ## 0.6.0 — bundled with Bokman 0.4.0
 
 ### Layout and controls
