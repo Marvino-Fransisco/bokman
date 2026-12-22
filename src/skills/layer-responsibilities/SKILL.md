@@ -62,4 +62,4 @@ Throw `new ErrorException(OrderError.notFound)`. The catalog owns the category, 
 | Rate or ban refusal | `TooManyRequests` | 429 |
 | A dependency is down | `Unavailable` | 503 |
 
-Codes are `<Module>.<Concept>.<Reason>` or `<Owner>.<Reason>`. Controllers answer with `apiResponses.of(value)` or `apiResponses.empty()`, and every route declares `access`: `hasPermission(...)`, `authenticated` or `allowAnonymous`.
+Codes are `<Module>.<Concept>.<Reason>` or `<Owner>.<Reason>`. Controllers answer with `apiResponses.of(value)` or `apiResponses.empty()`. A file is streamed with `fileResponses.download(file)` or `fileResponses.inline(file)`, and a reply a third party dictates, such as the acknowledgement of a webhook, is sent with `rawResponses.empty()`, `text` or `json` from a route that names that party in its options, `raw: "Midtrans payment notification"`; an action uses one of the three helpers, and failures are still thrown as an `ErrorException`. Every route declares `access`: `hasPermission(...)`, `authenticated` or `allowAnonymous`.

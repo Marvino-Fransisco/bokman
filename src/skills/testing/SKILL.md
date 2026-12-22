@@ -12,7 +12,7 @@ Tests live in `tests`, mirror the code and hold one suite per `<subject>.test.ts
 | Rule of a root, child or value object | `tests/<module>/domain` |
 | Handler logic | `tests/<module>/application`, with in-memory contracts |
 | Repository, query or mapping | `tests/<module>/infrastructure`, against a real database |
-| Route, status, envelope, access | `tests/<module>/api/http`, with `app.handle(new Request(...))` |
+| Route, status, envelope, file or raw reply, access | `tests/<module>/api/http`, with `app.handle(new Request(...))` |
 | Worker loop | `tests/<module>/api/workers` |
 | A use case through the public API | `tests/<module>/integration` |
 | Shared technology | `tests/platform/<capability>` |
