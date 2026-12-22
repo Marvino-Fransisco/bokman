@@ -60,6 +60,13 @@ export const kebab = (text: string) =>
     .replace(/[_\s.]+/g, "-")
     .toLowerCase();
 
+export function apiPath(module: string, controller: string): string {
+  const owner = kebab(module);
+  const name = kebab(controller);
+  if (name === owner) return `/${owner}`;
+  return `/${owner}/${name.startsWith(`${owner}-`) ? name.slice(owner.length + 1) : name}`;
+}
+
 export function plural(word: string, irregular: Record<string, string>): string {
   const cut = word.lastIndexOf("-") + 1;
   const last = word.slice(cut);

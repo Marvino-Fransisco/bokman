@@ -1,4 +1,5 @@
 import {
+  annotation,
   callee,
   contractOf,
   declarations,
@@ -500,6 +501,62 @@ export const infrastructureRules = [
         queries(declarations(scope.program))
           .slice(1)
           .forEach((item) => scope.report(item.node, `'${item.name}' is a second query.`));
+    },
+  }),
+  define({
+    id: "BKM078",
+    title: "A query, its criteria and its parameter share one name",
+    why: "The shared name leads from a handler to its query, and an input type of its own keeps two queries from being taken for each other.",
+    fix: "Name the file <name>.query.ts, its factory create<Name>Query and its input <Name>Criteria in dtos/query, also for a single id, and name a parameter that takes it <name> or <name>Query. A query without input takes void.",
+    check(scope) {
+      const inputOf = (type: Node): Node => (type?.typeArguments ?? type?.typeParameters)?.params?.[0];
+      if (isQueryPlace(scope.place) && !/projection$/.test(scope.place.base)) {
+        const name = pascal(scope.place.base.replace(/\.query$/, ""));
+        for (const item of queries(scope.declarations)) {
+          const input = inputOf(annotation(item.value));
+          const given = input ? scope.text(input) : "";
+          if (item.name !== `create${name}Query`)
+            scope.report(item.node, `'${item.name}' should be 'create${name}Query' in '${scope.place.file}'.`);
+          else if (given !== "void" && given !== `${name}Criteria`)
+            scope.report(input ?? item.node, `The input of ${item.name} is '${given}', not '${name}Criteria'.`);
+        }
+      }
+      if (scope.place.area !== "modules") return;
+      return {
+        "Identifier[typeAnnotation]"(node: Node) {
+          const type = node.typeAnnotation.typeAnnotation;
+          if (type?.type !== "TSTypeReference" || nameOf(type.typeName) !== "Query" || !isFunction(node.parent)) return;
+          const input = inputOf(type);
+          const match = /^(\w+)Criteria$/.exec(input ? scope.text(input) : "");
+          if (!match) return;
+          const expected = match[1]!.slice(0, 1).toLowerCase() + match[1]!.slice(1);
+          if (node.name !== expected && node.name !== `${expected}Query`)
+            scope.report(node, `'${node.name}' takes ${match[0]} and should be '${expected}' or '${expected}Query'.`);
+        },
+      };
+    },
+  }),
+  define({
+    id: "BKM079",
+    title: "A module implements only its own interfaces",
+    why: "An interface in api/public is what a module offers: others call it and its own module implements it. When another module implements it, the two depend on each other without an import showing it.",
+    fix: "Let the module that owned the interface publish a message that the other one handles, move shared logic to a module below both, or move the flow to a module above both. Contracts of the shared kernel may be implemented.",
+    check(scope) {
+      const { place } = scope;
+      if (place.area !== "modules") return;
+      const foreign = new Set(
+        scope.imports
+          .filter((item) => item.target?.area === "modules" && item.target.module !== place.module)
+          .flatMap((item) => item.names),
+      );
+      if (foreign.size === 0) return;
+      for (const item of scope.declarations) {
+        const typed = item.kind === "const" ? item.node.id?.typeAnnotation?.typeAnnotation : undefined;
+        const contract = typed?.type === "TSTypeReference" ? nameOf(typed.typeName) : contractOf(item);
+        const implemented = item.kind === "function" || item.kind === "class" || typed !== undefined;
+        if (implemented && foreign.has(contract))
+          scope.report(item.node, `'${item.name}' implements ${contract} of another module.`);
+      }
     },
   }),
 ];

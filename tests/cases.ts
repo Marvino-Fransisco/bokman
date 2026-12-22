@@ -326,6 +326,17 @@ export const cases: Record<string, Case> = {
     "const schema = z.object({ API_URL: z.string(), LOCAL_ACCESS: z.coerce.boolean() });",
     "const schema = z.object({ API_URL: z.string().min(1), LOCAL_ACCESS: z.stringbool().default(false), NOTE: z.string().optional() });",
   ),
+  BKM078: of(
+    pg + "/queries/get-order.query.ts",
+    "export function createGetOrderQuery(): Query<string, B> { return x; }",
+    "export function createGetOrderQuery(): Query<GetOrderCriteria, B> { return x; }",
+  ),
+  BKM079: of(
+    "modules/shipping/application/shipments/commands/order-runner.ts",
+    'import type { OrderRunner } from "@/modules/order/api/public/order-runner"; export function createOrderRunner(): OrderRunner { return x; }',
+    'import type { OrderModule } from "@/modules/order/api/public/order-module"; export function createShipHandler(orders: OrderModule) { return { handleAsync: async () => orders }; }',
+    { "modules/order/api/public/order-runner.ts": "export interface OrderRunner {}", "modules/order/api/public/order-module.ts": "export interface OrderModule {}" },
+  ),
   BKM076: of(
     handler,
     "throw new ErrorException(OrderError.shipped);",

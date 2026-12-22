@@ -270,9 +270,27 @@ export const domainRules = [
   define({
     id: "BKM074",
     title: "Repositories only load roots to change them, add, save, remove and clean up",
-    why: "Other reads are read models and belong in queries.",
-    fix: "Use get…, add, save, remove, delete… or purge…; move everything else to a Query.",
+    why: "Other reads are read models and belong in queries. A raw INSERT, UPDATE or MERGE in a repository changes rows without the root, so its rules are skipped.",
+    fix: "Use get…, add, save, remove, delete… or purge…; move everything else to a Query. Replace a raw write by adding the root, or by loading it, calling its method and saving it.",
     check(scope) {
+      if (scope.place.layer === "infrastructure" && scope.place.folder === "repositories")
+        return {
+          CallExpression(node: Node) {
+            if (scope.text(node.callee) !== "sql.raw") return;
+            const argument = node.arguments[0];
+            const owner = argument?.type === "MemberExpression" ? nameOf(argument.object) : nameOf(argument);
+            const name = argument?.type === "MemberExpression" ? nameOf(argument.property) : owner;
+            const target = scope.imports.find(
+              (item) => item.target?.folder === "sql" && item.names.includes(owner),
+            )?.target;
+            const text = target && scope.files().find((file) => file.place.path === target.path)?.text;
+            const verb =
+              text && name
+                ? new RegExp(`\\b${name}\\s*[:=]\\s*[\`'"]\\s*(INSERT|UPDATE|MERGE)\\b`, "i").exec(text)?.[1]
+                : undefined;
+            if (verb) scope.report(node, `A repository runs a raw ${verb.toUpperCase()} statement.`);
+          },
+        };
       if (!isRepositoryContract(scope.place)) return;
       const root = pascal(scope.place.base.replace(/[-.]repository$/, ""));
       return {

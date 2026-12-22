@@ -155,6 +155,16 @@ describe("setup", () => {
     add("field", "stock", { aggregate: "product", type: "integer" });
     add("command", "archive-product", { aggregate: "product", http: true });
     add("query", "search-old-products", { aggregate: "product", paged: true, http: true, controller: "old-products" });
+    add("command", "settle-product", {
+      aggregate: "product",
+      http: true,
+      raw: "Payment provider notification",
+      controller: "product-notifications",
+    });
+    add("query", "export-product", { aggregate: "product", http: true, file: true, controller: "product-exports" });
+    add("aggregate", "note", { crud: true, http: true, owned: true, fields: "title:string" });
+    add("command", "pin-note", { aggregate: "note", http: true });
+    add("query", "search-pinned-notes", { aggregate: "note", paged: true, http: true, controller: "pinned-notes" });
     add("controller", "reports");
     add("test:worker", "cleanup");
     const base = "src/modules/billing";
@@ -171,6 +181,46 @@ describe("setup", () => {
       "stock: productsTable.stock",
     );
     expect(read(root, `${base}/api/http/controllers/products.controller.ts`)).toContain('.post("/:id/archive"');
+    expect(read(root, `${base}/api/http/controllers/products.controller.ts`)).toContain('prefix: "/billing/products"');
+    expect(read(root, `${base}/api/http/controllers/reports.controller.ts`)).toContain('prefix: "/billing/reports"');
+    expect(read(root, `${base}/api/http/controllers/product-notifications.controller.ts`)).toMatch(
+      /return rawResponses\.empty\(\);[^]*raw: "Payment provider notification"/,
+    );
+    expect(read(root, `${base}/api/http/controllers/product-exports.controller.ts`)).toContain(
+      "fileResponses.download(await billing.exportProductAsync(",
+    );
+    expect(() => add("query", "list-products", { aggregate: "product", http: true, paged: true, file: true })).toThrow(
+      "not paged",
+    );
+    expect(() => add("command", "void-product", { aggregate: "product", raw: "Bank" })).toThrow("--http");
+    expect(() => add("command", "hide-product", { aggregate: "product", owned: true })).toThrow("--owned");
+    const notes = read(root, `${base}/api/http/controllers/notes.controller.ts`);
+    expect(notes).toContain("{ ...body, ownerId: await getCallerIdAsync(request) }");
+    expect(notes).toContain("{ id: params.id, ownerId: await getCallerIdAsync(request) }");
+    expect(notes).toContain("{ ...query, ownerId: await getCallerIdAsync(request) }");
+    expect(notes).not.toContain("ownerId: t.");
+    expect(notes).not.toContain("hasPermission");
+    expect(read(root, `${base}/domain/notes/note.entity.ts`)).toContain(
+      "createNote(id: string, ownerId: string, title: string, now: Date)",
+    );
+    expect(read(root, `${base}/domain/notes/note.entity.ts`)).toContain("updateNote(note: Note, title: string, now: Date)");
+    expect(read(root, `${base}/infrastructure/postgresql/notes/configurations/note.schema.ts`)).toContain(
+      'index("ix_notes_owner_id").on(table.ownerId)',
+    );
+    expect(read(root, `${base}/infrastructure/postgresql/notes/queries/get-note.query.ts`)).toContain(
+      "and(eq(notesTable.id, id), eq(notesTable.ownerId, ownerId))",
+    );
+    expect(read(root, `${base}/infrastructure/postgresql/notes/queries/search-notes.query.ts`)).toContain(
+      "$count(notesTable, eq(notesTable.ownerId, ownerId))",
+    );
+    expect(read(root, `${base}/infrastructure/postgresql/notes/queries/search-pinned-notes.query.ts`)).toContain(
+      ".where(eq(notesTable.ownerId, ownerId))",
+    );
+    expect(read(root, `${base}/application/notes/commands/pin-note.handler.ts`)).toContain(
+      "note?.ownerId !== request.ownerId",
+    );
+    expect(read(root, `${base}/application/notes/dtos/response/note.response.ts`)).not.toContain("ownerId");
+    expect(read(root, "tests/billing/application/notes.test.ts")).toContain("another owner cannot change or delete it");
     expect(read(root, "src/hosts/api/routes.ts")).toContain("createProductsController(billing, access)");
     expect(read(root, "src/hosts/api/main.ts")).toContain("createRoutes(access, billing)");
     const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: bokman({ root }) });

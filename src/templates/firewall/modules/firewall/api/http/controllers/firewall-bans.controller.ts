@@ -12,7 +12,7 @@ const pageQuery = t.Object({
 const identifierParams = t.Object({ identifier: t.String() });
 
 export function createFirewallBansController(firewall: FirewallModule, access: AccessPlugin) {
-  return new Elysia({ prefix: "/firewall-bans" })
+  return new Elysia({ prefix: "/firewall/bans" })
     .use(access)
     .get(
       "",

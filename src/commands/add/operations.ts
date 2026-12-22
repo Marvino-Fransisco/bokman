@@ -67,10 +67,12 @@ export const repositoryOf = (x: Names): Dependency => ({
   adapter: `${x.base}/infrastructure/postgresql/${x.folder}/repositories/${x.root}-repository.ts`,
 });
 
-export function createOperation(draft: Draft, x: Names): Operation {
+const ownerMember = (owned: boolean) => (owned ? "  readonly ownerId: string;\n" : "");
+
+export function createOperation(draft: Draft, x: Names, owned = false): Operation {
   const name = `create-${x.root}`;
   const handler = `${applicationOf(x)}/commands/${name}.handler.ts`;
-  const request = requestType(draft, x, name, "");
+  const request = requestType(draft, x, name, owned ? `\n${ownerMember(owned)}` : "");
   const response: [string, string] = [`Create${x.R}Response`, `${applicationOf(x)}/dtos/response/${name}.response.ts`];
   draft.create(response[1], `export type Create${x.R}Response = {\n  readonly id: string;\n};\n`);
   draft.create(
@@ -84,7 +86,7 @@ import type { Create${x.R}Response } from "../dtos/response/${name}.response";
 export function createCreate${x.R}Handler(${storeOf(x)}: ${x.R}Repository, clock: Clock) {
   return {
     async handleAsync(request: Create${x.R}Request, signal?: AbortSignal): Promise<Create${x.R}Response> {
-      const ${x.r} = create${x.R}(crypto.randomUUID(), clock.now());
+      const ${x.r} = create${x.R}(crypto.randomUUID(), ${owned ? "request.ownerId, " : ""}clock.now());
       await ${storeOf(x)}.addAsync(${x.r}, signal);
       return { id: ${x.r}.id };
     },
@@ -95,10 +97,10 @@ export function createCreate${x.R}Handler(${storeOf(x)}: ${x.R}Repository, clock
   return { name: `create${x.R}`, handler, request, response, dependencies: [repositoryOf(x), { kind: "clock" }] };
 }
 
-export function changeOperation(draft: Draft, x: Names, name: string, change: string): Operation {
+export function changeOperation(draft: Draft, x: Names, name: string, change: string, owned = false): Operation {
   const handler = `${applicationOf(x)}/commands/${name}.handler.ts`;
   const removes = change === "";
-  const request = requestType(draft, x, name, "\n  readonly id: string;\n");
+  const request = requestType(draft, x, name, `\n  readonly id: string;\n${ownerMember(owned)}`);
   notFound(draft, x);
   draft.create(
     handler,
@@ -111,7 +113,7 @@ export function create${pascal(name)}Handler(${storeOf(x)}: ${x.R}Repository${re
   return {
     async handleAsync(request: ${pascal(name)}Request, signal?: AbortSignal): Promise<void> {
       const ${x.r} = await ${storeOf(x)}.getByIdAsync(request.id, signal);
-      if (!${x.r}) {
+      if (${owned ? `${x.r}?.ownerId !== request.ownerId` : `!${x.r}`}) {
         throw new ErrorException(${x.R}Error.notFound);
       }
       await ${storeOf(x)}.${removes ? `removeAsync(${x.r}, signal)` : `saveAsync(${change}(${x.r}, clock.now()), signal)`};
@@ -160,18 +162,34 @@ function queryDependency(
   };
 }
 
-export function readOperation(draft: Draft, x: Names, name: string): Operation {
+function fileModel(draft: Draft, x: Names, name: string, response: [string, string]): void {
+  const mapper = `${applicationOf(x)}/mappers/${x.root}.mapper.ts`;
+  draft.create(
+    response[1],
+    `export type ${response[0]} = {\n  readonly content: Blob;\n  readonly name: string;\n  readonly type: string;\n};\n`,
+  );
+  draft.set(
+    mapper,
+    `import type { ${response[0]} } from "../dtos/response/${name}.response";\n${draft.read(mapper).trimEnd()}\n\nexport function to${response[0]}(result: ${x.R}Result): ${response[0]} {\n  return {\n    content: new Blob([JSON.stringify(result)]),\n    name: \`\${result.id}.json\`,\n    type: "application/json",\n  };\n}\n`,
+  );
+  draft.next.push(`write the real content, name and type of the file in to${response[0]} of ${mapper}`);
+}
+
+export function readOperation(draft: Draft, x: Names, name: string, file = false, owned = false): Operation {
   const application = applicationOf(x);
   const handler = `${application}/queries/${name}.handler.ts`;
   const N = pascal(name);
   const n = camel(name);
-  const request = requestType(draft, x, name, "\n  readonly id: string;\n");
+  const request = requestType(draft, x, name, `\n  readonly id: string;\n${ownerMember(owned)}`);
   const criteria: [string, string] = [`${N}Criteria`, `${application}/dtos/query/${name}.criteria.ts`];
   const result: [string, string] = [`${x.R}Result`, `${application}/dtos/result/${x.root}.result.ts`];
-  const response: [string, string] = [`${x.R}Response`, `${application}/dtos/response/${x.root}.response.ts`];
+  const response: [string, string] = file
+    ? [`${N}Response`, `${application}/dtos/response/${name}.response.ts`]
+    : [`${x.R}Response`, `${application}/dtos/response/${x.root}.response.ts`];
   readModel(draft, x);
+  if (file) fileModel(draft, x, name, response);
   notFound(draft, x);
-  draft.create(criteria[1], `export type ${N}Criteria = {\n  readonly id: string;\n};\n`);
+  draft.create(criteria[1], `export type ${N}Criteria = {\n  readonly id: string;\n${ownerMember(owned)}};\n`);
   draft.create(
     handler,
     `import type { Query } from "${QUERY}";
@@ -179,18 +197,18 @@ import { ErrorException } from "${EXCEPTION}";
 import { ${x.R}Error } from "${relativeImport(handler, errorFile(x))}";
 import type { ${N}Criteria } from "../dtos/query/${name}.criteria";
 import type { ${N}Request } from "../dtos/request/${name}.request";
-import type { ${x.R}Response } from "../dtos/response/${x.root}.response";
+import type { ${response[0]} } from "${relativeImport(handler, response[1])}";
 import type { ${x.R}Result } from "../dtos/result/${x.root}.result";
-import { to${x.R}Response } from "../mappers/${x.root}.mapper";
+import { to${response[0]} } from "../mappers/${x.root}.mapper";
 
 export function create${N}Handler(${n}: Query<${N}Criteria, ${x.R}Result | undefined>) {
   return {
-    async handleAsync(request: ${N}Request, signal?: AbortSignal): Promise<${x.R}Response> {
-      const result = await ${n}.executeAsync({ id: request.id }, signal);
+    async handleAsync(request: ${N}Request, signal?: AbortSignal): Promise<${response[0]}> {
+      const result = await ${n}.executeAsync({ id: request.id${owned ? ", ownerId: request.ownerId" : ""} }, signal);
       if (!result) {
         throw new ErrorException(${x.R}Error.notFound);
       }
-      return to${x.R}Response(result);
+      return to${response[0]}(result);
     },
   };
 }
@@ -202,18 +220,18 @@ export function create${N}Handler(${n}: Query<${N}Criteria, ${x.R}Result | undef
     name,
     `Query<${N}Criteria, ${x.R}Result | undefined>`,
     [criteria, result],
-    "eq",
-    `{ id }`,
+    owned ? "and, eq" : "eq",
+    owned ? "{ id, ownerId }" : `{ id }`,
     (
       connection,
       select,
-    ) => `const [${x.r}] = await ${connection}.select(${select}).from(${x.many}Table).where(eq(${x.many}Table.id, id));
+    ) => `const [${x.r}] = await ${connection}.select(${select}).from(${x.many}Table).where(${owned ? `and(eq(${x.many}Table.id, id), eq(${x.many}Table.ownerId, ownerId))` : `eq(${x.many}Table.id, id)`});
       return ${x.r};`,
   );
   return { name: n, handler, request, response, dependencies: [queryDependency(x, name, criteria, result, true)] };
 }
 
-export function searchOperation(draft: Draft, x: Names, name: string): Operation {
+export function searchOperation(draft: Draft, x: Names, name: string, owned = false): Operation {
   const application = applicationOf(x);
   const handler = `${application}/queries/${name}.handler.ts`;
   const constants = `${application}/constants/page-size.ts`;
@@ -223,7 +241,7 @@ export function searchOperation(draft: Draft, x: Names, name: string): Operation
     draft,
     x,
     name,
-    "\n  readonly page?: number | undefined;\n  readonly pageSize?: number | undefined;\n",
+    `\n  readonly page?: number | undefined;\n  readonly pageSize?: number | undefined;\n${ownerMember(owned)}`,
   );
   const criteria: [string, string] = [`${N}Criteria`, `${application}/dtos/query/${name}.criteria.ts`];
   const result: [string, string] = [`${N}Result`, `${application}/dtos/result/${name}.result.ts`];
@@ -233,7 +251,7 @@ export function searchOperation(draft: Draft, x: Names, name: string): Operation
     draft.create(constants, "export const DEFAULT_PAGE_SIZE = 20;\nexport const MAX_PAGE_SIZE = 100;\n");
   draft.create(
     criteria[1],
-    `export type ${N}Criteria = {\n  readonly offset: number;\n  readonly limit: number;\n};\n`,
+    `export type ${N}Criteria = {\n${ownerMember(owned)}  readonly offset: number;\n  readonly limit: number;\n};\n`,
   );
   draft.create(
     result[1],
@@ -269,7 +287,7 @@ export function create${N}Handler(${n}: Query<${N}Criteria, ${N}Result>) {
     async handleAsync(request: ${N}Request, signal?: AbortSignal): Promise<${N}Response> {
       const page = Math.max(request.page ?? 1, 1);
       const pageSize = Math.min(Math.max(request.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
-      const result = await ${n}.executeAsync({ offset: (page - 1) * pageSize, limit: pageSize }, signal);
+      const result = await ${n}.executeAsync({ ${owned ? "ownerId: request.ownerId, " : ""}offset: (page - 1) * pageSize, limit: pageSize }, signal);
       return to${N}Response(result, page, pageSize);
     },
   };
@@ -282,13 +300,13 @@ export function create${N}Handler(${n}: Query<${N}Criteria, ${N}Result>) {
     name,
     `Query<${N}Criteria, ${N}Result>`,
     [criteria, result],
-    "asc, desc",
-    "{ offset, limit }",
-    (
-      connection,
-      select,
-    ) => `const items = await ${connection}.select(${select}).from(${x.many}Table).orderBy(desc(${x.many}Table.createdAt), asc(${x.many}Table.id)).limit(limit).offset(offset);
-      return { items, total: await ${connection}.$count(${x.many}Table) };`,
+    owned ? "asc, desc, eq" : "asc, desc",
+    owned ? "{ ownerId, offset, limit }" : "{ offset, limit }",
+    (connection, select) => {
+      const mine = owned ? `eq(${x.many}Table.ownerId, ownerId)` : "";
+      return `const items = await ${connection}.select(${select}).from(${x.many}Table)${mine ? `.where(${mine})` : ""}.orderBy(desc(${x.many}Table.createdAt), asc(${x.many}Table.id)).limit(limit).offset(offset);
+      return { items, total: await ${connection}.$count(${x.many}Table${mine ? `, ${mine}` : ""}) };`;
+    },
   );
   return { name: n, handler, request, response, dependencies: [queryDependency(x, name, criteria, result, false)] };
 }

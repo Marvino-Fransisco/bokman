@@ -22,7 +22,7 @@
 
 **Why:** A DTO file holds one contract so it is easy to find, review and change.
 
-**Fix:** Move each extra type to its own file named after it.
+**Fix:** Move each extra type to its own file named after it. A provider wire type in infrastructure/<provider>/v<N>/dtos may keep helper schemas that are not exported.
 
 ## BKM006: DTO type name matches the file name
 
@@ -66,11 +66,11 @@
 
 **Fix:** Name and shape the contract after the capability and keep provider types in infrastructure.
 
-## BKM013: Controllers use their resource name as prefix
+## BKM013: Controllers are served at /<module>/<controller>
 
-**Why:** The resource name comes from the controller name; another prefix duplicates or breaks that.
+**Why:** Every URL starts with the module and then names the controller, so a URL says who owns it and two modules never claim the same path. A controller named after its module is served at /<module>, and a controller name that starts with its module drops that part (firewall-bans in firewall is /firewall/bans). Another prefix duplicates or breaks that.
 
-**Fix:** Use new Elysia({ prefix: "/<controller-name>" }).
+**Fix:** Use new Elysia({ prefix: "/<module>/<controller-name>" }), without repeating the module in the controller part, and mount the controller in the host without a prefix of its own. bokman fix writes the prefix.
 
 ## BKM014: Action routes do not start with a literal
 
@@ -136,7 +136,7 @@
 
 **Why:** Literals passed around drift apart and hide their meaning.
 
-**Fix:** Move the literal to a constant in a constants folder and pass the constant.
+**Fix:** Move the literal to a constant in a constants folder and pass the constant. Files in constants, errors and configurations folders are not checked.
 
 ## BKM025: Handlers and adapters stay inside their module
 
@@ -306,11 +306,11 @@
 
 **Fix:** Use tests/<module>/{domain,application,infrastructure,api/public,api/http,api/workers,integration}/<subject>.test.ts, tests/platform/<capability> or tests/shared-kernel/<layer>.
 
-## BKM053: Controller actions answer with the ApiResponse envelope
+## BKM053: Controller actions answer through one response helper
 
-**Why:** Every reply has the same shape, so a client parses success and failure the same way.
+**Why:** A client parses every JSON reply the same way, and a file or a reply a third party dictates is named as the exception it is.
 
-**Fix:** Return apiResponses.of(value) or apiResponses.empty(), and throw an ErrorException for failures.
+**Fix:** Return apiResponses.of(value) or apiResponses.empty(); fileResponses.download(file) or fileResponses.inline(file) for a file; rawResponses.empty(), text or json only when a third party dictates the reply, such as a webhook, and name that party as the value of raw in the route options. Use one helper per action and throw an ErrorException for failures.
 
 ## BKM054: Access is decided by permissions, never by role names
 
@@ -434,9 +434,9 @@
 
 ## BKM074: Repositories only load roots to change them, add, save, remove and clean up
 
-**Why:** Other reads are read models and belong in queries.
+**Why:** Other reads are read models and belong in queries. A raw INSERT, UPDATE or MERGE in a repository changes rows without the root, so its rules are skipped.
 
-**Fix:** Use get…, add, save, remove, delete… or purge…; move everything else to a Query.
+**Fix:** Use get…, add, save, remove, delete… or purge…; move everything else to a Query. Replace a raw write by adding the root, or by loading it, calling its method and saving it.
 
 ## BKM075: Query handlers only read
 
@@ -455,6 +455,18 @@
 **Why:** A check that always passes lets the host start with an empty or wrong setting, and the error shows up later in a request or a job.
 
 **Fix:** Use z.stringbool() for a flag, z.string().min(1) for a required text, z.string() instead of z.coerce.string(), and default or optional instead of catch.
+
+## BKM078: A query, its criteria and its parameter share one name
+
+**Why:** The shared name leads from a handler to its query, and an input type of its own keeps two queries from being taken for each other.
+
+**Fix:** Name the file <name>.query.ts, its factory create<Name>Query and its input <Name>Criteria in dtos/query, also for a single id, and name a parameter that takes it <name> or <name>Query. A query without input takes void.
+
+## BKM079: A module implements only its own interfaces
+
+**Why:** An interface in api/public is what a module offers: others call it and its own module implements it. When another module implements it, the two depend on each other without an import showing it.
+
+**Fix:** Let the module that owned the interface publish a message that the other one handles, move shared logic to a module below both, or move the flow to a module above both. Contracts of the shared kernel may be implemented.
 
 ## BKU001: A component folder is complete
 

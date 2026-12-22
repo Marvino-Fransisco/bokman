@@ -27,6 +27,9 @@ export type ScaffoldOptions = {
   http?: boolean;
   permission?: boolean;
   paged?: boolean;
+  raw?: string;
+  file?: boolean;
+  owned?: boolean;
   dryRun: boolean;
 };
 
@@ -46,8 +49,11 @@ describe("${subject}", () => {
 });
 `;
 
+const isOwned = (draft: Draft, x: Item) => /\breadonly ownerId\b/.test(draft.read(entityFile(x)));
+
 function aggregate(draft: Draft, x: Item, options: ScaffoldOptions): void {
   const crud = options.crud ?? false;
+  const owned = options.owned ?? false;
   if (crud && !options.fields)
     throw new UsageError('--crud needs --fields, such as --fields "title:string,note:string?"');
   if (options.http && !crud) throw new UsageError("--http on an aggregate needs --crud");
@@ -72,10 +78,10 @@ function aggregate(draft: Draft, x: Item, options: ScaffoldOptions): void {
     entityFile(x),
     `import type { BaseEntity } from "@/shared-kernel/domain/entities/base-entity";
 
-export type ${x.R} = BaseEntity & {};
+export type ${x.R} = BaseEntity & {${owned ? "\n  readonly ownerId: string;\n" : ""}};
 
-export function create${x.R}(id: string, now: Date): ${x.R} {
-  return { id, createdAt: now, updatedAt: now, deletedAt: null };
+export function create${x.R}(id: string, ${owned ? "ownerId: string, " : ""}now: Date): ${x.R} {
+  return { id, ${owned ? "ownerId, " : ""}createdAt: now, updatedAt: now, deletedAt: null };
 }
 ${update}`,
   );
@@ -84,9 +90,9 @@ ${update}`,
     `import type { ${x.R} } from "./${x.root}.entity";\n\nexport interface ${x.R}Repository {\n  ${methods.map(signature).join("\n  ")}\n}\n`,
   );
   const kit = databaseKit(draft);
-  if (kit) addPersistence(draft, x, kit, methods);
+  if (kit) addPersistence(draft, x, kit, methods, "", owned);
   else draft.next.push(`implement ${x.R}Repository with the create-infrastructure skill`);
-  if (crud) operations(draft, x, options);
+  if (crud) operations(draft, x, options, owned);
   const fields = (options.fields ?? "")
     .split(",")
     .filter((item) => item.trim())
@@ -101,31 +107,48 @@ ${update}`,
         ? crudTest(
             x,
             fields.filter((field) => !field.optional).map((field) => `${field.name}: ${field.primitive.sample}`),
+            owned,
           )
         : failing(x.folder, "creates, updates and deletes"),
     );
 }
 
-function operations(draft: Draft, x: Item, options: ScaffoldOptions): void {
+function operations(draft: Draft, x: Item, options: ScaffoldOptions, owned: boolean): void {
   const get = `get-${x.root}`;
   const search = `search-${x.folder}`;
   const all: [string, Operation, boolean, boolean][] = [
-    [`create-${x.root}`, createOperation(draft, x), false, false],
-    [`update-${x.root}`, changeOperation(draft, x, `update-${x.root}`, `update${x.R}`), false, false],
-    [`delete-${x.root}`, changeOperation(draft, x, `delete-${x.root}`, ""), false, false],
-    [get, readOperation(draft, x, get), true, false],
-    [search, searchOperation(draft, x, search), true, true],
+    [`create-${x.root}`, createOperation(draft, x, owned), false, false],
+    [`update-${x.root}`, changeOperation(draft, x, `update-${x.root}`, `update${x.R}`, owned), false, false],
+    [`delete-${x.root}`, changeOperation(draft, x, `delete-${x.root}`, "", owned), false, false],
+    [get, readOperation(draft, x, get, false, owned), true, false],
+    [search, searchOperation(draft, x, search, owned), true, true],
   ];
   for (const [operation, wired, reads, paged] of all) {
     wireOperation(draft, x, wired, options.contract);
     if (options.http)
-      addEndpoint(draft, x, { operation, reads, paged, responds: wired.response !== undefined }, options);
+      addEndpoint(draft, x, { operation, reads, paged, responds: wired.response !== undefined, owned }, options);
   }
   if (options.permission) addPermission(draft, x);
 }
 
-function crudTest(x: Item, values: string[]): string {
+function crudTest(x: Item, values: string[], owned: boolean): string {
   const input = values.join(", ");
+  const mine = owned ? ['ownerId: "owner"'] : [];
+  const sent = (...parts: string[]) => parts.filter(Boolean).join(", ");
+  const stranger = owned
+    ? `
+
+  test("another owner cannot change or delete it", async () => {
+    const stored = new Map<string, ${x.R}>();
+    const repository = createRepository(stored);
+
+    const { id } = await createCreate${x.R}Handler(repository, { now: () => created }).handleAsync({ ${sent(...mine, input)} });
+    const update = createUpdate${x.R}Handler(repository, { now: () => updated });
+    await expect(update.handleAsync({ ${sent("id", 'ownerId: "other"', input)} })).rejects.toThrow("${codeOf(x)}.NotFound");
+    await expect(createDelete${x.R}Handler(repository).handleAsync({ id, ownerId: "other" })).rejects.toThrow("${codeOf(x)}.NotFound");
+    expect(stored.get(id)).toMatchObject({ ownerId: "owner", updatedAt: created });
+  });`
+    : "";
   const application = `@/modules/${x.module}/application/${x.folder}/commands`;
   return `import { describe, expect, test } from "bun:test";
 import { createCreate${x.R}Handler } from "${application}/create-${x.root}.handler";
@@ -156,17 +179,17 @@ describe("${words(x.folder)}", () => {
     const stored = new Map<string, ${x.R}>();
     const repository = createRepository(stored);
 
-    const { id } = await createCreate${x.R}Handler(repository, { now: () => created }).handleAsync({ ${input} });
-    expect(stored.get(id)).toMatchObject({ ${[input, "updatedAt: created"].filter(Boolean).join(", ")} });
-    await createUpdate${x.R}Handler(repository, { now: () => updated }).handleAsync({ ${["id", input].filter(Boolean).join(", ")} });
+    const { id } = await createCreate${x.R}Handler(repository, { now: () => created }).handleAsync({ ${sent(...mine, input)} });
+    expect(stored.get(id)).toMatchObject({ ${sent(...mine, input, "updatedAt: created")} });
+    await createUpdate${x.R}Handler(repository, { now: () => updated }).handleAsync({ ${sent("id", ...mine, input)} });
     expect(stored.get(id)).toMatchObject({ createdAt: created, updatedAt: updated });
-    await createDelete${x.R}Handler(repository).handleAsync({ id });
+    await createDelete${x.R}Handler(repository).handleAsync({ ${sent("id", ...mine)} });
     expect(stored.size).toBe(0);
-  });
+  });${stranger}
 
   test("an unknown ${words(x.root)} is refused", async () => {
     const remove = createDelete${x.R}Handler(createRepository(new Map()));
-    await expect(remove.handleAsync({ id: "missing" })).rejects.toThrow("${codeOf(x)}.NotFound");
+    await expect(remove.handleAsync({ ${sent('id: "missing"', ...mine)} })).rejects.toThrow("${codeOf(x)}.NotFound");
   });
 });
 `;
@@ -178,7 +201,8 @@ function command(draft: Draft, x: Item, options: ScaffoldOptions): void {
   const entity = entityFile(x);
   if (new RegExp(`function ${x.n}\\b`).test(draft.read(entity)))
     throw new UsageError(`${entity} already has ${x.n}; nothing was changed`);
-  const operation = changeOperation(draft, x, x.name, x.n);
+  const owned = isOwned(draft, x);
+  const operation = changeOperation(draft, x, x.name, x.n, owned);
   draft.set(
     entity,
     `${draft.read(entity).trimEnd()}\n\nexport function ${x.n}(${x.r}: ${x.R}, now: Date): ${x.R} {\n  return { ...${x.r}, updatedAt: now };\n}\n`,
@@ -205,19 +229,29 @@ function command(draft: Draft, x: Item, options: ScaffoldOptions): void {
   }
   draft.create(`tests/${x.module}/domain/${x.name}.test.ts`, failing(words(x.name), `changes the ${words(x.root)}`));
   draft.next.push(`write the rule and the change in ${x.n} of ${entity}`);
-  publish(draft, x, operation, false, options);
+  publish(draft, x, operation, false, options, owned);
 }
 
 function query(draft: Draft, x: Item, options: ScaffoldOptions): void {
-  const operation = options.paged ? searchOperation(draft, x, x.name) : readOperation(draft, x, x.name);
+  const owned = isOwned(draft, x);
+  const operation = options.paged
+    ? searchOperation(draft, x, x.name, owned)
+    : readOperation(draft, x, x.name, options.file ?? false, owned);
   draft.create(
     `tests/${x.module}/application/${x.name}.handler.test.ts`,
     failing(words(x.name), options.paged ? `returns a page of ${words(x.folder)}` : `returns the ${words(x.root)}`),
   );
-  publish(draft, x, operation, true, options);
+  publish(draft, x, operation, true, options, owned);
 }
 
-function publish(draft: Draft, x: Item, operation: Operation, reads: boolean, options: ScaffoldOptions): void {
+function publish(
+  draft: Draft,
+  x: Item,
+  operation: Operation,
+  reads: boolean,
+  options: ScaffoldOptions,
+  owned: boolean,
+): void {
   wireOperation(draft, x, operation, options.contract);
   if (options.http)
     addEndpoint(
@@ -228,6 +262,9 @@ function publish(draft: Draft, x: Item, operation: Operation, reads: boolean, op
         reads,
         paged: reads && (options.paged ?? false),
         responds: operation.response !== undefined,
+        owned,
+        ...(options.file ? { file: true } : {}),
+        ...(options.raw === undefined ? {} : { raw: options.raw }),
       },
       options,
     );
@@ -456,6 +493,19 @@ export function scaffold(options: ScaffoldOptions): number {
     throw new UsageError(`bokman add ${kind} needs --aggregate <root>`);
   if (options.aggregate && !NAME.test(options.aggregate))
     throw new UsageError("--aggregate takes the root, such as invoice");
+  const replies = options.raw !== undefined || options.file === true;
+  if (replies && (!/^(command|query)$/.test(kind) || !options.http))
+    throw new UsageError("--raw and --file belong to a command or query with --http");
+  if (options.raw !== undefined && (options.file || options.raw.trim() === ""))
+    throw new UsageError(
+      '--raw names who dictates the reply, such as --raw "Midtrans payment notification", and excludes --file',
+    );
+  if (options.owned && kind !== "aggregate")
+    throw new UsageError(
+      "--owned belongs to bokman add aggregate; commands and queries of an owned root are scoped to the caller on their own",
+    );
+  if (options.file && (kind !== "query" || options.paged))
+    throw new UsageError("--file belongs to a query that is not paged");
   const name = kebab(options.name);
   const x: Item = {
     ...namesOf(options.module ?? "", options.aggregate ?? options.name),

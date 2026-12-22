@@ -39,6 +39,7 @@ describe("http pipeline", () => {
     const checker = {
       isAuthenticatedAsync: async () => true,
       hasPermissionAsync: async () => false,
+      getCallerIdAsync: async () => "caller",
     };
 
     const app = new Elysia()
@@ -47,5 +48,25 @@ describe("http pipeline", () => {
       .get("/", () => "secret", { access: hasPermission("order.manage") });
 
     expect((await app.handle(get("/"))).status).toBe(403);
+  });
+
+  test("a route gets the id of its caller, and nothing without one", async () => {
+    const whoAmI = (callerId: string | null) =>
+      new Elysia()
+        .use(httpErrorPlugin)
+        .use(
+          createAccessPlugin({
+            isAuthenticatedAsync: async () => true,
+            hasPermissionAsync: async () => true,
+            getCallerIdAsync: async () => callerId,
+          }),
+        )
+        .get("/", async ({ request, getCallerIdAsync }) => getCallerIdAsync(request), {
+          access: authenticated,
+        })
+        .handle(get("/"));
+
+    expect(await (await whoAmI("caller")).text()).toBe("caller");
+    expect((await whoAmI(null)).status).toBe(401);
   });
 });

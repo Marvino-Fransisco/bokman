@@ -24,7 +24,7 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM010](rules/BKM010.md) | No hard-coded secrets |
 | [BKM011](rules/BKM011.md) | Provider adapters are named <Provider><Capability> |
 | [BKM012](rules/BKM012.md) | Contracts are technology-agnostic |
-| [BKM013](rules/BKM013.md) | Controllers use their resource name as prefix |
+| [BKM013](rules/BKM013.md) | Controllers are served at /<module>/<controller> |
 | [BKM014](rules/BKM014.md) | Action routes do not start with a literal |
 | [BKM015](rules/BKM015.md) | No request or response DTOs in API |
 | [BKM016](rules/BKM016.md) | No import aliases |
@@ -64,7 +64,7 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM050](rules/BKM050.md) | An infrastructure type serves one module |
 | [BKM051](rules/BKM051.md) | Controllers receive their dependencies through their factory |
 | [BKM052](rules/BKM052.md) | Tests mirror the code they test, one suite per file |
-| [BKM053](rules/BKM053.md) | Controller actions answer with the ApiResponse envelope |
+| [BKM053](rules/BKM053.md) | Controller actions answer through one response helper |
 | [BKM054](rules/BKM054.md) | Access is decided by permissions, never by role names |
 | [BKM055](rules/BKM055.md) | Raw SQL is a constant in a sql folder and takes values only as parameters |
 | [BKM056](rules/BKM056.md) | Adapters, handlers and workers declare no helper functions |
@@ -89,3 +89,5 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM075](rules/BKM075.md) | Query handlers only read |
 | [BKM076](rules/BKM076.md) | Business rules are checked in the domain |
 | [BKM077](rules/BKM077.md) | An options schema rejects a missing or wrong value |
+| [BKM078](rules/BKM078.md) | A query, its criteria and its parameter share one name |
+| [BKM079](rules/BKM079.md) | A module implements only its own interfaces |

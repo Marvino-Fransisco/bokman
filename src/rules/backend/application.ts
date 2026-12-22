@@ -27,7 +27,13 @@ import {
 } from "../../linter/place";
 
 const dtoDeclarations = (scope: Scope) =>
-  scope.declarations.filter((item) => !(item.kind === "const" && item.name === `${camel(scope.place.base)}Schema`));
+  scope.declarations.filter(
+    (item) =>
+      !(
+        item.kind === "const" &&
+        (item.name === `${camel(scope.place.base)}Schema` || (!item.exported && wireBoundary(scope.place)))
+      ),
+  );
 const wireBoundary = (place: Place) =>
   /^(.*\/infrastructure\/.*\/v\d+)\/dtos\/(request|response)\//.exec(place.path)?.[1];
 const isFactory = (name: string) => /^create[A-Z]/.test(name);
@@ -52,7 +58,7 @@ export const applicationRules = [
     id: "BKM005",
     title: "One type per DTO file",
     why: "A DTO file holds one contract so it is easy to find, review and change.",
-    fix: "Move each extra type to its own file named after it.",
+    fix: "Move each extra type to its own file named after it. A provider wire type in infrastructure/<provider>/v<N>/dtos may keep helper schemas that are not exported.",
     check(scope) {
       if (dtoKind(scope.place))
         dtoDeclarations(scope)
@@ -134,11 +140,11 @@ export const applicationRules = [
     id: "BKM024",
     title: "No string literals as arguments in API and Application",
     why: "Literals passed around drift apart and hide their meaning.",
-    fix: "Move the literal to a constant in a constants folder and pass the constant.",
+    fix: "Move the literal to a constant in a constants folder and pass the constant. Files in constants, errors and configurations folders are not checked.",
     check(scope) {
       const entry = scope.place.area === "modules" && /^(api|application)$/.test(scope.place.layer);
       const kit = scope.place.area === "platform" && scope.place.folders[0] === "http";
-      if ((!entry && !kit) || /^(errors|configurations)$/.test(scope.place.folder)) return;
+      if ((!entry && !kit) || /^(errors|configurations|constants)$/.test(scope.place.folder)) return;
       const inspect = (node: Node) => {
         if (/^(console|logger|log|t)$/.test(receiver(node))) return;
         if (/\.controller$/.test(scope.place.base) && /^(get|post|put|patch|delete|group)$/.test(callee(node))) return;

@@ -10,6 +10,7 @@ export type AccessPolicy = {
 export interface AccessChecker {
   isAuthenticatedAsync(request: Request): Promise<boolean>;
   hasPermissionAsync(request: Request, permission: string): Promise<boolean>;
+  getCallerIdAsync(request: Request): Promise<string | null>;
 }
 
 export const allowAnonymous: AccessPolicy = { isPublic: true, permission: null };
@@ -41,11 +42,24 @@ async function enforceAsync(
 }
 
 export function createAccessPlugin(checker: AccessChecker) {
-  return new Elysia({ name: "access" }).macro({
-    access: (policy: AccessPolicy) => ({
-      beforeHandle: ({ request }: { request: Request }) => enforceAsync(checker, policy, request),
-    }),
-  });
+  return new Elysia({ name: "access" })
+    .decorate({
+      getCallerIdAsync: async (request: Request): Promise<string> => {
+        const callerId = await checker.getCallerIdAsync(request);
+
+        if (callerId === null) {
+          throw new ErrorException(ApiError.unauthorized);
+        }
+
+        return callerId;
+      },
+    })
+    .macro({
+      access: (policy: AccessPolicy) => ({
+        beforeHandle: ({ request }: { request: Request }) => enforceAsync(checker, policy, request),
+      }),
+      raw: (dictatedBy: string) => ({ detail: { description: dictatedBy } }),
+    });
 }
 
 export type AccessPlugin = ReturnType<typeof createAccessPlugin>;

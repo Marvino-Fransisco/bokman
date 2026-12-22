@@ -254,6 +254,108 @@ describe("checks that share a rule", () => {
       },
     ],
     [
+      "bkm074",
+      "a repository that writes with a raw statement",
+      {
+        path: pg + "/repositories/order-repository.ts",
+        code: 'import { OrderSql } from "../sql/order.sql"; db.execute(sql.raw(OrderSql.closeAll));',
+        also: {
+          [pg + "/sql/order.sql.ts"]: 'export const OrderSql = { closeAll: "UPDATE orders SET closed = true" };',
+        },
+      },
+      {
+        path: pg + "/repositories/order-repository.ts",
+        code: 'import { OrderSql } from "../sql/order.sql"; db.execute(sql.raw(OrderSql.purgeOld));',
+        also: {
+          [pg + "/sql/order.sql.ts"]: 'export const OrderSql = { purgeOld: "DELETE FROM orders WHERE closed" };',
+        },
+      },
+    ],
+    [
+      "bkm013",
+      "a controller that leaves out its module",
+      {
+        path: "modules/order/api/http/controllers/payments.controller.ts",
+        code: 'new Elysia({ prefix: "/payments" });',
+      },
+      {
+        path: "modules/order/api/http/controllers/payments.controller.ts",
+        code: 'new Elysia({ prefix: "/order/payments" });',
+      },
+    ],
+    [
+      "bkm013",
+      "a controller that repeats its module",
+      {
+        path: "modules/order/api/http/controllers/order-lines.controller.ts",
+        code: 'new Elysia({ prefix: "/order/order-lines" });',
+      },
+      {
+        path: "modules/order/api/http/controllers/order-lines.controller.ts",
+        code: 'new Elysia({ prefix: "/order/lines" });',
+      },
+    ],
+    [
+      "bkm053",
+      "a file that is not sent through fileResponses",
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => new Response(await orders.exportAsync()), {});',
+      },
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => fileResponses.download(await orders.exportAsync()), {});',
+      },
+    ],
+    [
+      "bkm053",
+      "a webhook reply that is not sent through rawResponses",
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => { await orders.notifyAsync(); return true; }, {});',
+      },
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => { await orders.notifyAsync(); return rawResponses.empty(); }, { raw: "Payment provider notification" });',
+      },
+    ],
+    [
+      "bkm053",
+      "a raw reply that is not declared in the route options",
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => rawResponses.empty(), {});',
+      },
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => rawResponses.empty(), { raw: "Payment provider notification" });',
+      },
+    ],
+    [
+      "bkm053",
+      "a route declared raw that answers in the envelope",
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => apiResponses.empty(), { raw: "Payment provider notification" });',
+      },
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => apiResponses.empty(), {});',
+      },
+    ],
+    [
+      "bkm053",
+      "two helpers in one action",
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => { if (await orders.isRawAsync()) return rawResponses.empty(); return apiResponses.empty(); }, {});',
+      },
+      {
+        path: "modules/order/api/http/controllers/order.controller.ts",
+        code: 'export const createOrderController = (orders: OrderModule) => new Elysia({ prefix: "/order" }).get("/:id", async () => { if (await orders.isRawAsync()) return apiResponses.of(1); return apiResponses.empty(); }, {});',
+      },
+    ],
+    [
       "bkm070",
       "an aggregate without a root",
       { path: domain + "/value-objects/a.ts", code: "" },
@@ -326,7 +428,10 @@ describe("sonar rules", () => {
     "max-depth": [`function f() { ${nested} }`, "function f() { if (a) { run(); } }"],
     "max-lines-per-function": [`function f() {\n${"run();\n".repeat(81)}}`, "function f() { run(); }"],
     "@typescript-eslint/no-unused-vars": ["export function f(a: string) {}", "export function f(_a: string) {}"],
-    "bokman/s1192": ['run("hello"); go("hello");', 'run("hello"); go("world");'],
+    "bokman/s1192": [
+      'run("hello world"); go("hello world"); stop("hello world");',
+      'run("hello world"); go("hello world"); stop("other words");',
+    ],
     "bokman/s3776": [`function f() { ${nested} }`, "function f() { if (a) { run(); } }"],
     "bokman/s1871": [`if (a) ${block} else if (b) ${block}`, `if (a) ${block} else { run(); }`],
     "bokman/s3923": ["const x = a ? b : b;", "const x = a ? b : c;"],
@@ -344,11 +449,78 @@ describe("duplicate strings", () => {
   test("the category of defineError may repeat, its other arguments may not", () => {
     const run = (code: string) => idsOf(lint({ path: "shared-kernel/domain/errors/a.error.ts", code }));
     expect(
-      run('defineError("Validation", "A.One", "First."); defineError("Validation", "A.Two", "Second.");'),
+      run(
+        'defineError("BusinessRule", "A.One", "First."); defineError("BusinessRule", "A.Two", "Second."); defineError("BusinessRule", "A.Three", "Third.");',
+      ),
     ).not.toContain("bokman/s1192");
     expect(
-      run('defineError("Validation", "A.One", "Same text."); defineError("Conflict", "A.Two", "Same text.");'),
+      run(
+        'defineError("Validation", "A.One", "Same text."); defineError("Conflict", "A.Two", "Same text."); defineError("NotFound", "A.Three", "Same text.");',
+      ),
     ).toContain("bokman/s1192");
+  });
+  test("two uses, and strings under ten characters, are allowed as in SonarQube", () => {
+    const run = (code: string) => idsOf(lint({ path: "platform/http/a.ts", code }));
+    expect(run('run("hello world"); go("hello world");')).not.toContain("bokman/s1192");
+    expect(run('run("fulfilled"); go("fulfilled"); stop("fulfilled");')).not.toContain("bokman/s1192");
+  });
+});
+
+describe("query names", () => {
+  const queryFile = "modules/order/infrastructure/postgresql/orders/queries/get-order.query.ts";
+  const handlerFile = "modules/order/application/orders/queries/get-order.handler.ts";
+  const found = (path: string, code: string) => idsOf(lint({ path, code })).filter((id) => id === "bokman/bkm078");
+  test("the factory is named after its file and a query without input takes void", () => {
+    expect(
+      found(queryFile, "export function createOrderQuery(): Query<GetOrderCriteria, B> { return x; }"),
+    ).toHaveLength(1);
+    expect(found(queryFile, "export function createGetOrderQuery(): Query<void, B> { return x; }")).toEqual([]);
+    expect(
+      found(queryFile, "export function createGetOrderQuery(): Query<OrderCriteria, B> { return x; }"),
+    ).toHaveLength(1);
+  });
+  test("a parameter is named after the criteria it takes", () => {
+    const handler = (name: string) =>
+      `export function createGetOrderHandler(${name}: Query<GetOrderCriteria, B>) { return { handleAsync: async () => ${name} }; }`;
+    expect(found(handlerFile, handler("query"))).toHaveLength(1);
+    expect(found(handlerFile, handler("getOrder"))).toEqual([]);
+    expect(found(handlerFile, handler("getOrderQuery"))).toEqual([]);
+  });
+});
+
+describe("constants folders", () => {
+  const constants = "modules/order/application/orders/constants/lines.ts";
+  const table =
+    'export const LINES = [line("revenue", "RevenuesNet"), line("income", "RevenuesNet"), line("sales", "RevenuesNet")];';
+  test("a constants file may repeat a string and pass literals to its own helpers", () => {
+    const found = idsOf(lint({ path: constants, code: table }));
+    expect(found).not.toContain("bokman/s1192");
+    expect(found).not.toContain("bokman/bkm024");
+  });
+  test("the same code in a handler is still reported", () => {
+    const found = idsOf(
+      lint({ path: "modules/order/application/orders/commands/cancel-order.handler.ts", code: table }),
+    );
+    expect(found).toContain("bokman/s1192");
+    expect(found).toContain("bokman/bkm024");
+  });
+});
+
+describe("provider wire types", () => {
+  const wire = "modules/order/infrastructure/stripe/v1/dtos/response/stripe-charge.response.ts";
+  const schema = "export const stripeChargeResponseSchema = z.object({ amount: money, fee: money });";
+  const type = "export type StripeChargeResponse = z.infer<typeof stripeChargeResponseSchema>;";
+  const found = (path: string, helper: string) =>
+    idsOf(lint({ path, code: `${helper}\n${schema}\n${type}` })).filter((id) => /bkm00[56]/.test(id));
+  test("a private helper schema may sit beside the wire type", () => {
+    expect(found(wire, "const money = z.object({ value: z.string() });")).toEqual([]);
+  });
+  test("an exported helper, a second type and a helper in an application DTO are still reported", () => {
+    expect(found(wire, "export const money = z.object({ value: z.string() });")).toContain("bokman/bkm005");
+    expect(found(wire, "type Money = { value: string };")).toContain("bokman/bkm005");
+    expect(
+      found("modules/order/application/orders/dtos/response/stripe-charge.response.ts", "const money = z.string();"),
+    ).toContain("bokman/bkm005");
   });
 });
 

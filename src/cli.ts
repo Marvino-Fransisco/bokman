@@ -23,11 +23,11 @@ const USAGE = `Usage:
   bokman add database [--dry-run]
   bokman add firewall [--dry-run]
   bokman reset firewall (--all | --user <id> | --ip <address>) [--redis <url>] [--environment development] [--prefix <prefix>] [--yes]
-  bokman add aggregate <name> --module <module> [--crud [--http]] [--fields "title:string,note:string?"]
+  bokman add aggregate <name> --module <module> [--crud [--http]] [--owned] [--fields "title:string,note:string?"]
   bokman add entity <name> --module <module> --aggregate <root> [--fields "quantity:integer"]
   bokman add field <name> --module <module> --aggregate <root> --type <type> [--entity <child>]
-  bokman add command <name> --module <module> --aggregate <root> [--http | --permission]
-  bokman add query <name> --module <module> --aggregate <root> [--paged] [--http]
+  bokman add command <name> --module <module> --aggregate <root> [--http [--raw "<who dictates the reply>"] | --permission]
+  bokman add query <name> --module <module> --aggregate <root> [--paged] [--http [--file | --raw "<who dictates the reply>"]]
   bokman add controller <name> --module <module>
   bokman add test <kind> <name> --module <module>
   bokman add value-object <name> --module <module> [--aggregate <root>]
@@ -102,6 +102,9 @@ async function run(): Promise<number> {
       http: { type: "boolean" },
       permission: { type: "boolean" },
       paged: { type: "boolean" },
+      raw: { type: "string" },
+      file: { type: "boolean" },
+      owned: { type: "boolean" },
       "no-install": { type: "boolean" },
       "dry-run": { type: "boolean" },
       aggregate: { type: "string" },

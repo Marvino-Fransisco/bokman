@@ -122,7 +122,7 @@ export function addFirewall(target: string, dryRun: boolean): number {
     "set REDIS_URL and REDIS_KEY_PREFIX; the FIREWALL_* variables in firewall.options.ts change the limits",
     "create the migration for rate_limit_violations with the create-migration skill",
     "behind a proxy, set CLIENT_ADDRESS_HEADER to the header your proxy writes; without it every visitor has the address of the proxy",
-    "pass a resolver to createRequestGatePlugin to count signed-in users by their id instead of their address",
+    "pass (request) => checker.getCallerIdAsync(request) to createRequestGatePlugin to count signed-in users by their id instead of their address",
     "grant firewall.manage to the people who may list and lift bans",
   );
   return draft.commit("firewall");

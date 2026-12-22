@@ -32,18 +32,22 @@ export function addPersistence(
   kit: DatabaseKit,
   methods: RepositoryMethod[],
   columns = "",
+  owned = false,
 ): void {
   if (!draft.exists(schemaFile(x)))
     draft.create(
       schemaFile(x),
       `import { snakeCase } from "drizzle-orm/pg-core";\n\nexport const ${x.m}Schema = snakeCase.schema("${x.module.replaceAll("-", "_")}");\n`,
     );
+  const table = x.folder.replaceAll("-", "_");
+  const kept = [columns, owned ? "ownerId: text().notNull()" : ""].filter(Boolean).join(", ");
+  const imported = [owned ? "index" : "", kept ? "text" : ""].filter(Boolean).join(", ");
   draft.create(
     tableFile(x),
-    `${columns ? 'import { text } from "drizzle-orm/pg-core";\n' : ""}import { entity } from "${kit.columns}";
+    `${imported ? `import { ${imported} } from "drizzle-orm/pg-core";\n` : ""}import { entity } from "${kit.columns}";
 import { ${x.m}Schema } from "${relativeImport(tableFile(x), schemaFile(x))}";
 
-export const ${x.many}Table = ${x.m}Schema.table("${x.folder.replaceAll("-", "_")}", { ...entity${columns ? `, ${columns}` : ""} });
+export const ${x.many}Table = ${x.m}Schema.table("${table}", { ...entity${kept ? `, ${kept}` : ""} }${owned ? `, (table) => [index("ix_${table}_owner_id").on(table.ownerId)]` : ""});
 `,
   );
   draft.create(

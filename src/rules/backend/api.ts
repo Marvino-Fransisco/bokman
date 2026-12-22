@@ -1,8 +1,9 @@
 import { callee, isFunction, nameOf, returned, unwrap, walk, type Node } from "../../linter/ast";
 import { define } from "../../linter/define";
-import { isPublicApi, kebab } from "../../linter/place";
+import { apiPath, isPublicApi, kebab } from "../../linter/place";
 
 const ROUTE = /^(get|post|put|patch|delete)$/;
+const RESPONSE_HELPER = /^(apiResponses|fileResponses|rawResponses)$/;
 const isController = (base: string) => /\.controller$/.test(base);
 const isRoute = (node: Node) =>
   node.callee.type === "MemberExpression" && ROUTE.test(callee(node)) && typeof node.arguments[0]?.value === "string";
@@ -12,12 +13,13 @@ const property = (node: Node, name: string) =>
 export const apiRules = [
   define({
     id: "BKM013",
-    title: "Controllers use their resource name as prefix",
-    why: "The resource name comes from the controller name; another prefix duplicates or breaks that.",
-    fix: 'Use new Elysia({ prefix: "/<controller-name>" }).',
+    title: "Controllers are served at /<module>/<controller>",
+    why: "Every URL starts with the module and then names the controller, so a URL says who owns it and two modules never claim the same path. A controller named after its module is served at /<module>, and a controller name that starts with its module drops that part (firewall-bans in firewall is /firewall/bans). Another prefix duplicates or breaks that.",
+    fix: 'Use new Elysia({ prefix: "/<module>/<controller-name>" }), without repeating the module in the controller part, and mount the controller in the host without a prefix of its own. bokman fix writes the prefix.',
     check(scope) {
       if (!isController(scope.place.base)) return;
-      const expected = `/${kebab(scope.place.base.replace(/\.controller$/, ""))}`;
+      const name = scope.place.base.replace(/\.controller$/, "");
+      const expected = scope.place.area === "modules" ? apiPath(scope.place.module, name) : `/${kebab(name)}`;
       return {
         "NewExpression[callee.name='Elysia']"(node: Node) {
           const prefix = property(node.arguments[0], "prefix")?.value?.value;
@@ -79,27 +81,42 @@ export const apiRules = [
   }),
   define({
     id: "BKM053",
-    title: "Controller actions answer with the ApiResponse envelope",
-    why: "Every reply has the same shape, so a client parses success and failure the same way.",
-    fix: "Return apiResponses.of(value) or apiResponses.empty(), and throw an ErrorException for failures.",
+    title: "Controller actions answer through one response helper",
+    why: "A client parses every JSON reply the same way, and a file or a reply a third party dictates is named as the exception it is.",
+    fix: "Return apiResponses.of(value) or apiResponses.empty(); fileResponses.download(file) or fileResponses.inline(file) for a file; rawResponses.empty(), text or json only when a third party dictates the reply, such as a webhook, and name that party as the value of raw in the route options. Use one helper per action and throw an ErrorException for failures.",
     check(scope) {
       if (!isController(scope.place.base)) return;
       return {
         CallExpression(node: Node) {
           const action = node.arguments[1];
           if (!isRoute(node) || !isFunction(action)) return;
+          const helpers = new Set<string>();
           const inspect = (value: Node) => {
             const call = unwrap(value);
-            if (call?.type !== "CallExpression" || nameOf(call.callee.object) !== "apiResponses")
-              scope.report(value ?? action, "An action replies without the envelope.");
+            const helper = call?.type === "CallExpression" ? nameOf(call.callee.object) : "";
+            if (!RESPONSE_HELPER.test(helper))
+              return scope.report(value ?? action, "An action replies without a response helper.");
+            helpers.add(helper);
+            if (helpers.size > 1) scope.report(value, `An action mixes ${[...helpers].join(" and ")}.`);
           };
-          if (action.body.type !== "BlockStatement") return inspect(action.body);
+          const mark = property(node.arguments[2], "raw");
+          const markRaw = () => {
+            if (helpers.has("rawResponses") && !mark)
+              scope.report(node.arguments[0], "A raw reply is not declared with raw in the route options.");
+            if (mark && helpers.size > 0 && !helpers.has("rawResponses"))
+              scope.report(mark, "The route declares raw, but its action does not reply with rawResponses.");
+          };
+          if (action.body.type !== "BlockStatement") {
+            inspect(action.body);
+            return markRaw();
+          }
           if (!returned(action)) inspect(undefined);
           walk(action.body, (item) => {
-            if (isFunction(item)) return false;
+            if (item !== action.body && isFunction(item)) return false;
             if (item.type === "ReturnStatement") inspect(item.argument);
             return;
           });
+          markRaw();
         },
       };
     },
