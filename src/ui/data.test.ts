@@ -5,6 +5,7 @@ import { Command } from "./components/command";
 import { DataTable } from "./components/data-table";
 import { compareCells } from "./components/data-table/resolver";
 import { Pagination } from "./components/pagination";
+import { Table } from "./components/table";
 
 test("command exposes grouped options and shortcut labels", () => {
   const html = render(
@@ -14,6 +15,10 @@ test("command exposes grouped options and shortcut labels", () => {
   for (const word of ["combobox", "listbox", "File", "Export", "⌘E"]) {
     expect(html).toContain(word);
   }
+});
+
+test("a table keeps visually hidden labels inside its scroll area", () => {
+  expect(render(h(Table, { "aria-label": "Yields" }))).toContain('class="relative w-full overflow-x-auto"');
 });
 
 test("table renders first page and selection controls", () => {

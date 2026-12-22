@@ -1,5 +1,9 @@
 # bokman-ui changelog
 
+## Unreleased
+
+- `Table` no longer makes the page scroll sideways when a header holds a visually hidden label such as `sr-only`. The label now stays inside the table's own scroll area.
+
 ## 0.7.0 — Mobile-first layouts and a resizable sidebar
 
 ### Phones and tablets

@@ -38,3 +38,27 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const HiddenColumnLabel: Story = {
+  args: {
+    className: "min-w-[56rem]",
+    children: (
+      <>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Bond</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>2 years</TableCell>
+            <TableCell>Remove</TableCell>
+          </TableRow>
+        </TableBody>
+      </>
+    ),
+  },
+};
