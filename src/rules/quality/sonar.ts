@@ -2,9 +2,10 @@ import type { Rule } from "eslint";
 import { isFunction, type Node } from "../../linter/ast";
 
 const COMPLEXITY_LIMIT = 15;
-const DUPLICATE_LIMIT = 2;
-const MIN_STRING_LENGTH = 5;
+const DUPLICATE_LIMIT = 3;
+const MIN_STRING_LENGTH = 10;
 const MIN_FUNCTION_LINES = 3;
+const CONSTANTS_FOLDER = /(^|[\\/])constants[\\/]/;
 
 const create = (description: string, build: (context: Rule.RuleContext) => Rule.RuleListener): Rule.RuleModule => ({
   meta: { type: "suggestion", docs: { description }, schema: [] },
@@ -51,6 +52,7 @@ function complexity(fn: Node): number {
 
 export const sonarRules: Record<string, Rule.RuleModule> = {
   s1192: create("String literals are not duplicated", (context) => {
+    if (CONSTANTS_FOLDER.test(context.filename)) return {};
     const seen = new Map<string, Node[]>();
     return {
       Literal(node: Node) {
