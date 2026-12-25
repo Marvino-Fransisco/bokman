@@ -11,6 +11,7 @@ export type Settings = {
   aliases: Record<string, string>;
   irregularPlurals: Record<string, string>;
   highRiskNames: string[];
+  technicalModules: string[];
 };
 
 export type Import = {

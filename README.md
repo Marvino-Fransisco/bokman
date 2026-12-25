@@ -18,7 +18,7 @@ bokman setup
 
 | Folder | What setup does |
 | --- | --- |
-| Empty | Writes a running Elysia API with the shared kernel, the HTTP platform and tests, and turns the rules on in `strict` mode |
+| Empty | Writes a running Elysia API with the shared kernel, the HTTP pipeline of the host and tests, and turns the rules on in `strict` mode |
 | Existing project | Keeps your files and source, and turns the rules on in `report` mode |
 
 In a terminal, setup checks your machine, lets you choose what to set up, counts what each group of rules would report, shows the plan and asks before it writes. With `--yes`, in CI or started by an agent it asks nothing and uses the options:
@@ -58,12 +58,12 @@ Running setup again updates the skills and keeps the ones you edited, unless you
 | `bokman fix [dir]` | Applies the safe automatic fixes |
 | `bokman fix async [dir]` | Renames promise-returning functions to end with `Async`, with their callers |
 | `bokman add module <name> --aggregate <root>` | Writes a module with its first aggregate and tests |
-| `bokman add database` | Adds the Drizzle and PostgreSQL platform |
-| `bokman add firewall` | Adds the Firewall module: rate limits, a limit on running requests and growing bans in Redis, the ban history in PostgreSQL, and endpoints to list and lift bans. Needs Bun and `bokman add database` |
+| `bokman add database` | Adds the technical module `modules/persistence`: Drizzle, PostgreSQL and the unit of work |
+| `bokman add firewall` | Adds the Firewall module and the technical module `modules/key-value` (Redis): rate limits, a limit on running requests and growing bans in Redis, the ban history in PostgreSQL, and endpoints to list and lift bans. Needs Bun and `bokman add database` |
 | `bokman reset firewall --ip <address>` | Clears the counters, bans and strikes of one visitor (`--user <id>`) or of everybody (`--all`). Only in development and only on a local Redis |
 | `bokman add <kind> <name> --module <module>` | Writes and wires an aggregate (`--crud --http`), field, entity, value-object, domain-service, command, query, controller, worker, test or provider type; see `src/skills/scaffold` |
 | `bokman format [dir]` | Formats with Prettier and puts a blank line between the steps of a function; `bokman check` fails on unformatted files when the project has a Prettier config |
-| `bokman add kernel` | Adds the shared kernel and HTTP platform to an existing project |
+| `bokman add kernel` | Adds the shared kernel and the HTTP pipeline of the API host to an existing project |
 | `bokman fix structure [dir] --plan` | Proposes where every file of an older layout belongs, in `bokman.structure.json` |
 | `bokman fix structure [dir]` | Applies the edited plan: moves files with Git, rewrites imports and removes barrels |
 | `bokman list`, `bokman explain <BKMnnn>` | Shows the rules |
@@ -144,19 +144,20 @@ Each group takes `off`, `report` (warnings) or `strict` (errors, the default). I
 
 | Option | Meaning |
 | --- | --- |
-| `root` | The project folder. `modules`, `platform`, `shared-kernel` and `hosts` are in its `src`, or directly in it when an older project has them there |
+| `root` | The project folder. `modules`, `shared-kernel` and `hosts` are in its `src`, or directly in it when an older project has them there |
 | `aliases` | Import prefixes, default `{ "@/": "" }`, which starts at the folder that holds `modules` |
 | `irregularPlurals` | Aggregate names such as `{ person: "people" }` |
 | `highRiskNames` | Extra entity property names that need a value object |
+| `technicalModules` | Modules that offer one capability and hold its connection, default `persistence`, `key-value`, `caching`, `messaging`, `email`, `object-storage`. They know no business module, and only an adapter in `infrastructure` calls them, through their `api/public` |
 | `ignores` | Extra ignored globs |
 
 ## Layout
 
 ```text
 src/
-  hosts/                                  compose the modules
-  shared-kernel/{domain,application,modules}
-  platform/<capability>/<part>
+  hosts/<host>/                           compose the modules; http/ holds the HTTP pipeline
+  shared-kernel/{domain,application,modules}   modules/ holds what entry points share (http, time)
+  modules/<technical module>/{api/public,infrastructure/<technology>}
   modules/<module>/
     <module>.module-definition.ts
     domain/<aggregates>/<root>.entity.ts, <root>-repository.ts

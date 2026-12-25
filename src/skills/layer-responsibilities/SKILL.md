@@ -7,7 +7,9 @@ description: Decide where validation, logic, DTOs, mappers and enums belong (API
 
 A module holds everything it needs: `domain`, `application`, `infrastructure` and `api`. `api/public` is the only way in: other modules, its controllers and its workers call it, never handlers, entities or adapters.
 
-`src` has `hosts` (compose the modules), `shared-kernel` (building blocks without technology), `platform` (generic parts that know no module, one folder per capability) and `modules`. `tests` is beside `src`. An older project has the four folders at its root; keep them there.
+`src` has `hosts` (compose the modules and hold the HTTP pipeline in `hosts/<host>/http`), `shared-kernel` (building blocks without technology, and in `shared-kernel/modules` what the entry points of every module share, such as access policies and the response helpers) and `modules` (business modules and technical modules). `tests` is beside `src`. An older project has the three folders at its root; keep them there. There is no `platform`, `shared` or `common` folder (BKM028, BKM037).
+
+A technical module offers one capability and holds its connection: `persistence` (PostgreSQL, transactions), `key-value` (Redis), and `caching`, `messaging`, `email` and `object-storage` when the project adds them. The names are the `technicalModules` option of the config. It knows no business module (BKM087). Only an adapter in the `infrastructure` of a business module calls it, through its `api/public` (BKM027, BKM050): a handler takes an outbound contract named after its own need and never a connection. A call to another business module inside `unitOfWork.runAsync` needs a member the owner declared as `JoinsCallerTransaction<…>` (BKM088).
 
 ## Folders
 

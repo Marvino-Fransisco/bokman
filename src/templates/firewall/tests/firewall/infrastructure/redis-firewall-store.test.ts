@@ -5,8 +5,8 @@ import { createRedisFirewallStore } from "@/modules/firewall/infrastructure/redi
 import {
   createRedisConnectionAsync,
   type RedisConnection,
-} from "@/platform/caching/redis/redis.connection";
-import { createSystemClock } from "@/platform/time/system-clock";
+} from "@/modules/key-value/api/public/redis-connection";
+import { createSystemClock } from "@/shared-kernel/modules/time/system-clock";
 
 const url = process.env["TEST_REDIS_URL"];
 

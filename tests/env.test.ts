@@ -43,7 +43,7 @@ describe("check env", () => {
       project({
         "src/hosts/api/main.ts":
           '// OLD_TOKEN was read here\nconst a = process.env.API_KEY;\nconst b = process.env["API_URL"];\nconst { MODE } = process.env;\n',
-        "src/platform/http/configurations/http.options.ts": "const schema = z.object({ PORT: z.coerce.number() });\n",
+        "src/hosts/api/http/configurations/http.options.ts": "const schema = z.object({ PORT: z.coerce.number() });\n",
         "tests/a.test.ts": "const url = process.env.TEST_DATABASE_URL;\n",
         "docker-compose.yml": '# GONE_PORT\nports: ["${POSTGRES_PORT:-5432}:5432"]\n',
         "README.md": "OLD_TOKEN\n",
@@ -82,9 +82,9 @@ describe("check env", () => {
   test("--list shows every variable with its type, default and rules, and leaves .env closed", () => {
     const text = run(
       project({
-        "src/platform/http/constants/http.ts":
+        "src/hosts/api/http/constants/http.ts":
           'export const DEFAULT_PORT = 3_000;\nexport const MODES = ["Open", "Closed"] as const;\n',
-        "src/platform/http/configurations/http.options.ts": `
+        "src/hosts/api/http/configurations/http.options.ts": `
           const whole = z.coerce.number().int();
           const schema = z.object({
             PORT: whole.min(1).max(65_535).default(DEFAULT_PORT),

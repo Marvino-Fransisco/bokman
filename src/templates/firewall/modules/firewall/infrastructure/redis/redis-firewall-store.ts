@@ -1,4 +1,4 @@
-import type { RedisConnection } from "@/platform/caching/redis/redis.connection";
+import type { RedisConnection } from "@/modules/key-value/api/public/redis-connection";
 import type { Clock } from "@/shared-kernel/application/contracts/outbound/clock";
 import type { FirewallStore } from "../../application/common/contracts/outbound/firewall-store";
 import {

@@ -49,7 +49,11 @@ export const domainRules = [
       if (!isEntity(scope.place) || scope.place.area !== "modules") return;
       const name = pascal(scope.place.base.replace(/\.entity$/, ""));
       const type = scope.declarations.find((item) => item.name === name);
-      if (type && !typeNames(type.node).includes("BaseEntity") && nameOf(type.node.superClass) !== "BaseEntity")
+      if (
+        type &&
+        !typeNames(type.node).some((item) => /^(Base|External)Entity$/.test(item)) &&
+        !/^(Base|External)Entity$/.test(nameOf(type.node.superClass))
+      )
         scope.report(type.node, `'${name}' does not extend BaseEntity.`);
     },
   }),

@@ -1,9 +1,9 @@
 import { defineConfig } from "drizzle-kit";
-import { readDatabaseOptions } from "./platform/persistence/configurations/database.options";
+import { readDatabaseOptions } from "./modules/persistence/infrastructure/postgresql/configurations/database.options";
 
 export default defineConfig({
   dialect: "postgresql",
-  out: "./platform/persistence/migrations",
+  out: "./modules/persistence/infrastructure/postgresql/migrations",
   schema: [
     "./modules/*/infrastructure/postgresql/**/*.schema.ts",
     "./modules/*/infrastructure/postgresql/**/*.enum.ts",

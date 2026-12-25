@@ -50,6 +50,22 @@ describe("a project with its code in src", () => {
       expect(idsOf(lint(inSource(good)))).not.toContain(rule);
     });
   }
+  test("a platform folder is reported, and a technical module is called only by adapters", () => {
+    expect(idsOf(lint({ path: "src/platform/http/a.ts", code: "export {};" }))).toEqual(
+      expect.arrayContaining(["bokman/bkm028", "bokman/bkm037"]),
+    );
+    const uses = (path: string, source: string) =>
+      idsOf(lint({ path, code: `import { a } from "${source}";` })).filter((id) => /bkm0(27|50)/.test(id));
+    const database = "@/modules/persistence/api/public/database";
+    expect(uses("src/modules/order/infrastructure/postgresql/orders/repositories/a.ts", database)).toEqual([]);
+    expect(uses("src/modules/order/application/orders/commands/a.handler.ts", database)).toContain("bokman/bkm027");
+    expect(
+      uses(
+        "src/modules/order/infrastructure/postgresql/orders/repositories/a.ts",
+        "@/modules/persistence/infrastructure/postgresql/configurations/database.options",
+      ),
+    ).toEqual(expect.arrayContaining(["bokman/bkm027", "bokman/bkm050"]));
+  });
   test("a file beside the four folders has no place", () => {
     expect(idsOf(lint({ path: "src/helpers/a.ts", code: "export {};" }))).toContain("bokman/bkm028");
     expect(idsOf(lint({ path: "src/a.ts", code: "export {};" }))).toContain("bokman/bkm028");
@@ -57,13 +73,13 @@ describe("a project with its code in src", () => {
 });
 
 describe("options schemas", () => {
-  const found = (code: string, path = "platform/http/configurations/http.options.ts") =>
+  const found = (code: string, path = "hosts/api/http/configurations/http.options.ts") =>
     idsOf(lint({ path, code })).filter((id) => id === "bokman/bkm077");
   test("each check that always passes is reported, only in options", () => {
     for (const value of ["z.string()", "z.coerce.string().min(1)", "z.coerce.boolean()", "z.url().catch('a')"])
       expect(found(`const schema = z.object({ A: ${value} });`)).toHaveLength(1);
     expect(found("const load = () => read().catch(() => 1);")).toEqual([]);
-    expect(found("const schema = z.object({ A: z.string() });", "platform/http/a.ts")).toEqual([]);
+    expect(found("const schema = z.object({ A: z.string() });", "hosts/api/http/a.ts")).toEqual([]);
   });
 });
 
@@ -81,7 +97,7 @@ describe("drizzle and zod styles", () => {
   test("snakeCase.table is checked like pgTable", () => {
     const bad = idsOf(
       lint({
-        path: "platform/persistence/order.schema.ts",
+        path: "modules/order/infrastructure/order.schema.ts",
         code: 'export const items = snakeCase.table("order", {}, () => [check("positive", x)]);',
       }),
     );
@@ -114,26 +130,26 @@ describe("checks that share a rule", () => {
     [
       "bkm010",
       "credentials in a URI",
-      { path: "platform/http/a.ts", code: 'const url = "postgres://admin:hunter2@db/app";' },
-      { path: "platform/http/a.ts", code: 'const url = "postgres://db/app";' },
+      { path: "hosts/api/http/a.ts", code: 'const url = "postgres://admin:hunter2@db/app";' },
+      { path: "hosts/api/http/a.ts", code: 'const url = "postgres://db/app";' },
     ],
     [
       "bkm010",
       "a password in a connection string",
-      { path: "platform/http/a.ts", code: 'const url = "Host=db;Password=hunter2";' },
-      { path: "platform/http/a.ts", code: 'const url = "Host=db";' },
+      { path: "hosts/api/http/a.ts", code: 'const url = "Host=db;Password=hunter2";' },
+      { path: "hosts/api/http/a.ts", code: 'const url = "Host=db";' },
     ],
     [
       "bkm010",
       "a private key",
-      { path: "platform/http/a.ts", code: "const pem = `-----BEGIN RSA PRIVATE KEY-----`;" },
-      { path: "platform/http/a.ts", code: "const pem = `-----BEGIN CERTIFICATE-----`;" },
+      { path: "hosts/api/http/a.ts", code: "const pem = `-----BEGIN RSA PRIVATE KEY-----`;" },
+      { path: "hosts/api/http/a.ts", code: "const pem = `-----BEGIN CERTIFICATE-----`;" },
     ],
     [
       "bkm024",
       "literals in the http kit",
-      { path: "platform/http/a.ts", code: 'run("text");' },
-      { path: "platform/jobs/a.ts", code: 'run("text");' },
+      { path: "hosts/api/http/a.ts", code: 'run("text");' },
+      { path: "hosts/worker/a.ts", code: 'run("text");' },
     ],
     [
       "bkm027",
@@ -153,7 +169,7 @@ describe("checks that share a rule", () => {
       "bkm027",
       "a technology in the shared kernel",
       { path: "shared-kernel/application/a.ts", code: 'import { sql } from "drizzle-orm";' },
-      { path: "platform/persistence/a.ts", code: 'import { sql } from "drizzle-orm";' },
+      { path: "modules/persistence/api/public/a.ts", code: 'import { sql } from "drizzle-orm";' },
     ],
     [
       "bkm027",
@@ -405,8 +421,8 @@ describe("checks that share a rule", () => {
     [
       "ca2254",
       "a log message built at runtime",
-      { path: "platform/jobs/a.ts", code: "logger.info(`Order ${id} failed`);" },
-      { path: "platform/jobs/a.ts", code: 'logger.info({ id }, "Order failed");' },
+      { path: "hosts/worker/a.ts", code: "logger.info(`Order ${id} failed`);" },
+      { path: "hosts/worker/a.ts", code: 'logger.info({ id }, "Order failed");' },
     ],
   ];
   for (const [rule, name, bad, good] of samples) {
@@ -439,8 +455,8 @@ describe("sonar rules", () => {
   };
   for (const [id, [bad, good]] of Object.entries(samples)) {
     test(id, () => {
-      expect(idsOf(lint({ path: "platform/http/a.ts", code: bad }))).toContain(id);
-      expect(idsOf(lint({ path: "platform/http/a.ts", code: good }))).not.toContain(id);
+      expect(idsOf(lint({ path: "hosts/api/http/a.ts", code: bad }))).toContain(id);
+      expect(idsOf(lint({ path: "hosts/api/http/a.ts", code: good }))).not.toContain(id);
     });
   }
 });
@@ -460,7 +476,7 @@ describe("duplicate strings", () => {
     ).toContain("bokman/s1192");
   });
   test("two uses, and strings under ten characters, are allowed as in SonarQube", () => {
-    const run = (code: string) => idsOf(lint({ path: "platform/http/a.ts", code }));
+    const run = (code: string) => idsOf(lint({ path: "hosts/api/http/a.ts", code }));
     expect(run('run("hello world"); go("hello world");')).not.toContain("bokman/s1192");
     expect(run('run("fulfilled"); go("fulfilled"); stop("fulfilled");')).not.toContain("bokman/s1192");
   });
@@ -528,7 +544,7 @@ describe("modes", () => {
   test("report warns, strict fails and off is silent", () => {
     const run = (architecture: "off" | "report" | "strict") =>
       new Linter({ cwd: base })
-        .verify("// note", bokman({ root: base, architecture }), { filename: path.join(base, "platform/http/a.ts") })
+        .verify("// note", bokman({ root: base, architecture }), { filename: path.join(base, "hosts/api/http/a.ts") })
         .map((message) => message.severity);
     expect(run("report")).toEqual([1]);
     expect(run("strict")).toEqual([2]);

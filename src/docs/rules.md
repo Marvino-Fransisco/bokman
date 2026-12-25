@@ -160,7 +160,7 @@
 
 **Why:** A type is found from its kind.
 
-**Fix:** Move it: constants to constants, enums to enumerations, controllers to api/http/controllers, and code to modules, platform, shared-kernel or hosts.
+**Fix:** Move it: constants to constants, enums to enumerations, controllers to api/http/controllers, and code to modules, shared-kernel or hosts. A platform folder becomes technical modules (connections and providers), the hosts (the HTTP pipeline) and shared-kernel/modules (what entry points share).
 
 ## BKM029: DTOs are used only on their own hop
 
@@ -210,11 +210,11 @@
 
 **Fix:** Delete the outer enum and use the inner one.
 
-## BKM037: Infrastructure and platform folders follow the standard layout
+## BKM037: Infrastructure folders follow the standard layout
 
 **Why:** An adapter is found from its module, technology and aggregate.
 
-**Fix:** Use infrastructure/<technology>/<aggregate>/{configurations,constants,enumerations,queries,repositories,scripts,sql} or platform/<capability>/<part>.
+**Fix:** Use infrastructure/<technology>/<aggregate>/{configurations,constants,enumerations,queries,repositories,scripts,sql}. A project has no platform folder: a connection or provider is a technical module in modules, and the HTTP pipeline belongs to its host.
 
 ## BKM038: Modules do not declare exceptions
 
@@ -292,7 +292,7 @@
 
 **Why:** An adapter that reaches another module bypasses its public API.
 
-**Fix:** Split the adapter per module, or call the other module through api/public from a handler.
+**Fix:** Split the adapter per module, or call the other module through api/public from a handler. An adapter may call the api/public of a technical module.
 
 ## BKM051: Controllers receive their dependencies through their factory
 
@@ -304,7 +304,7 @@
 
 **Why:** A test is found from its subject.
 
-**Fix:** Use tests/<module>/{domain,application,infrastructure,api/public,api/http,api/workers,integration}/<subject>.test.ts, tests/platform/<capability> or tests/shared-kernel/<layer>.
+**Fix:** Use tests/<module>/{domain,application,infrastructure,api/public,api/http,api/workers,integration}/<subject>.test.ts, tests/hosts/<host> or tests/shared-kernel/<layer>.
 
 ## BKM053: Controller actions answer through one response helper
 
@@ -348,15 +348,9 @@
 
 **Fix:** Add the invariant, normalization or behavior the value needs, or use the primitive.
 
-## BKM060: Text search goes through fuzzySearch
+## BKM061: Every column searched by trigram similarity has a trigram index
 
-**Why:** A hand-written like ranks nothing, misses typos and escapes wildcards differently in every query.
-
-**Fix:** Use fuzzySearch from platform/persistence.
-
-## BKM061: Every fuzzySearch column has a trigram index
-
-**Why:** Partial matching without a gin_trgm_ops index scans the whole table.
+**Why:** A similarity search without a gin_trgm_ops index scans the whole table.
 
 **Fix:** Add a gin index with gin_trgm_ops for the column in its schema.
 
@@ -467,6 +461,66 @@
 **Why:** An interface in api/public is what a module offers: others call it and its own module implements it. When another module implements it, the two depend on each other without an import showing it.
 
 **Fix:** Let the module that owned the interface publish a message that the other one handles, move shared logic to a module below both, or move the flow to a module above both. Contracts of the shared kernel may be implemented.
+
+## BKM080: A column keeps the name of its property
+
+**Why:** A column under another name has to be looked up in the schema every time a query, an index or a migration names it.
+
+**Fix:** Remove the name from the column so it follows the property, or rename the column in a migration.
+
+## BKM081: Outbound contracts are named after their role
+
+**Why:** Port says where an interface sits, not what it does; a role such as Store, Reader, Gateway, Queue or Sender tells a handler what it gets.
+
+**Fix:** Rename the contract after its role, such as PaymentGateway or ReceiptStore, with its file.
+
+## BKM082: Outbound contracts declare only methods
+
+**Why:** A property on a contract is state an adapter has to keep, and a caller cannot await or cancel it.
+
+**Fix:** Turn the property into a method, or move the data to a DTO the method returns.
+
+## BKM083: Every outbound contract is used by its module
+
+**Why:** A contract only infrastructure knows is no contract: nothing in the module depends on it, so it is dead code or a second way around the handlers.
+
+**Fix:** Let a handler take the contract, or remove it with its adapter.
+
+## BKM084: A serializers folder of a provider only reads and writes its wire format
+
+**Why:** Mapping hidden in a serializer is not found where mappers are, and a wire format mixed with mapping changes for two reasons.
+
+**Fix:** Keep serialize…, deserialize…, parse…, encode… and decode… functions in v<N>/serializers and move to<Target> functions to v<N>/mappers.
+
+## BKM085: An external entity keeps the id of its source
+
+**Why:** A copy of a record another system owns is found again by the id of that system; an id made here breaks the link.
+
+**Fix:** Take id as a parameter of create<Name> and pass it on unchanged.
+
+## BKM086: Repositories store the id and the audit stamps the entity carries
+
+**Why:** An id, a creation date or a deletion date written by a repository is a change the root never made, so its rules and its events are skipped.
+
+**Fix:** Set the value in a function of the root and store what the entity holds, such as deletedAt: order.deletedAt.
+
+## BKM087: A technical module uses no business module
+
+**Why:** A technical module offers one capability to every module; when it knows a business module, the two depend on each other and the capability cannot be reused.
+
+**Fix:** Use the shared kernel or the api/public of another technical module, and let the business module call the technical one from its infrastructure.
+
+## BKM088: A transaction calls another module only where that module joins it
+
+**Why:** A call that opens its own connection commits or fails apart from the transaction around it, and half of the work stays when the other half is rolled back.
+
+**Fix:** Let the owner declare the member as JoinsCallerTransaction<…> in its api/public after checking that it really uses the caller's transaction, or make the call before or after the transaction. Never remove or split a transaction to pass this rule.
+
+## BKM089: An enumeration is stored by the name of its member
+
+**Why:** A number in a column means nothing without the code, and it changes meaning when a member is inserted or reordered.
+
+**Fix:** Declare the members as text, such as ["Draft", "Paid"] as const or Draft = "Draft", and store the column as text; a column that holds numbers needs a migration that also rewrites the rows.
 
 ## BKU001: A component folder is complete
 

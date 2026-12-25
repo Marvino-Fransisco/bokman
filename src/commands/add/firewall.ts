@@ -21,9 +21,9 @@ const MANUAL = [
 
 const adapt = (text: string, kit: DatabaseKit) =>
   text
-    .replaceAll("@/platform/persistence/postgresql/postgres.connection", kit.database)
-    .replaceAll("@/platform/persistence/drizzle-unit-of-work", kit.connection)
-    .replaceAll("@/platform/persistence/configurations/entity.schema", kit.columns);
+    .replaceAll("@/modules/persistence/api/public/database", kit.database)
+    .replaceAll("@/modules/persistence/api/public/unit-of-work", kit.connection)
+    .replaceAll("@/modules/persistence/api/public/entity-columns", kit.columns);
 
 function statementOf(text: string): { call: ts.CallExpression; statement: ts.ExpressionStatement } | undefined {
   const call = find(parse(text), isCallTo("createApi")) as ts.CallExpression | undefined;
@@ -73,18 +73,18 @@ startViolationHistory(
     ...(db
       ? []
       : ([
-          ["createPostgresConnection", "@/platform/persistence/postgresql/postgres.connection"],
-          ["readDatabaseOptions", "@/platform/persistence/configurations/database.options"],
+          ["createPostgresConnection", "@/modules/persistence/api/public/database"],
+          ["readDatabaseOptions", "@/modules/persistence/infrastructure/postgresql/configurations/database.options"],
         ] as [string, string][])),
-    ...(clock ? [] : ([["createSystemClock", "@/platform/time/system-clock"]] as [string, string][])),
+    ...(clock ? [] : ([["createSystemClock", "@/shared-kernel/modules/time/system-clock"]] as [string, string][])),
     ["Elysia", "elysia"],
-    ["createRedisConnectionAsync", "@/platform/caching/redis/redis.connection"],
-    ["readRedisOptions", "@/platform/caching/redis/configurations/redis.options"],
+    ["createRedisConnectionAsync", "@/modules/key-value/api/public/redis-connection"],
+    ["readRedisOptions", "@/modules/key-value/infrastructure/redis/configurations/redis.options"],
     ["composeFirewallModule", "@/modules/firewall/infrastructure/firewall.registration"],
     ["readFirewallOptions", "@/modules/firewall/infrastructure/redis/configurations/firewall.options"],
     ["createFirewallGate", "@/modules/firewall/api/http/firewall.gate"],
-    ["createRequestGatePlugin", "@/platform/http/request-gate.plugin"],
-    ["readRequestGateOptions", "@/platform/http/configurations/request-gate.options"],
+    ["createRequestGatePlugin", "@/hosts/api/http/request-gate.plugin"],
+    ["readRequestGateOptions", "@/hosts/api/http/configurations/request-gate.options"],
     ["startViolationHistory", `@/${HOST.slice(0, -3)}`],
   ];
   draft.set(
@@ -97,13 +97,13 @@ startViolationHistory(
 export function addFirewall(target: string, dryRun: boolean): number {
   const draft = new Draft(target, dryRun);
   const kit = databaseKit(draft);
-  if (!draft.exists("platform/http/access.ts"))
-    throw new UsageError("This project has no bokman platform; run bokman add kernel first");
+  if (!draft.exists("shared-kernel/modules/http/access.ts"))
+    throw new UsageError("This project has no shared-kernel/modules/http; run bokman add kernel first");
   if (!kit) throw new UsageError("The firewall keeps its ban history in PostgreSQL; run bokman add database first");
   if (draft.files("modules/firewall").length > 0)
     throw new UsageError(`${draft.at("modules/firewall")} already exists`);
   const files = filesBelow(SOURCE).map((file) => file.split(path.sep).join("/"));
-  const standard = kit.database === "@/platform/persistence/postgresql/postgres.connection";
+  const standard = kit.database === "@/modules/persistence/api/public/database";
   for (const file of files.filter((item) => item !== HOST && !draft.exists(item)))
     draft.create(file, adapt(readFileSync(path.join(SOURCE, file), "utf8"), kit));
   const host = protect(draft, standard);

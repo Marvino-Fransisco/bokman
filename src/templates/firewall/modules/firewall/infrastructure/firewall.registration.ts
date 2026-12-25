@@ -1,6 +1,6 @@
-import type { RedisConnection } from "@/platform/caching/redis/redis.connection";
-import { createDrizzleUnitOfWork } from "@/platform/persistence/drizzle-unit-of-work";
-import type { Database } from "@/platform/persistence/postgresql/postgres.connection";
+import type { RedisConnection } from "@/modules/key-value/api/public/redis-connection";
+import { createDrizzleUnitOfWork } from "@/modules/persistence/api/public/unit-of-work";
+import type { Database } from "@/modules/persistence/api/public/database";
 import type { Clock } from "@/shared-kernel/application/contracts/outbound/clock";
 import type { FirewallModule } from "../api/public/firewall-module";
 import type { FirewallWorkerModule } from "../api/public/firewall-worker-module";

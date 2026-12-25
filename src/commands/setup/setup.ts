@@ -104,7 +104,7 @@ function bootstrap(plan: Plan, formatted: boolean): void {
 export const hasKernel = (plan: Plan) => plan.exists("shared-kernel/application/contracts/outbound/unit-of-work.ts");
 
 const rooted = (text: string, plan: Plan) =>
-  text.replace(/"\.\/((?:modules|platform)\/)/g, (_, folder: string) => `"./${plan.at(folder)}`);
+  text.replace(/"\.\/(modules\/)/g, (_, folder: string) => `"./${plan.at(folder)}`);
 
 function databaseFiles(plan: Plan): void {
   const source = path.join(packageRoot, "src", "templates", "database");
@@ -135,14 +135,14 @@ export function addDatabase(target: string, dryRun: boolean): number {
 export function addKernel(target: string, dryRun: boolean): number {
   const plan = new Plan(path.resolve(target), dryRun);
   const source = path.join(packageRoot, "src", "templates", "project");
-  for (const file of filesBelow(source).filter((item) => /^(shared-kernel|platform)\//.test(item)))
+  for (const file of filesBelow(source).filter((item) => /^(shared-kernel|hosts\/api\/http)\//.test(item)))
     plan.create(file, readFileSync(path.join(source, file), "utf8"));
   if (plan.exists("package.json"))
     plan.json("package.json", (value: Manifest) => {
       value.dependencies = { ...KERNEL_PACKAGES, ...value.dependencies };
     });
   console.log(
-    `${dryRun ? "PLAN" : "CREATED"} shared kernel and platform\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- imports use the @/ alias, so tsconfig.json needs "paths": { "@/*": ["./${plan.source ? `${plan.source}/` : ""}*"] }`,
+    `${dryRun ? "PLAN" : "CREATED"} shared kernel and HTTP pipeline\n${plan.lines.join("\n")}\nNext:\n- ${manager(plan.target)} install\n- imports use the @/ alias, so tsconfig.json needs "paths": { "@/*": ["./${plan.source ? `${plan.source}/` : ""}*"] }`,
   );
   return 0;
 }

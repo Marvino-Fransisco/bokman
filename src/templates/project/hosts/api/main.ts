@@ -1,5 +1,5 @@
-import { readHttpOptions } from "@/platform/http/configurations/http.options";
-import { createDenyAllAccessChecker } from "@/platform/http/deny-all-access-checker";
+import { readHttpOptions } from "./http/configurations/http.options";
+import { createDenyAllAccessChecker } from "./http/deny-all-access-checker";
 import { createApi } from "./api";
 import { createRoutes } from "./routes";
 

@@ -42,7 +42,7 @@ export const codeOf = (x: Names) => (x.M === x.R ? x.M : `${x.M}.${x.R}`);
 export type DatabaseKit = { database: string; connection: string; columns: string };
 
 export function databaseKit(draft: Draft): DatabaseKit | undefined {
-  const files = draft.files("platform/persistence");
+  const files = draft.files("modules/persistence");
   const holding = (pattern: RegExp) =>
     files.find((file) => pattern.test(draft.read(file)))?.replace(/^(.*)\.ts$/, "@/$1");
   const database = holding(/export type Database\b/);

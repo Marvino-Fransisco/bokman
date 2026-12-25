@@ -11,7 +11,7 @@ bokman add <kind> <name> --module <module> [--dry-run]
 
 | Kind | Options | Writes |
 | --- | --- | --- |
-| `database` | no module | the Drizzle and PostgreSQL platform; do this before adding modules that store data |
+| `database` | no module | the technical module `modules/persistence` (Drizzle and PostgreSQL); do this before adding modules that store data |
 | `aggregate` | `[--fields …] [--crud [--http]] [--owned]` | root, errors, repository contract, table and repository; `--crud` adds create, update, delete, get and a paged search with a passing test; `--owned` makes every row belong to its caller |
 | `field` | `--aggregate <root> --type <type> [--entity <child>]` | one more property: entity, `create`, column, and for a CRUD root the update, requests, response, mapper, queries and endpoint body |
 | `entity` | `--aggregate <root> [--fields …]` | a child in `entities`; only the root creates and changes it |

@@ -19,9 +19,11 @@ export type BokmanOptions = {
   aliases?: Record<string, string>;
   irregularPlurals?: Record<string, string>;
   highRiskNames?: string[];
+  technicalModules?: string[];
   ignores?: string[];
 };
 
+export const TECHNICAL_MODULES = ["persistence", "key-value", "caching", "messaging", "email", "object-storage"];
 const SEVERITY = { off: "off", report: "warn", strict: "error" } as const;
 const MAX_DEPTH = 3;
 const MAX_FUNCTION_LINES = 80;
@@ -47,6 +49,7 @@ const settingsOf = (options: BokmanOptions): Settings => ({
   aliases: options.aliases ?? { "@/": "" },
   irregularPlurals: options.irregularPlurals ?? {},
   highRiskNames: options.highRiskNames ?? [],
+  technicalModules: options.technicalModules ?? TECHNICAL_MODULES,
 });
 
 const severities = (options: BokmanOptions) => ({

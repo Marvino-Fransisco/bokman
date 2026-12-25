@@ -1,4 +1,4 @@
-import type { RequestGate } from "@/platform/http/request-gate";
+import type { RequestGate } from "@/shared-kernel/modules/http/request-gate";
 import type { FirewallModule } from "../public/firewall-module";
 
 export function createFirewallGate(firewall: FirewallModule): RequestGate {

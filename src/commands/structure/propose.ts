@@ -161,16 +161,16 @@ export function propose(project: Project, pluralize: Pluralize): StructurePlan {
       if (roots.has(name))
         to(`modules/${home}/infrastructure/postgresql/${pluralize(name)}/configurations/${name}.schema.ts`);
       else if (home) to(`modules/${home}/infrastructure/postgresql/configurations/${name}.schema.ts`);
-      else to(`platform/persistence/configurations/${name}.schema.ts`, "shared columns, or a table without an entity?");
+      else to(`modules/persistence/infrastructure/postgresql/configurations/${name}.schema.ts`, "shared columns, or a table without an entity?");
     } else if (/\.controller\.ts$/.test(file) && businessModule(file))
       to(`modules/${businessModule(file)}/api/http/controllers/${name}.controller.ts`);
     else if (/(^|\/)workers\/[^/]+\.worker\.ts$/.test(file) && businessModule(file))
       to(`modules/${businessModule(file)}/api/workers/${name}.worker.ts`);
     else if (/^bootstrap\//.test(local)) to(`hosts/${kebab(name)}/main.ts`);
-    else if (!/^(hosts|platform|shared-kernel|tests|scripts|types)\//.test(local) && file.includes("/"))
+    else if (!/^(hosts|shared-kernel|tests|scripts|types)\//.test(local) && file.includes("/"))
       plan.review[file] = businessModule(file)
         ? `infrastructure/<technology> of the module ${businessModule(file)}`
-        : "platform/<capability>, or a module";
+        : "a technical module, a host, or a module";
   }
   return plan;
 }

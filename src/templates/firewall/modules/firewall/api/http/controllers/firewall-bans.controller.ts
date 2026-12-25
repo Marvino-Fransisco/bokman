@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
-import { type AccessPlugin, hasPermission } from "@/platform/http/access";
-import { apiResponses } from "@/platform/http/api-responses";
+import { type AccessPlugin, hasPermission } from "@/shared-kernel/modules/http/access";
+import { apiResponses } from "@/shared-kernel/modules/http/api-responses";
 import { FirewallPermissions } from "../../../application/rate-limit-violations/permissions/firewall.permissions";
 import type { FirewallModule } from "../../public/firewall-module";
 

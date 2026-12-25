@@ -300,7 +300,7 @@ export function installedComponents(plan: Plan): Component[] {
     format: [".prettierrc.json", ".prettierrc", "prettier.config.js", "prettier.config.mjs"].some((file) =>
       plan.exists(file),
     ),
-    database: plan.exists("platform/persistence/drizzle-unit-of-work.ts"),
+    database: plan.exists("modules/persistence/api/public/unit-of-work.ts"),
     hooks: hasHook(plan, "claude", "Stop") || hasHook(plan, "claude", "PreToolUse"),
     codex: hasHook(plan, "codex", "Stop") || hasHook(plan, "codex", "PreToolUse"),
     pi: hasPi(plan),

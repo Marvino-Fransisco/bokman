@@ -13,13 +13,13 @@ export type Work = {
   readers: string[];
 };
 
-const HOME = /^(?:src\/)?(modules|shared-kernel|platform)\//;
+const HOME = /^(?:src\/)?(modules|shared-kernel)\//;
 
 export function isLegacy(file: string, plan: RefactorPlan, scope: Scope): boolean {
   const home = moduleOf(file);
   return (
     !plan.modules.some((module) => module.name === home && (module.status === "done" || module === scope.module)) &&
-    !/^(?:src\/)?(shared-kernel|platform)\//.test(file)
+    !/^(?:src\/)?(shared-kernel)\//.test(file)
   );
 }
 

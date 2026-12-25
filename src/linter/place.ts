@@ -1,7 +1,7 @@
 import path from "node:path";
 import { toLogical } from "./layout";
 
-export type Area = "modules" | "platform" | "shared-kernel" | "hosts" | "tests" | "root" | "other";
+export type Area = "modules" | "shared-kernel" | "hosts" | "tests" | "root" | "other";
 
 export type Place = {
   path: string;
@@ -16,7 +16,7 @@ export type Place = {
   isTest: boolean;
 };
 
-const AREAS = new Set(["modules", "platform", "shared-kernel", "hosts", "tests"]);
+const AREAS = new Set(["modules", "shared-kernel", "hosts", "tests"]);
 
 export function locate(relative: string, source = ""): Place {
   const normalized = toLogical(relative.split(path.sep).join("/"), source);
@@ -86,6 +86,9 @@ export const dtoKind = (place: Place) => {
   return index < 0 ? "" : (place.folders[index + 1] ?? "unknown");
 };
 
+export const isHttpKit = (place: Place) =>
+  (place.area === "shared-kernel" && place.layer === "modules" && place.folders[0] === "http") ||
+  (place.area === "hosts" && place.folders[1] === "http");
 export const isRegistration = (place: Place) => /\.(registration|module-definition)$/.test(place.base);
 export const isPublicApi = (place: Place) => place.layer === "api" && place.folders[0] === "public";
 export const isEntity = (place: Place) => place.layer === "domain" && /\.entity$/.test(place.base);

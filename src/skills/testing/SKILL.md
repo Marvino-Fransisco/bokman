@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Pick the test kind for a change (domain, handler, module, repository, controller, worker, platform), and put it in the right place. Use when writing or changing tests, or after adding code that has no test yet.
+description: Pick the test kind for a change (domain, handler, module, repository, controller, worker, host), and put it in the right place. Use when writing or changing tests, or after adding code that has no test yet.
 ---
 
 # testing
@@ -15,7 +15,8 @@ Tests live in `tests`, mirror the code and hold one suite per `<subject>.test.ts
 | Route, status, envelope, file or raw reply, access | `tests/<module>/api/http`, with `app.handle(new Request(...))` |
 | Worker loop | `tests/<module>/api/workers` |
 | A use case through the public API | `tests/<module>/integration` |
-| Shared technology | `tests/platform/<capability>` |
+| HTTP pipeline of a host | `tests/hosts/<host>` |
+| Technical module | `tests/<module>/{infrastructure,api/public}` |
 | A process across hosts | `tests/e2e` |
 
 - Name a test as a sentence about behaviour, and separate arrange, act and assert with a blank line.

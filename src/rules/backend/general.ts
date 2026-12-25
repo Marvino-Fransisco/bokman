@@ -19,9 +19,17 @@ import { isOutbound, isPublicApi, isRegistration, isRepositoryContract, type Pla
 
 const SENSITIVE = /(password|secret|otp|email)|token$|^code$/i;
 const PERSISTENCE = /^(drizzle-orm|pg|postgres|bun:sql|ioredis|redis)(\/|$)/;
+const ENVIRONMENT_NAME = /^[A-Z][A-Z0-9]*(_+[A-Za-z0-9]+)+$/;
 const HTTP = /^(elysia|express|fastify|hono)(\/|$)/;
 
-function forbidden(from: Place, to: Place): string | undefined {
+function forbidden(from: Place, to: Place, technical: string[]): string | undefined {
+  if (from.area === "modules" && to.area === "modules" && technical.includes(to.module)) {
+    if (from.module === to.module) return undefined;
+    if (!isPublicApi(to)) return "A technical module is used through its api/public";
+    return technical.includes(from.module) || from.layer === "infrastructure"
+      ? undefined
+      : "Only an adapter in infrastructure calls a technical module";
+  }
   const own = to.area === "modules" && to.module === from.module;
   const kernel = to.area === "shared-kernel";
   const openDto =
@@ -29,8 +37,7 @@ function forbidden(from: Place, to: Place): string | undefined {
     to.layer === "application" &&
     to.folders.some((folder) => /^(dtos|enumerations|permissions)$/.test(folder));
   const open = isPublicApi(to) || openDto;
-  if (from.area === "shared-kernel") return kernel ? undefined : "The shared kernel uses no module and no platform";
-  if (from.area === "platform") return kernel || to.area === "platform" ? undefined : "Platform uses no module";
+  if (from.area === "shared-kernel") return kernel ? undefined : "The shared kernel uses no module and no host";
   if (from.area !== "modules") return undefined;
   if (from.layer === "domain")
     return (own && to.layer === "domain") || (kernel && to.layer === "domain")
@@ -41,20 +48,17 @@ function forbidden(from: Place, to: Place): string | undefined {
       ? undefined
       : "Application uses its own domain and application, the shared kernel and the public API of other modules";
   if (from.layer === "infrastructure")
-    return (to.area === "modules" && !own) || kernel || to.area === "platform" || (own && to.layer !== "api")
+    return (to.area === "modules" && !own) || kernel || (own && to.layer !== "api")
       ? undefined
-      : "Infrastructure uses its own domain and application, platform and the shared kernel";
+      : "Infrastructure uses its own domain and application, the shared kernel and the api/public of technical modules";
   if (isPublicApi(from))
     return kernel || (own && (isPublicApi(to) || (to.layer === "application" && !isOutbound(to))))
       ? undefined
       : "api/public uses only its own application and the shared kernel";
   if (from.layer === "api")
-    return kernel ||
-      open ||
-      (own && to.layer === "api") ||
-      (to.area === "platform" && /^(http|workers)$/.test(to.folders[0] ?? ""))
+    return kernel || open || (own && to.layer === "api")
       ? undefined
-      : "api/http and api/workers use only api/public, DTOs, the shared kernel and platform http or workers";
+      : "api/http and api/workers use only api/public, DTOs and the shared kernel";
   return undefined;
 }
 
@@ -109,7 +113,7 @@ export const generalRules = [
       const inside = place.folder === "configurations";
       if (inside && !/\.(options|schema)$/.test(place.base))
         scope.report(scope.program, `'${place.file}' is neither <name>.options.ts nor <entity>.schema.ts.`);
-      if (!inside && /^(modules|platform)$/.test(place.area))
+      if (!inside && /^(modules|hosts)$/.test(place.area))
         scope.declarations
           .filter(
             (item) =>
@@ -156,7 +160,8 @@ export const generalRules = [
           secret.test(name) &&
           literal?.type === "Literal" &&
           typeof literal.value === "string" &&
-          literal.value.length > 3
+          literal.value.length > 3 &&
+          !(scope.place.folder === "constants" && ENVIRONMENT_NAME.test(literal.value))
         )
           scope.report(node, `'${name}' has a literal value.`);
       };
@@ -244,7 +249,7 @@ export const generalRules = [
       for (const item of scope.imports) {
         const { place } = scope;
         if (item.target) {
-          const reason = isRegistration(place) ? undefined : forbidden(place, item.target);
+          const reason = isRegistration(place) ? undefined : forbidden(place, item.target, scope.settings.technicalModules);
           if (reason) scope.report(item.node, `${reason}; '${item.source}' is not allowed.`);
           else if (cycleBetween(place, item.target, scope.files(), scope.settings))
             scope.report(item.node, `This folder and the folder of '${item.source}' depend on each other.`);
@@ -253,10 +258,15 @@ export const generalRules = [
         const pure =
           /^(modules|shared-kernel)$/.test(place.area) && place.layer === "domain" && !item.source.startsWith("node:");
         const persistence =
-          PERSISTENCE.test(item.source) && place.area === "modules" && /^(application|api)$/.test(place.layer);
+          PERSISTENCE.test(item.source) &&
+          place.area === "modules" &&
+          /^(application|api)$/.test(place.layer) &&
+          !scope.settings.technicalModules.includes(place.module);
         const http =
           HTTP.test(item.source) && place.area === "modules" && /^(application|infrastructure)$/.test(place.layer);
-        const kernel = place.area === "shared-kernel" && (PERSISTENCE.test(item.source) || HTTP.test(item.source));
+        const kernel =
+          place.area === "shared-kernel" &&
+          (PERSISTENCE.test(item.source) || (HTTP.test(item.source) && place.layer !== "modules"));
         if (pure || persistence || http || kernel)
           scope.report(item.node, `Package '${item.source}' is used in ${place.layer || place.area}.`);
       }
@@ -272,13 +282,13 @@ export const generalRules = [
     id: "BKM028",
     title: "Types live in the folder their kind belongs to",
     why: "A type is found from its kind.",
-    fix: "Move it: constants to constants, enums to enumerations, controllers to api/http/controllers, and code to modules, platform, shared-kernel or hosts.",
+    fix: "Move it: constants to constants, enums to enumerations, controllers to api/http/controllers, and code to modules, shared-kernel or hosts. A platform folder becomes technical modules (connections and providers), the hosts (the HTTP pipeline) and shared-kernel/modules (what entry points share).",
     check(scope) {
       const { place } = scope;
       if (place.area === "other" && !/^(scripts|types)$/.test(place.areaName))
         return scope.report(
           scope.program,
-          `'${place.areaName}' is not one of hosts, modules, platform and shared-kernel.`,
+          `'${place.areaName}' is not one of hosts, modules and shared-kernel.`,
         );
       if (
         place.area === "modules" &&
@@ -296,7 +306,8 @@ export const generalRules = [
             ? "controllers holds only <name>.controller.ts."
             : "A controller is outside api/http/controllers.",
         );
-      if (!/^(modules|platform|shared-kernel)$/.test(place.area)) return;
+      if (!/^(modules|shared-kernel)$/.test(place.area)) return;
+      const technicalApi = scope.settings.technicalModules.includes(place.module) && isPublicApi(place);
       const contracts = new Set(
         scope.imports
           .filter((item) => item.target && (isOutbound(item.target) || isRepositoryContract(item.target)))
@@ -307,6 +318,7 @@ export const generalRules = [
         if (
           place.area === "modules" &&
           place.layer !== "infrastructure" &&
+          !technicalApi &&
           contract !== "Query" &&
           contracts.has(contract)
         )
@@ -334,12 +346,12 @@ export const generalRules = [
     id: "BKM052",
     title: "Tests mirror the code they test, one suite per file",
     why: "A test is found from its subject.",
-    fix: "Use tests/<module>/{domain,application,infrastructure,api/public,api/http,api/workers,integration}/<subject>.test.ts, tests/platform/<capability> or tests/shared-kernel/<layer>.",
+    fix: "Use tests/<module>/{domain,application,infrastructure,api/public,api/http,api/workers,integration}/<subject>.test.ts, tests/hosts/<host> or tests/shared-kernel/<layer>.",
     tests: true,
     check(scope) {
       if (!/\.(test|spec)$/.test(scope.place.base)) return;
       const allowed =
-        /^tests\/(platform\/[^/]+|shared-kernel\/(domain|application|modules|integration)|e2e|[^/]+\/(domain|application|infrastructure|api\/(public|http|workers)|integration))\/[^/]+$/;
+        /^tests\/(hosts\/[^/]+|shared-kernel\/(domain|application|modules|integration)|e2e|[^/]+\/(domain|application|infrastructure|api\/(public|http|workers)|integration))\/[^/]+$/;
       if (!allowed.test(scope.place.path))
         scope.report(scope.program, `'${scope.place.path}' does not mirror the code.`);
       const suites = scope.program.body.filter(

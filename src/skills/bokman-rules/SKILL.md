@@ -48,7 +48,7 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM034](rules/BKM034.md) | Entities extend BaseEntity |
 | [BKM035](rules/BKM035.md) | One enum per file |
 | [BKM036](rules/BKM036.md) | Use the enum from the innermost layer |
-| [BKM037](rules/BKM037.md) | Infrastructure and platform folders follow the standard layout |
+| [BKM037](rules/BKM037.md) | Infrastructure folders follow the standard layout |
 | [BKM038](rules/BKM038.md) | Modules do not declare exceptions |
 | [BKM039](rules/BKM039.md) | Domain errors are grouped by concept in an errors folder |
 | [BKM040](rules/BKM040.md) | Tables are exported as <tableName>Table and live in the Postgres schema of their module |
@@ -71,8 +71,7 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM057](rules/BKM057.md) | Log messages carry no passwords, tokens, secrets, codes or emails |
 | [BKM058](rules/BKM058.md) | Entity properties with high-risk names use a value object |
 | [BKM059](rules/BKM059.md) | Value objects add a rule, normalization or behavior |
-| [BKM060](rules/BKM060.md) | Text search goes through fuzzySearch |
-| [BKM061](rules/BKM061.md) | Every fuzzySearch column has a trigram index |
+| [BKM061](rules/BKM061.md) | Every column searched by trigram similarity has a trigram index |
 | [BKM062](rules/BKM062.md) | Column lengths come from domain constants |
 | [BKM063](rules/BKM063.md) | The domain checks every length it declares |
 | [BKM064](rules/BKM064.md) | Every endpoint declares who may call it |
@@ -91,3 +90,13 @@ Every BKM message carries its own `Why:` and `Fix:`. The files below add a wrong
 | [BKM077](rules/BKM077.md) | An options schema rejects a missing or wrong value |
 | [BKM078](rules/BKM078.md) | A query, its criteria and its parameter share one name |
 | [BKM079](rules/BKM079.md) | A module implements only its own interfaces |
+| [BKM080](rules/BKM080.md) | A column keeps the name of its property |
+| [BKM081](rules/BKM081.md) | Outbound contracts are named after their role |
+| [BKM082](rules/BKM082.md) | Outbound contracts declare only methods |
+| [BKM083](rules/BKM083.md) | Every outbound contract is used by its module |
+| [BKM084](rules/BKM084.md) | A serializers folder of a provider only reads and writes its wire format |
+| [BKM085](rules/BKM085.md) | An external entity keeps the id of its source |
+| [BKM086](rules/BKM086.md) | Repositories store the id and the audit stamps the entity carries |
+| [BKM087](rules/BKM087.md) | A technical module uses no business module |
+| [BKM088](rules/BKM088.md) | A transaction calls another module only where that module joins it |
+| [BKM089](rules/BKM089.md) | An enumeration is stored by the name of its member |

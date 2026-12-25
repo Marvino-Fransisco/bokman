@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { getConnection } from "@/platform/persistence/drizzle-unit-of-work";
-import type { Database } from "@/platform/persistence/postgresql/postgres.connection";
+import { getConnection } from "@/modules/persistence/api/public/unit-of-work";
+import type { Database } from "@/modules/persistence/api/public/database";
 import type { RateLimitViolationRepository } from "../../../../domain/rate-limit-violations/rate-limit-violation-repository";
 import { rateLimitViolationsTable } from "../configurations/rate-limit-violation.schema";
 

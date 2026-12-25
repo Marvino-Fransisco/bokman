@@ -127,7 +127,7 @@ export const apiRules = [
     why: "Code that names a role breaks when roles are renamed or split.",
     fix: "Declare a permission in application/<aggregate>/permissions and check that.",
     check(scope) {
-      if (!/^(modules|platform)$/.test(scope.place.area)) return;
+      if (!/^(modules|hosts|shared-kernel)$/.test(scope.place.area)) return;
       const role = (node: Node) => /^(role|roles|roleName)$/i.test(nameOf(unwrap(node)));
       return {
         BinaryExpression(node: Node) {
@@ -182,7 +182,7 @@ export const apiRules = [
             item.target?.area === "modules" &&
             (item.reexport ? !isPublicApi(item.target) : scope.place.module !== item.target.module) &&
             (/^(commands|queries)$/.test(item.target.folder) || item.target.layer === "infrastructure") &&
-            scope.place.area !== "hosts",
+            !/^(hosts|root)$/.test(scope.place.area),
         )
         .forEach((item) =>
           scope.report(item.node, `Implementation '${item.target!.path.replace(/\.ts$/, "")}' leaves its module.`),
@@ -212,8 +212,7 @@ export const apiRules = [
     why: "Code that calls runAs can act as any user.",
     fix: "Read the user through CurrentUser, or do the work in a message or job.",
     check(scope) {
-      if ((scope.place.layer === "api" && scope.place.folders[0] === "workers") || scope.place.area === "platform")
-        return;
+      if (scope.place.layer === "api" && scope.place.folders[0] === "workers") return;
       return {
         CallExpression: (node: Node) => {
           if (callee(node) === "runAs") scope.report(node, "runAs is called outside a worker.");
@@ -228,7 +227,7 @@ export const apiRules = [
     fix: "Move it to api/workers/<name>.worker.ts and call the module through api/public.",
     check(scope) {
       const { place } = scope;
-      const inside = place.area === "platform" || (place.layer === "api" && place.folders[0] === "workers");
+      const inside = place.area === "hosts" || (place.layer === "api" && place.folders[0] === "workers");
       if (
         place.layer === "api" &&
         place.folders.length === 1 &&

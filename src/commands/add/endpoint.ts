@@ -5,7 +5,7 @@ import { applicationOf, codeOf, type Names } from "./names";
 import { addImport, appendToReturned, functionNamed, parse, relativeImport } from "./source";
 import { contractOf, wireController } from "./wire";
 
-const ACCESS = "@/platform/http/access";
+const ACCESS = "@/shared-kernel/modules/http/access";
 
 export type Endpoint = {
   operation: string;
@@ -18,9 +18,9 @@ export type Endpoint = {
 };
 
 const HELPERS = {
-  api: ["apiResponses", "@/platform/http/api-responses"],
-  file: ["fileResponses", "@/platform/http/file-responses"],
-  raw: ["rawResponses", "@/platform/http/raw-responses"],
+  api: ["apiResponses", "@/shared-kernel/modules/http/api-responses"],
+  file: ["fileResponses", "@/shared-kernel/modules/http/file-responses"],
+  raw: ["rawResponses", "@/shared-kernel/modules/http/raw-responses"],
 } as const;
 
 function replyOf(
@@ -34,9 +34,9 @@ function replyOf(
     throw new UsageError(
       `This project has no ${helper[1].replace("@/", "")}.ts; run bokman add kernel to add the files a newer bokman brought`,
     );
-  if (kind === "raw" && !/\braw\s*:/.test(draft.read("platform/http/access.ts")))
+  if (kind === "raw" && !/\braw\s*:/.test(draft.read("shared-kernel/modules/http/access.ts")))
     throw new UsageError(
-      "platform/http/access.ts has no raw macro; add raw: (dictatedBy: string) => ({ detail: { description: dictatedBy } }) next to access in createAccessPlugin",
+      "shared-kernel/modules/http/access.ts has no raw macro; add raw: (dictatedBy: string) => ({ detail: { description: dictatedBy } }) next to access in createAccessPlugin",
     );
   if (kind === "file") return { helper, action: `fileResponses.download(${call})` };
   const value = kind === "raw" ? "json" : "of";
@@ -47,8 +47,8 @@ function replyOf(
 }
 
 export function addController(draft: Draft, x: Names, name: string, chosen?: string): string {
-  if (!draft.exists("platform/http/access.ts"))
-    throw new UsageError("This project has no platform/http; run bokman add kernel first");
+  if (!draft.exists("shared-kernel/modules/http/access.ts"))
+    throw new UsageError("This project has no shared-kernel/modules/http; run bokman add kernel first");
   const file = `${x.base}/api/http/controllers/${name}.controller.ts`;
   const contract = contractOf(draft, x, chosen);
   if (!draft.exists(file)) {
@@ -113,9 +113,9 @@ export function addEndpoint(
   const hasBody = verb === "put" || (verb === "post" && !withId);
   const body = `${camel(endpoint.operation)}Body`;
   const owned = endpoint.owned ?? false;
-  if (owned && !draft.read("platform/http/access.ts").includes("getCallerIdAsync"))
+  if (owned && !draft.read("shared-kernel/modules/http/access.ts").includes("getCallerIdAsync"))
     throw new UsageError(
-      "platform/http/access.ts cannot name the caller; add getCallerIdAsync(request): Promise<string | null> to AccessChecker and to its checkers, and decorate createAccessPlugin with getCallerIdAsync as the project template of bokman does",
+      "shared-kernel/modules/http/access.ts cannot name the caller; add getCallerIdAsync(request): Promise<string | null> to AccessChecker and to its checkers, and decorate createAccessPlugin with getCallerIdAsync as the project template of bokman does",
     );
   const sent = [
     ...(hasBody ? ["...body"] : []),

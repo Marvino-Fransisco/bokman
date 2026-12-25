@@ -18,6 +18,7 @@ import {
   camel,
   isAdapterPlace,
   isOutbound,
+  isPublicApi,
   isRegistration,
   isRepositoryContract,
   kebab,
@@ -30,6 +31,7 @@ const inInfrastructure = (place: Place) => place.area === "modules" && place.lay
 const isQueryPlace = (place: Place) => inInfrastructure(place) && place.folder === "queries";
 const queries = (items: Declaration[]) => items.filter((item) => contractOf(item) === "Query");
 const TECHNOLOGY = /(Postgres|PostgreSql|Pg|Drizzle|Redis|S3|Smtp|Kafka|Rabbit|Supabase|Elysia|Http|Mongo|Prisma)/;
+const TRIGRAM = /(\?\s*(<<?%|%>?>?|<<?->>?)\s*\?|\b(strict_)?(word_)?similarity\s*\()/;
 const tableOf = (call: Node) => String(call.arguments[0]?.value ?? "");
 
 export const infrastructureRules = [
@@ -203,9 +205,9 @@ export const infrastructureRules = [
   }),
   define({
     id: "BKM037",
-    title: "Infrastructure and platform folders follow the standard layout",
+    title: "Infrastructure folders follow the standard layout",
     why: "An adapter is found from its module, technology and aggregate.",
-    fix: "Use infrastructure/<technology>/<aggregate>/{configurations,constants,enumerations,queries,repositories,scripts,sql} or platform/<capability>/<part>.",
+    fix: "Use infrastructure/<technology>/<aggregate>/{configurations,constants,enumerations,queries,repositories,scripts,sql}. A project has no platform folder: a connection or provider is a technical module in modules, and the HTTP pipeline belongs to its host.",
     check(scope) {
       const { place } = scope;
       const leaf =
@@ -234,15 +236,11 @@ export const infrastructureRules = [
         const inner = leaf.test(rest[0]!) ? rest : rest.slice(1);
         if (inner.length > 1 || (inner[0] && !leaf.test(inner[0]))) bad();
       }
-      if (place.area === "platform") {
-        const [capability, ...rest] = place.folders;
-        if (
-          !capability ||
-          /^(redis|postgresql|rabbitmq|kafka|memcached|azure-blob|jwt|s3|smtp|supabase)$/.test(capability)
-        )
-          return bad();
-        if (rest.length > 2 || (rest.length === 2 && !leaf.test(rest[1]!))) bad();
-      }
+      if (place.areaName === "platform")
+        scope.report(
+          scope.program,
+          `'${place.path}' is in a platform folder; connections and providers belong to a technical module, the HTTP pipeline to its host.`,
+        );
     },
   }),
   define({
@@ -320,7 +318,6 @@ export const infrastructureRules = [
     fix: "Move it to infrastructure/postgresql/<aggregate>/configurations/<entity>.schema.ts, one table per file.",
     check(scope) {
       const { place } = scope;
-      if (place.area === "platform") return;
       const right =
         inInfrastructure(place) &&
         place.folders[0] === "postgresql" &&
@@ -387,7 +384,7 @@ export const infrastructureRules = [
     id: "BKM050",
     title: "An infrastructure type serves one module",
     why: "An adapter that reaches another module bypasses its public API.",
-    fix: "Split the adapter per module, or call the other module through api/public from a handler.",
+    fix: "Split the adapter per module, or call the other module through api/public from a handler. An adapter may call the api/public of a technical module.",
     check(scope) {
       if (!inInfrastructure(scope.place)) return;
       scope.imports
@@ -395,6 +392,7 @@ export const infrastructureRules = [
           (item) =>
             item.target?.area === "modules" &&
             item.target.module !== scope.place.module &&
+            !(scope.settings.technicalModules.includes(item.target.module) && isPublicApi(item.target)) &&
             !(isRegistration(scope.place) && item.target.path.includes("/dtos/message/")),
         )
         .forEach((item) => scope.report(item.node, `Infrastructure uses the module '${item.target!.module}'.`));
@@ -406,70 +404,56 @@ export const infrastructureRules = [
     why: "SQL assembled from strings invites injection and spreads statements across adapters.",
     fix: "Move the statement to a constant in a sql folder and pass values as parameters.",
     check(scope) {
-      if (!/^(modules|platform)$/.test(scope.place.area)) return;
-      const inside = scope.place.folder === "sql";
-      const statement = /^\s*(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|WITH|MERGE)\s/;
+      if (scope.place.area !== "modules" || scope.place.folder === "sql") return;
+      const fromSqlFolder = (argument: Node) =>
+        scope.imports.some((item) => item.target?.folder === "sql" && item.names.includes(rootName(argument)));
+      const isText = (argument: Node) =>
+        /^(Literal|TemplateLiteral|BinaryExpression|Identifier|MemberExpression)$/.test(unwrap(argument)?.type ?? "");
       return {
         CallExpression(node: Node) {
-          if (scope.text(node.callee) !== "sql.raw") return;
           const argument = node.arguments[0];
-          const constant = scope.imports.some(
-            (item) => item.target?.folder === "sql" && item.names.includes(rootName(argument)),
-          );
-          if (!inside && !constant)
-            scope.report(node, "sql.raw takes something other than a constant of a sql folder.");
-        },
-        Literal(node: Node) {
-          if (!inside && typeof node.value === "string" && statement.test(node.value))
-            scope.report(node, "A SQL statement is written outside a sql folder.");
-        },
-        TemplateLiteral(node: Node) {
-          if (!inside && statement.test(node.quasis[0].value.raw))
-            scope.report(node, "A SQL statement is written outside a sql folder.");
-        },
-      };
-    },
-  }),
-  define({
-    id: "BKM060",
-    title: "Text search goes through fuzzySearch",
-    why: "A hand-written like ranks nothing, misses typos and escapes wildcards differently in every query.",
-    fix: "Use fuzzySearch from platform/persistence.",
-    check(scope) {
-      if (!isQueryPlace(scope.place)) return;
-      return {
-        CallExpression(node: Node) {
-          if (/^(not)?i?like$/i.test(callee(node))) scope.report(node, `${callee(node)} is used for text search.`);
+          if (!argument) return;
+          const called = scope.text(node.callee);
+          const raw = called === "sql.raw" || callee(node) === "unsafe";
+          const run =
+            /^(execute|query)$/.test(callee(node)) &&
+            /^(db|tx|database|transaction|client|pool|connection|getConnection)$/.test(rootName(node)) &&
+            isText(argument);
+          if ((raw || run) && !fromSqlFolder(argument))
+            scope.report(node, `${called} runs something other than a constant of a sql folder.`);
         },
       };
     },
   }),
   define({
     id: "BKM061",
-    title: "Every fuzzySearch column has a trigram index",
-    why: "Partial matching without a gin_trgm_ops index scans the whole table.",
+    title: "Every column searched by trigram similarity has a trigram index",
+    why: "A similarity search without a gin_trgm_ops index scans the whole table.",
     fix: "Add a gin index with gin_trgm_ops for the column in its schema.",
     check(scope) {
       if (!inInfrastructure(scope.place)) return;
+      const indexed = (column: string) => {
+        const pattern = new RegExp(`\\b${column}\\b[^\\n]*gin_trgm_ops`);
+        return scope
+          .files()
+          .some(
+            (file) =>
+              file.place.module === scope.place.module && file.place.layer === "infrastructure" && pattern.test(file.text),
+          );
+      };
+      const inspect = (root: Node) =>
+        walk(root, (item) => {
+          if (item.type !== "MemberExpression" || !/Table$/.test(nameOf(item.object))) return;
+          const column = nameOf(item.property);
+          if (!indexed(column)) scope.report(item, `Column '${column}' has no trigram index.`);
+        });
       return {
+        TaggedTemplateExpression(node: Node) {
+          const text = node.quasi.quasis.map((part: Node) => part.value.raw).join(" ? ");
+          if (nameOf(node.tag) === "sql" && TRIGRAM.test(text)) inspect(node.quasi);
+        },
         CallExpression(node: Node) {
-          if (callee(node) !== "fuzzySearch") return;
-          walk(node, (item) => {
-            if (item.type !== "MemberExpression" || !/Table$/.test(nameOf(item.object))) return;
-            const column = nameOf(item.property);
-            const pattern = new RegExp(`\\b${column}\\b[^\\n]*gin_trgm_ops`);
-            if (
-              !scope
-                .files()
-                .some(
-                  (file) =>
-                    file.place.module === scope.place.module &&
-                    file.place.layer === "infrastructure" &&
-                    pattern.test(file.text),
-                )
-            )
-              scope.report(item, `Column '${column}' has no trigram index.`);
-          });
+          if (/^(similarity|wordSimilarity|strictWordSimilarity|trigram\w*)$/.test(callee(node))) inspect(node);
         },
       };
     },

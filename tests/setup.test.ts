@@ -81,10 +81,13 @@ describe("setup", () => {
     const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: bokman({ root }) });
     const results = await eslint.lintFiles([
       "src/modules/firewall",
-      "src/platform",
+      "src/modules/persistence",
+      "src/modules/key-value",
+      "src/shared-kernel",
       "src/hosts",
       "tests/firewall",
-      "tests/platform",
+      "tests/hosts",
+      "tests/shared-kernel",
     ]);
     expect(results.length).toBeGreaterThan(70);
     expect(
@@ -98,17 +101,17 @@ describe("setup", () => {
     addDatabase(fresh, false);
     expect(read(fresh, "package.json")).toContain("bun src/hosts/api/main.ts");
     expect(read(fresh, "tsconfig.json")).toContain('"./src/*"');
-    expect(read(fresh, "drizzle.config.ts")).toContain('"./src/platform/persistence/migrations"');
+    expect(read(fresh, "drizzle.config.ts")).toContain('"./src/modules/persistence/infrastructure/postgresql/migrations"');
     expect(read(fresh, "drizzle.config.ts")).toContain('"./src/modules/*/infrastructure');
-    expect(existsSync(path.join(fresh, "tests/platform/http/http-error.test.ts"))).toBe(true);
-    for (const folder of ["hosts", "modules", "platform", "shared-kernel"])
+    expect(existsSync(path.join(fresh, "tests/hosts/api/http-error.test.ts"))).toBe(true);
+    for (const folder of ["hosts", "modules", "shared-kernel"])
       expect(existsSync(path.join(fresh, folder))).toBe(false);
     const older = project({ "package.json": "{}" });
     mkdirSync(path.join(older, "modules"));
     addKernel(older, false);
     addDatabase(older, false);
     addModule({ target: older, name: "billing", aggregate: "invoice", dryRun: false });
-    expect(read(older, "drizzle.config.ts")).toContain('"./platform/persistence/migrations"');
+    expect(read(older, "drizzle.config.ts")).toContain('"./modules/persistence/infrastructure/postgresql/migrations"');
     expect(existsSync(path.join(older, "modules/billing/domain/invoices/invoice.entity.ts"))).toBe(true);
     expect(existsSync(path.join(older, "src"))).toBe(false);
   });

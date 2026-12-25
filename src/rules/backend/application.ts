@@ -19,6 +19,7 @@ import {
   isAdapterPlace,
   isEntity,
   isHandlerPlace,
+  isHttpKit,
   isOutbound,
   isPublicApi,
   isRepositoryContract,
@@ -143,7 +144,7 @@ export const applicationRules = [
     fix: "Move the literal to a constant in a constants folder and pass the constant. Files in constants, errors and configurations folders are not checked.",
     check(scope) {
       const entry = scope.place.area === "modules" && /^(api|application)$/.test(scope.place.layer);
-      const kit = scope.place.area === "platform" && scope.place.folders[0] === "http";
+      const kit = isHttpKit(scope.place);
       if ((!entry && !kit) || /^(errors|configurations|constants)$/.test(scope.place.folder)) return;
       const inspect = (node: Node) => {
         if (/^(console|logger|log|t)$/.test(receiver(node))) return;
@@ -359,7 +360,7 @@ export const applicationRules = [
     why: "Logic in api/public is not covered by the handlers' tests and grows into a second application layer.",
     fix: "Give the operation one handler that does every step and make the facade member a single call to it.",
     check(scope) {
-      if (!isPublicApi(scope.place)) return;
+      if (!isPublicApi(scope.place) || scope.settings.technicalModules.includes(scope.place.module)) return;
       for (const item of entries(scope)) {
         for (const member of members(item)) {
           const body = member.fn?.body;
@@ -386,7 +387,7 @@ export const applicationRules = [
     fix: "Keep create<Module>Module in api/public/<module>.module.ts and one capability interface per other file.",
     check(scope) {
       const { place } = scope;
-      if (!isPublicApi(place)) return;
+      if (!isPublicApi(place) || scope.settings.technicalModules.includes(place.module)) return;
       if (place.folders.length > 1) scope.report(scope.program, "api/public has a subfolder.");
       const facade = place.base === `${place.module}.module`;
       for (const item of scope.declarations) {

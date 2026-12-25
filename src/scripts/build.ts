@@ -49,9 +49,11 @@ export type BokmanOptions = {
   aliases?: Record<string, string>;
   irregularPlurals?: Record<string, string>;
   highRiskNames?: string[];
+  technicalModules?: string[];
   ignores?: string[];
 };
 export type BokmanRule = Rule.RuleModule & { id: string; title: string; why: string; fix: string };
+export declare const TECHNICAL_MODULES: string[];
 export declare const plugin: ESLint.Plugin;
 export declare const architectureRules: BokmanRule[];
 export declare const frontendRules: BokmanRule[];

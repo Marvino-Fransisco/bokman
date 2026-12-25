@@ -154,10 +154,10 @@ function provide(draft: Draft, x: Names, file: string, callee: string): string |
   const imports: [string, string][] = [[compose, `@/${composition.replace(/\.ts$/, "")}`]];
   const values: string[] = [];
   for (const { type } of parameters(draft.read(composition), compose)) {
-    if (type === "Clock" && draft.exists("platform/time/system-clock.ts")) {
+    if (type === "Clock" && draft.exists("shared-kernel/modules/time/system-clock.ts")) {
       const clock = initializedBy(parse(text), (name) => name === "createSystemClock");
       values.push(clock ?? "createSystemClock()");
-      if (!clock) imports.push(["createSystemClock", "@/platform/time/system-clock"]);
+      if (!clock) imports.push(["createSystemClock", "@/shared-kernel/modules/time/system-clock"]);
     } else if (type === "Database" && kit) {
       const db = initializedBy(parse(text), (name) => /Connection(Async)?$/.test(name));
       const open = /export (?:async )?function (create\w*Connection(?:Async)?)\(([^)]*)\)/.exec(
@@ -170,7 +170,7 @@ function provide(draft: Draft, x: Names, file: string, callee: string): string |
         );
         imports.push(
           [open![1]!, kit.database],
-          ["readDatabaseOptions", "@/platform/persistence/configurations/database.options"],
+          ["readDatabaseOptions", "@/modules/persistence/infrastructure/postgresql/configurations/database.options"],
         );
       }
       values.push(db ?? "db");

@@ -114,7 +114,7 @@ export async function uninstall(
   const all = options.only.length === 0;
   applyUninstall(preview, chosen, all);
   console.log(
-    `This is removed from ${target}:\n${preview.lines.join("\n")}\nYour modules, platform and shared kernel stay; they are your code.`,
+    `This is removed from ${target}:\n${preview.lines.join("\n")}\nYour modules, hosts and shared kernel stay; they are your code.`,
   );
   if (options.dryRun) return 0;
   if (!(await approve("Remove these?", options.yes))) return 0;

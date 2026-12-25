@@ -4,9 +4,9 @@ import {
   type AccessPlugin,
   allowAnonymous,
   createAccessPlugin,
-} from "@/platform/http/access";
-import { apiResponses } from "@/platform/http/api-responses";
-import { httpErrorPlugin } from "@/platform/http/http-error.plugin";
+} from "@/shared-kernel/modules/http/access";
+import { apiResponses } from "@/shared-kernel/modules/http/api-responses";
+import { httpErrorPlugin } from "./http/http-error.plugin";
 
 export function createApi(
   prefix: string,

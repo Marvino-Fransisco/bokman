@@ -58,7 +58,7 @@ export const cases: Record<string, Case> = {
   ),
   BKM008: moved(
     app + "/commands/a.handler.ts",
-    "platform/http/configurations/http.options.ts",
+    "hosts/api/http/configurations/http.options.ts",
     "export const port = process.env.PORT;",
   ),
   BKM009: moved(
@@ -66,7 +66,7 @@ export const cases: Record<string, Case> = {
     "modules/order/infrastructure/smtp/configurations/smtp.options.ts",
     "export type SmtpOptions = { host: string };",
   ),
-  BKM010: of("platform/http/a.ts", 'const apiKey = "s3cret";', "const apiKey = options.apiKey;"),
+  BKM010: of("hosts/api/http/a.ts", 'const apiKey = "s3cret";', "const apiKey = options.apiKey;"),
   BKM011: of(
     "modules/order/infrastructure/s3/s3-object-storage.ts",
     'import type { ObjectStorage } from "../../application/common/contracts/outbound/object-storage"; export function createStorage(): ObjectStorage { return {}; }',
@@ -84,7 +84,7 @@ export const cases: Record<string, Case> = {
     app + "/dtos/request/a.request.ts",
     "export type ARequest = { a: string };",
   ),
-  BKM016: of("platform/http/a.ts", 'import { a as b } from "x";', 'import { a } from "x";'),
+  BKM016: of("hosts/api/http/a.ts", 'import { a as b } from "x";', 'import { a } from "x";'),
   BKM017: moved(app + "/services/a.ts", app + "/commands/a.ts", "export const a = 1;", {
     [domain + "/order.entity.ts"]: "",
   }),
@@ -93,8 +93,8 @@ export const cases: Record<string, Case> = {
     "export const createAHandler = () => ({}); export type Command = { a: string };",
     "export const createAHandler = () => ({});",
   ),
-  BKM019: of("platform/storage/a.ts", 'readFileSync("a");', 'await readFile("a");'),
-  BKM020: of("platform/jobs/a.ts", "export async function count() {}", "export async function countAsync() {}"),
+  BKM019: of("hosts/api/a.ts", 'readFileSync("a");', 'await readFile("a");'),
+  BKM020: of("hosts/worker/a.ts", "export async function count() {}", "export async function countAsync() {}"),
   BKM021: of(
     domain + "/order-repository.ts",
     "export interface OrderRepository { getAsync(id: string): Promise<Order> }",
@@ -123,7 +123,7 @@ export const cases: Record<string, Case> = {
   ),
   BKM027: of(
     domain + "/order.entity.ts",
-    'import { db } from "@/platform/persistence/db";',
+    'import { db } from "@/modules/persistence/api/public/database";',
     'import type { BaseEntity } from "@/shared-kernel/domain/entities/base.entity";',
   ),
   BKM028: of(handler, "const MAX_LENGTH = 3;", "const limit = OrderConstants.limit;"),
@@ -244,7 +244,7 @@ export const cases: Record<string, Case> = {
     "const parse = () => 1; export const createAHandler = () => ({ handleAsync: async () => {} });",
     "export const createAHandler = () => ({ handleAsync: async () => {} });",
   ),
-  BKM057: of("platform/http/a.ts", "logger.info({ email });", "logger.info({ accountId });"),
+  BKM057: of("hosts/api/http/a.ts", "logger.info({ email });", "logger.info({ accountId });"),
   BKM058: of(
     domain + "/order.entity.ts",
     "export type Order = { readonly totalPrice: number };",
@@ -255,10 +255,9 @@ export const cases: Record<string, Case> = {
     "export function createSku(value: string) { return value as Sku; }",
     "export function createSku(value: string) { if (!value) throw x; return value as Sku; }",
   ),
-  BKM060: of(pg + "/queries/a.query.ts", "db.select().where(ilike(a, b));", "fuzzySearch(a, b);"),
   BKM061: {
-    bad: source(pg + "/queries/a.query.ts", "fuzzySearch(ordersTable.name, k);"),
-    good: source(pg + "/queries/a.query.ts", "fuzzySearch(ordersTable.name, k);", {
+    bad: source(pg + "/queries/a.query.ts", "db.select().from(ordersTable).where(sql`${ordersTable.name} % ${term}`);"),
+    good: source(pg + "/queries/a.query.ts", "db.select().from(ordersTable).where(sql`${ordersTable.name} % ${term}`);", {
       [pg + "/configurations/order.schema.ts"]: 'index("i").using("gin", t.name.op("gin_trgm_ops"))',
     }),
   },
@@ -284,7 +283,7 @@ export const cases: Record<string, Case> = {
     "export const helper = 1;",
     "export interface OrderModule { cancelAsync(): void }",
   ),
-  BKM067: of("platform/http/a.ts", "// note\nconst a = 1;", 'const a = "// note";'),
+  BKM067: of("hosts/api/http/a.ts", "// note\nconst a = 1;", 'const a = "// note";'),
   BKM068: of(
     pg + "/queries/a.query.ts",
     "export function createA(): Query<A, B> { return x; } export function createB(): Query<C, D> { return x; }",
@@ -322,7 +321,7 @@ export const cases: Record<string, Case> = {
     'import type { Query } from "@/shared-kernel/application/contracts/outbound/query";',
   ),
   BKM077: of(
-    "platform/http/configurations/http.options.ts",
+    "hosts/api/http/configurations/http.options.ts",
     "const schema = z.object({ API_URL: z.string(), LOCAL_ACCESS: z.coerce.boolean() });",
     "const schema = z.object({ API_URL: z.string().min(1), LOCAL_ACCESS: z.stringbool().default(false), NOTE: z.string().optional() });",
   ),
@@ -345,5 +344,66 @@ export const cases: Record<string, Case> = {
       [domain + "/errors/order.error.ts"]:
         'export const OrderError = { shipped: defineError("BusinessRule", "Order.Shipped", "x"), missing: defineError("NotFound", "Order.Missing", "x") };',
     },
+  ),
+  BKM080: of(
+    pg + "/configurations/order.schema.ts",
+    'export const ordersTable = orderSchema.table("orders", { customerName: text("buyer") });',
+    'export const ordersTable = orderSchema.table("orders", { customerName: text() });',
+  ),
+  BKM081: of(
+    app + "/contracts/outbound/payment-gateway.ts",
+    "export interface PaymentPort { chargeAsync(signal?: AbortSignal): Promise<void> }",
+    "export interface PaymentGateway { chargeAsync(signal?: AbortSignal): Promise<void> }",
+  ),
+  BKM082: of(
+    app + "/contracts/outbound/payment-gateway.ts",
+    "export interface PaymentGateway { isLive: boolean }",
+    "export interface PaymentGateway { isLiveAsync(signal?: AbortSignal): Promise<boolean> }",
+  ),
+  BKM083: {
+    bad: source(app + "/contracts/outbound/payment-gateway.ts", "export interface PaymentGateway {}"),
+    good: source(app + "/contracts/outbound/payment-gateway.ts", "export interface PaymentGateway {}", {
+      [handler]: "export const createCancelOrderHandler = (payments: PaymentGateway) => ({ handleAsync: async () => payments });",
+    }),
+  },
+  BKM084: of(
+    "modules/order/infrastructure/stripe/v1/serializers/stripe-charge.ts",
+    "export function toCharge(reply: unknown) { return reply; }",
+    "export function parseCharge(reply: unknown) { return reply; }",
+  ),
+  BKM085: of(
+    domain + "/order.entity.ts",
+    "export type Order = ExternalEntity & { readonly name: string }; export function createOrder(name: string): Order { return { id: randomUUID(), name }; }",
+    "export type Order = ExternalEntity & { readonly name: string }; export function createOrder(id: string, name: string): Order { return { id, name }; }",
+  ),
+  BKM086: of(
+    pg + "/repositories/order-repository.ts",
+    "async () => { await db.update(ordersTable).set({ deletedAt: clock.now() }); };",
+    "async () => { await db.update(ordersTable).set({ deletedAt: order.deletedAt }); };",
+  ),
+  BKM087: of(
+    "modules/persistence/infrastructure/postgresql/postgres.connection.ts",
+    'import type { OrderModule } from "@/modules/order/api/public/order-module";',
+    'import type { KeyValueModule } from "@/modules/key-value/api/public/key-value-module";',
+  ),
+  BKM088: {
+    bad: source(
+      handler,
+      'import type { StockModule } from "@/modules/stock/api/public/stock-module"; export const createCancelOrderHandler = (unitOfWork: UnitOfWork, stock: StockModule) => ({ handleAsync: async () => unitOfWork.runAsync(async () => { await stock.releaseAsync(); }) });',
+      { "modules/stock/api/public/stock-module.ts": "export interface StockModule { releaseAsync(): Promise<void> }" },
+    ),
+    good: source(
+      handler,
+      'import type { StockModule } from "@/modules/stock/api/public/stock-module"; export const createCancelOrderHandler = (unitOfWork: UnitOfWork, stock: StockModule) => ({ handleAsync: async () => unitOfWork.runAsync(async () => { await stock.releaseAsync(); }) });',
+      {
+        "modules/stock/api/public/stock-module.ts":
+          "export interface StockModule { releaseAsync: JoinsCallerTransaction<() => Promise<void>> }",
+      },
+    ),
+  },
+  BKM089: of(
+    domain + "/enumerations/order-status.ts",
+    "export enum OrderStatus { Draft = 0, Paid = 1 }",
+    'export const ORDER_STATUSES = ["Draft", "Paid"] as const; export type OrderStatus = (typeof ORDER_STATUSES)[number];',
   ),
 };
