@@ -2,6 +2,7 @@
 
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { radiusVariants } from "../../common/radius/variants";
 import { ORIENTATIONS } from "./constants";
@@ -9,11 +10,12 @@ import type { ScrollAreaProps } from "./type";
 import { scrollbarVariants } from "./variants";
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
-  ({ className, radius, label, children, ...props }, ref) => {
+  ({ loading, className, radius, label, children, ...props }, ref) => {
     return (
       <ScrollAreaPrimitive.Root
         ref={ref}
-        className={cn("relative overflow-hidden", radiusVariants({ radius }), className)}
+        className={cn(resolveLoadingClass(loading), "relative overflow-hidden", radiusVariants({ radius }), className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         <ScrollAreaPrimitive.Viewport

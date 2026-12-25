@@ -1,2 +1,2 @@
 export { TableHead } from "./table-head";
-export type { TableHeadProps, TableSort } from "./type";
+export type { TableHeadProps, TableSort, TableHeadMenuItem, TableHeadMenuOptions } from "./type";

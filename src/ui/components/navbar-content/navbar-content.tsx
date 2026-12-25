@@ -1,12 +1,13 @@
 "use client";
 import { forwardRef, useState, useId, useRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { Button } from "../button";
-import { Menu } from "lucide-react";
+import { Icon } from "../icon";
 import type { NavbarContentProps } from "./type";
 
 export const NavbarContent = forwardRef<HTMLDivElement, NavbarContentProps>(
-  ({ children, onKeyDown, menuLabel = "Toggle navigation", className, ...props }, ref) => {
+  ({ loading, children, onKeyDown, menuLabel = "Toggle navigation", className, ...props }, ref) => {
     const [open, setOpen] = useState(false);
     const id = useId();
     const trigger = useRef<HTMLButtonElement>(null);
@@ -14,7 +15,8 @@ export const NavbarContent = forwardRef<HTMLDivElement, NavbarContentProps>(
     return (
       <div
         ref={ref}
-        className={cn("contents", className)}
+        className={cn(resolveLoadingClass(loading), "contents", className)}
+        {...resolveLoading(loading)}
         {...props}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -36,7 +38,7 @@ export const NavbarContent = forwardRef<HTMLDivElement, NavbarContentProps>(
           aria-controls={id}
           onClick={() => setOpen(!open)}
         >
-          <Menu size={18} />
+          <Icon name="menu" size={18} />
         </Button>
         <div
           id={id}

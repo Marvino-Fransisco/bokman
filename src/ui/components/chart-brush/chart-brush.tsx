@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useState } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { Slider } from "../slider";
 import { HEIGHT, WIDTH } from "./constants";
@@ -7,14 +8,19 @@ import { overview, rangeIndexes } from "./resolver";
 import type { ChartBrushProps, ChartBrushRange } from "./type";
 
 export const ChartBrush = forwardRef<HTMLDivElement, ChartBrushProps>(
-  ({ label, points, range, defaultRange, onRangeChange, className, ...props }, ref) => {
+  ({ loading, label, points, range, defaultRange, onRangeChange, className, ...props }, ref) => {
     const [inner, setInner] = useState<ChartBrushRange | undefined>(defaultRange);
     const [low, high] = rangeIndexes(points, range ?? inner);
     const last = Math.max(1, points.length - 1);
 
     if (points.length < 2) {
       return (
-        <div ref={ref} className={cn("text-sm text-muted", className)} {...props}>
+        <div
+          ref={ref}
+          className={cn(resolveLoadingClass(loading), "text-sm text-muted", className)}
+          {...resolveLoading(loading)}
+          {...props}
+        >
           No data yet
         </div>
       );

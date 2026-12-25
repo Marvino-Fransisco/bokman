@@ -1,3 +1,4 @@
+import type { LoadingProps } from "../../common/loading/type";
 import type { HTMLAttributes } from "react";
 
-export type TableHeaderProps = HTMLAttributes<HTMLTableSectionElement>;
+export type TableHeaderProps = LoadingProps & HTMLAttributes<HTMLTableSectionElement>;

@@ -39,7 +39,7 @@ A component is a folder:
 
 There are no other files and no folders inside; the linter reports them.
 
-Behaviour such as focus, keyboard control and positioning comes from `radix-ui`; do not write it by hand. Only the library imports Radix. Use a native element when the browser already does the work (`Input`, `NativeSelect`). `bun run storybook` in the library shows every component.
+Behaviour such as focus, keyboard control and positioning comes from `radix-ui`; do not write it by hand. Only the library imports Radix. Controls are the library's own, including `Select`, `DatePicker` and `TimePicker`; the only native control is the text `Input` (`Input`, `TextArea`). `bun run storybook` in the library shows every component.
 
 Every control has a hover, pressed, focus and disabled look. `ui-press` gives a clickable element its transition and press; overlays use `animate-ui-pop-in` and `data-[state=closed]:animate-ui-pop-out`. Both live in `styles.css`, stay under 300 ms and stop moving with reduced motion; add a new animation only when these do not fit.
 

@@ -1,2 +1,2 @@
 export { BreadcrumbItem } from "./breadcrumb-item";
-export type { BreadcrumbItemProps } from "./type";
+export type { BreadcrumbItemProps, BreadcrumbMenuItem, BreadcrumbNavigate, BreadcrumbOpen } from "./type";

@@ -16,7 +16,6 @@ import {
   rowSortingFeature,
   tableFeatures,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 export const features = tableFeatures({
   columnFilteringFeature,
@@ -47,5 +46,5 @@ export const DETAIL_HEIGHT = 120;
 export const HEIGHT = 480;
 export const OVERSCAN = 8;
 export const PAGE = 10;
-export const SORT_ICONS = { none: ArrowUpDown, ascending: ArrowUp, descending: ArrowDown } as const;
+export const SORT_ICONS = { none: "arrow-up-down", ascending: "arrow-up", descending: "arrow-down" } as const;
 export const SORT_NAMES = { asc: "ascending", desc: "descending" } as const;

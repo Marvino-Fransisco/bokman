@@ -97,6 +97,9 @@ async function checkSidebar(page: import("playwright-core").Page, width: number)
   assert.equal(await handle.count(), 0);
   await trigger.click();
   assert.equal((await sidebar.boundingBox())?.width, 464);
+  await handle.dblclick();
+  await page.waitForTimeout(400);
+  assert.equal((await sidebar.boundingBox())?.width, 256);
 }
 
 async function check(page: import("playwright-core").Page, id: string) {

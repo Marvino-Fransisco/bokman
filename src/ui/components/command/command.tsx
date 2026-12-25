@@ -1,5 +1,5 @@
 "use client";
-import { ChevronRight } from "lucide-react";
+import { Icon } from "../icon";
 import { forwardRef, useId } from "react";
 import { cn } from "../../util";
 import { Input } from "../input";
@@ -21,7 +21,7 @@ function content(item: CommandItem, checked: boolean) {
       </span>
       {checked && <span aria-hidden>✓</span>}
       {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
-      {item.children && <ChevronRight size={14} aria-hidden className="shrink-0 text-muted" />}
+      {item.children && <Icon name="chevron-right" size={14} aria-hidden className="shrink-0 text-muted" />}
     </>
   );
 }

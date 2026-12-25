@@ -1,16 +1,17 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Icon } from "../icon";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
 import { useDragToClose, useOpen } from "./hook";
+import { SkeletonText } from "../skeleton-text";
 import type { SheetProps } from "./type";
 import { sheetHandleVariants, sheetVariants } from "./variants";
 
 export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) => {
   const { title, description, trigger, open, defaultOpen, onOpenChange, side = "right", ...rest } = properties;
-  const { className, radius, children, ...props } = rest;
+  const { loading, className, radius, children, ...props } = rest;
   const [isOpen, setOpen] = useOpen({ open, defaultOpen, onOpenChange });
   const drag = useDragToClose(side, () => setOpen(false));
   const describedBy = description ? {} : { "aria-describedby": undefined };
@@ -23,6 +24,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) =>
         <DialogPrimitive.Content
           ref={ref}
           className={cn(sheetVariants({ radius, side }), className)}
+          aria-busy={loading || undefined}
           {...describedBy}
           {...props}
         >
@@ -36,13 +38,13 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>((properties, ref) =>
                 <DialogPrimitive.Description className="text-sm text-muted">{description}</DialogPrimitive.Description>
               )}
             </div>
-            {children}
+            {loading ? <SkeletonText radius={radius} lines={6} /> : children}
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
             className="ui-press absolute top-4 right-4 ui-target grid place-items-center cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
           >
-            <X size={16} />
+            <Icon name="x" size={16} />
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

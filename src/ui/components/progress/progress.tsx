@@ -2,13 +2,14 @@
 
 import { Progress as ProgressPrimitive } from "radix-ui";
 import { forwardRef, type CSSProperties } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { radiusVariants } from "../../common/radius/variants";
 import { MAX } from "./constants";
 import type { ProgressProps } from "./type";
 
 export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
-  ({ className, radius, label, value = null, max = MAX, ...props }, ref) => {
+  ({ loading, className, radius, label, value = null, max = MAX, ...props }, ref) => {
     const share = value === null ? MAX : (value / max) * MAX;
 
     return (
@@ -17,7 +18,13 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(
         aria-label={label}
         value={value}
         max={max}
-        className={cn("h-1.5 w-full overflow-hidden bg-muted/30", radiusVariants({ radius }), className)}
+        className={cn(
+          resolveLoadingClass(loading),
+          "h-1.5 w-full overflow-hidden bg-muted/30",
+          radiusVariants({ radius }),
+          className,
+        )}
+        {...resolveLoading(loading)}
         {...props}
       >
         <ProgressPrimitive.Indicator

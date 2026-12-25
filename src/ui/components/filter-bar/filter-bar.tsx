@@ -1,10 +1,11 @@
 "use client";
-import { Plus, X } from "lucide-react";
+import { Icon } from "../icon";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { Button } from "../button";
 import { Input } from "../input";
-import { NativeSelect } from "../native-select";
+import { Select } from "../select";
 import { Popover } from "../popover";
 import { OPERATORS } from "./constants";
 import { useFilters } from "./hook";
@@ -20,18 +21,13 @@ function valueInput(state: ReturnType<typeof useFilters>) {
 
   if (field?.type === "select") {
     return (
-      <NativeSelect
+      <Select
         aria-label="Value"
-        value={draft.value}
-        onChange={(event) => state.edit({ value: event.target.value })}
-      >
-        <option value="">Choose a value</option>
-        {(field.options ?? []).map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
+        placeholder="Choose a value"
+        value={draft.value ?? ""}
+        onValueChange={(value) => state.edit({ value })}
+        options={(field.options ?? []).map((option) => ({ value: option.id, label: option.label }))}
+      />
     );
   }
 
@@ -60,7 +56,10 @@ function valueInput(state: ReturnType<typeof useFilters>) {
 }
 
 export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
-  ({ label = "Filters", fields, value, defaultValue, onValueChange, count, actions, className, ...props }, ref) => {
+  (
+    { loading, label = "Filters", fields, value, defaultValue, onValueChange, count, actions, className, ...props },
+    ref,
+  ) => {
     const state = useFilters({ fields, value, defaultValue, onValueChange });
 
     return (
@@ -68,7 +67,8 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
         ref={ref}
         role="group"
         aria-label={label}
-        className={cn("flex min-w-0 flex-col gap-2", className)}
+        className={cn(resolveLoadingClass(loading), "flex min-w-0 flex-col gap-2", className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -79,7 +79,7 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
             onOpenChange={state.setOpen}
             trigger={
               <Button variant="outline" disabled={fields.length === 0}>
-                <Plus size={14} aria-hidden className="me-1" />
+                <Icon name="plus" size={14} aria-hidden className="me-1" />
                 Filter
               </Button>
             }
@@ -94,28 +94,19 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
                 }
               }}
             >
-              <NativeSelect
+              <Select
                 aria-label="Field"
                 value={state.draft.field}
-                onChange={(event) => state.pick(event.target.value)}
-              >
-                {fields.map((field) => (
-                  <option key={field.key} value={field.key}>
-                    {field.label}
-                  </option>
-                ))}
-              </NativeSelect>
-              <NativeSelect
+                onValueChange={state.pick}
+                options={fields.map((field) => ({ value: field.key, label: field.label }))}
+              />
+              <Select
                 aria-label="Condition"
+                searchable={false}
                 value={state.draft.operator}
-                onChange={(event) => state.edit({ operator: event.target.value as FilterBarOperator })}
-              >
-                {state.operators.map((operator) => (
-                  <option key={operator} value={operator}>
-                    {OPERATORS[operator]}
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={(operator) => state.edit({ operator: operator as FilterBarOperator })}
+                options={state.operators.map((operator) => ({ value: operator, label: OPERATORS[operator] }))}
+              />
               {valueInput(state)}
               <Button type="submit" disabled={!state.complete}>
                 Add filter
@@ -132,7 +123,7 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
                   aria-label={"Remove filter: " + describeFilter(filter, fields)}
                   onClick={() => state.remove(filter.id)}
                 >
-                  <X size={14} aria-hidden />
+                  <Icon name="x" size={14} aria-hidden />
                 </Button>
               </li>
             ))}

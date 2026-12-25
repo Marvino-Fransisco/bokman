@@ -1,4 +1,5 @@
 import { cva } from "class-variance-authority";
+import { controlHeight, controlMinWidth } from "../../common/control/variants";
 import { radiusOptions } from "../../common/radius/variants";
 
 export const toggleVariants = cva(
@@ -17,9 +18,9 @@ export const toggleVariants = cva(
         outline: "border border-border bg-base data-[state=on]:border-primary",
       },
       size: {
-        sm: "h-6 lg:min-w-6 px-2",
-        md: "h-7 lg:min-w-7 px-2.5",
-        lg: "h-8 lg:min-w-8 px-3",
+        sm: [controlHeight.sm, controlMinWidth.sm, "px-2 text-xs"],
+        md: [controlHeight.md, controlMinWidth.md, "px-2.5"],
+        lg: [controlHeight.lg, controlMinWidth.lg, "px-3"],
       },
     },
     defaultVariants: {

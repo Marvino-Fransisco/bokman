@@ -1,3 +1,4 @@
+import type { LoadingProps } from "../../common/loading/type";
 import type { Column, ColumnDef, Header, Row } from "@tanstack/react-table";
 import type { toneText } from "../../common/tone/variants";
 import type { features } from "./constants";
@@ -30,24 +31,25 @@ export interface DataGridView {
   widths?: Readonly<Record<string, number>>;
   groupBy?: readonly string[];
 }
-export type DataGridProps = React.ComponentPropsWithoutRef<"div"> & {
-  label: string;
-  columns: readonly DataGridColumn[];
-  rows: readonly DataGridRow[];
-  height?: number;
-  rowHeight?: number;
-  selectable?: boolean;
-  view?: DataGridView;
-  defaultView?: DataGridView;
-  onViewChange?: (view: DataGridView) => void;
-  onSelectionChange?: (ids: string[]) => void;
-  bulkActions?: (ids: string[]) => React.ReactNode;
-  renderDetail?: (row: DataGridRow) => React.ReactNode;
-  onRowOpen?: (row: DataGridRow) => void;
-  toolbar?: React.ReactNode;
-  exportName?: string;
-  empty?: React.ReactNode;
-};
+export type DataGridProps = LoadingProps &
+  React.ComponentPropsWithoutRef<"div"> & {
+    label: string;
+    columns: readonly DataGridColumn[];
+    rows: readonly DataGridRow[];
+    height?: number;
+    rowHeight?: number;
+    selectable?: boolean;
+    view?: DataGridView;
+    defaultView?: DataGridView;
+    onViewChange?: (view: DataGridView) => void;
+    onSelectionChange?: (ids: string[]) => void;
+    bulkActions?: (ids: string[]) => React.ReactNode;
+    renderDetail?: (row: DataGridRow) => React.ReactNode;
+    onRowOpen?: (row: DataGridRow) => void;
+    toolbar?: React.ReactNode;
+    exportName?: string;
+    empty?: React.ReactNode;
+  };
 
 export type GridFeatures = typeof features;
 export type GridState = ReturnType<typeof useGrid>;

@@ -1,16 +1,18 @@
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { DOTS } from "./constants";
 import type { StatusIndicatorProps } from "./type";
 
 export const StatusIndicator = forwardRef<HTMLSpanElement, StatusIndicatorProps>(
-  ({ tone = "default", busy = false, children, className, ...props }, ref) => {
+  ({ loading, tone = "default", busy = false, children, className, ...props }, ref) => {
     return (
       <span
         ref={ref}
         role="status"
         aria-busy={busy || undefined}
-        className={cn("inline-flex items-center gap-1.5 text-sm text-primary", className)}
+        className={cn(resolveLoadingClass(loading), "inline-flex items-center gap-1.5 text-sm text-primary", className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         <span

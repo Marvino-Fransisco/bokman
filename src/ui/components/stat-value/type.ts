@@ -1,1 +1,3 @@
-export type StatValueProps = React.ComponentPropsWithoutRef<"div">;
+import type { LoadingProps } from "../../common/loading/type";
+
+export type StatValueProps = LoadingProps & React.ComponentPropsWithoutRef<"div">;

@@ -139,7 +139,7 @@ paginates after filtering, and returns row IDs via `onSelectionChange`. Page num
 | C24 | CopyButton | Clipboard success and failure feedback. |
 
 Use `{ id, label }` options with Combobox and MultiSelect. Their values are a single ID and an array of IDs respectively.
-DatePicker uses the browser's native date input; calendar and localized typing behavior depend on the browser.
+DatePicker, DateRangePicker and TimePicker are custom: a typed, segmented field in the order of the `locale`, with a Calendar or time list in a popover. Values are ISO strings (`2026-03-18`, `14:30`).
 DateRangePicker accepts ISO date strings via `{ start, end }`; use the same shape for preset values.
 InputOTP is exported from `bokman-ui/input-otp`. It accepts digits, including pasted codes, and defaults to six places.
 ResizablePanel sizes are percentages of the available width. Arrow keys move by one point and Home/End select the bounds.

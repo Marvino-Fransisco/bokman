@@ -1,15 +1,16 @@
 "use client";
 
-import { Check, Minus } from "lucide-react";
+import { Icon } from "../icon";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { CheckboxProps } from "./type";
 import { cn } from "../../util";
 import { checkboxVariants } from "./variants";
 import { resolveFormFieldVariant, useFormField } from "../form-field";
 
 export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(
-  ({ className, radius, variant, ...props }, ref) => {
+  ({ loading, className, radius, variant, ...props }, ref) => {
     const state = useFormField()?.state;
     const resolvedVariant = variant ?? resolveFormFieldVariant(state, { error: "error" });
 
@@ -17,13 +18,14 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(
       <CheckboxPrimitive.Root
         ref={ref}
         aria-invalid={state === "error"}
-        className={cn(checkboxVariants({ radius, variant: resolvedVariant }), className)}
+        className={cn(resolveLoadingClass(loading), checkboxVariants({ radius, variant: resolvedVariant }), className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         <span>
           <CheckboxPrimitive.Indicator className="animate-ui-pop-in">
-            <Check className="hidden size-3.5 group-data-[state=checked]:block" strokeWidth={3} />
-            <Minus className="hidden size-3.5 group-data-[state=indeterminate]:block" strokeWidth={3} />
+            <Icon name="check" className="hidden size-3.5 group-data-[state=checked]:block" strokeWidth={3} />
+            <Icon name="minus" className="hidden size-3.5 group-data-[state=indeterminate]:block" strokeWidth={3} />
           </CheckboxPrimitive.Indicator>
         </span>
       </CheckboxPrimitive.Root>

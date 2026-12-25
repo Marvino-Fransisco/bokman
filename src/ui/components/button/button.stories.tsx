@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Plus } from "lucide-react";
+import { Icon } from "../icon";
 import { Button } from ".";
 
 const meta = { component: Button, args: { children: "Fetch data" } } satisfies Meta<typeof Button>;
@@ -27,6 +27,8 @@ export const Ghost: Story = { args: { variant: "ghost" } };
 export const Link: Story = { args: { variant: "link", children: "Forgot password?" } };
 export const Destructive: Story = { args: { variant: "destructive" } };
 export const Large: Story = { args: { size: "xl" } };
-export const Icon: Story = { args: { size: "icon", "aria-label": "Add", children: <Plus size={16} /> } };
+export const IconOnly: Story = {
+  args: { size: "icon", "aria-label": "Add", children: <Icon name="plus" size={16} /> },
+};
 export const Disabled: Story = { args: { disabled: true } };
 export const AsLink: Story = { args: { asChild: true, children: <a href="#top">A link that looks like a button</a> } };

@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { useInspection } from "../../common/chart/hook";
 import { axis } from "../../common/chart/scale";
@@ -8,13 +9,22 @@ import { ChartTooltip } from "../chart-tooltip";
 import type { ScatterChartProps } from "./type";
 
 export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(
-  ({ label, data, formatValue = String, xLabel = "X", yLabel = "Y", className, ...props }, ref) => {
+  ({ loading, label, data, formatValue = String, xLabel = "X", yLabel = "Y", className, ...props }, ref) => {
     const points = data.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
     const { index, handlers, inspect } = useInspection(points.length);
     const active = points[index];
 
     if (!active) {
-      return <EmptyState ref={ref} title="No data" description={label} className={className} {...props} />;
+      return (
+        <EmptyState
+          ref={ref}
+          title="No data"
+          description={label}
+          className={className}
+          {...resolveLoading(loading)}
+          {...props}
+        />
+      );
     }
 
     const x = axis(
@@ -30,7 +40,7 @@ export const ScatterChart = forwardRef<HTMLDivElement, ScatterChartProps>(
     );
 
     return (
-      <div ref={ref} className={cn("flex flex-col gap-2", className)} {...props}>
+      <div ref={ref} className={cn(resolveLoadingClass(loading), "flex flex-col gap-2", className)} {...props}>
         <ChartTooltip
           label={active.label ?? label}
           items={[

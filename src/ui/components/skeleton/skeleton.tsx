@@ -4,17 +4,7 @@ import { radiusVariants } from "../../common/radius/variants";
 import type { SkeletonProps } from "./type";
 
 export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(({ className, radius, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      className={cn(
-        "animate-pulse bg-muted/20 motion-reduce:animate-none",
-        radiusVariants({ radius }),
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <div ref={ref} className={cn("ui-skeleton", radiusVariants({ radius }), className)} {...props} />;
 });
 
 Skeleton.displayName = "Skeleton";

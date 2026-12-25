@@ -1,13 +1,14 @@
 "use client";
 
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { TextAreaProps } from "./type";
 import { textAreaVariants } from "./variants";
 import { cn } from "../../util";
 import { resolveFormFieldVariant, useFormField } from "../form-field";
 
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
-  ({ className, radius, variant, ...props }, ref) => {
+  ({ loading, className, radius, variant, ...props }, ref) => {
     const formFieldContext = useFormField();
     const state = formFieldContext?.state;
 
@@ -21,7 +22,8 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
       <textarea
         ref={ref}
         aria-invalid={state === "error"}
-        className={cn(textAreaVariants({ radius, variant: resolvedVariant }), className)}
+        className={cn(resolveLoadingClass(loading), textAreaVariants({ radius, variant: resolvedVariant }), className)}
+        {...resolveLoading(loading)}
         {...props}
       />
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Icon } from "../icon";
 import { Toast as ToastPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
@@ -29,7 +29,7 @@ export const Toast = forwardRef<HTMLLIElement, ToastProps>(
           aria-label="Dismiss"
           className="ui-press ui-target grid place-items-center cursor-pointer p-1 text-muted outline-none hover:bg-light hover:text-primary focus-visible:ring-1 focus-visible:ring-primary"
         >
-          <X size={14} />
+          <Icon name="x" size={14} />
         </ToastPrimitive.Close>
       </ToastPrimitive.Root>
     );

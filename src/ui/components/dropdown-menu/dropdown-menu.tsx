@@ -4,11 +4,12 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
 import { radiusVariants } from "../../common/radius/variants";
+import { SkeletonText } from "../skeleton-text";
 import type { DropdownMenuProps } from "./type";
 import { dropdownMenuItemVariants } from "./variants";
 
 export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(
-  ({ trigger, items, className, radius, sideOffset = 4, ...props }, ref) => {
+  ({ trigger, items, loading, className, radius, sideOffset = 4, ...props }, ref) => {
     return (
       <DropdownMenuPrimitive.Root>
         <DropdownMenuPrimitive.Trigger asChild>{trigger}</DropdownMenuPrimitive.Trigger>
@@ -22,9 +23,11 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(
               radiusVariants({ radius }),
               className,
             )}
+            aria-busy={loading || undefined}
             {...props}
           >
-            {items.map(({ id, label, onSelect, disabled, variant, radius: itemRadius }) => (
+            {loading && <SkeletonText radius={radius} className="p-2" />}
+            {(loading ? [] : items).map(({ id, label, onSelect, disabled, variant, radius: itemRadius }) => (
               <DropdownMenuPrimitive.Item
                 key={id}
                 disabled={disabled}

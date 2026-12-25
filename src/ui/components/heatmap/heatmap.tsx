@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { Table } from "../table";
 import { TableBody } from "../table-body";
@@ -10,7 +11,7 @@ import { intensity, formatCell } from "./resolver";
 import type { HeatmapProps } from "./type";
 
 export const Heatmap = forwardRef<HTMLDivElement, HeatmapProps>(
-  ({ label, columns, rows, formatValue = String, className, ...props }, ref) => {
+  ({ loading, label, columns, rows, formatValue = String, className, ...props }, ref) => {
     const values = rows
       .flatMap((row) => row.values)
       .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
@@ -19,7 +20,12 @@ export const Heatmap = forwardRef<HTMLDivElement, HeatmapProps>(
     const high = Math.max(...values);
 
     return (
-      <div ref={ref} className={cn("min-w-0", className)} {...props}>
+      <div
+        ref={ref}
+        className={cn(resolveLoadingClass(loading), "min-w-0", className)}
+        {...resolveLoading(loading)}
+        {...props}
+      >
         {rows.length && columns.length ? (
           <Table aria-label={label}>
             <thead>

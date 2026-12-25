@@ -1,4 +1,8 @@
-export type SidebarLinkProps = React.ComponentPropsWithoutRef<"a"> & {
-  active?: boolean;
-  icon?: React.ComponentType<{ size?: number }>;
-};
+import type { LoadingProps } from "../../common/loading/type";
+import type { IconName } from "../icon";
+
+export type SidebarLinkProps = LoadingProps &
+  React.ComponentPropsWithoutRef<"a"> & {
+    active?: boolean;
+    icon?: IconName | React.ComponentType<{ size?: number }>;
+  };

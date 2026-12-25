@@ -1,12 +1,18 @@
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 
 import type { TimelineProps } from "./type";
 
 export const Timeline = forwardRef<HTMLOListElement, TimelineProps>(
-  ({ events, empty = "No events", className, ...props }, ref) => {
+  ({ loading, events, empty = "No events", className, ...props }, ref) => {
     return (
-      <ol ref={ref} className={cn("space-y-4 border-s border-border ps-4", className)} {...props}>
+      <ol
+        ref={ref}
+        className={cn(resolveLoadingClass(loading), "space-y-4 border-s border-border ps-4", className)}
+        {...resolveLoading(loading)}
+        {...props}
+      >
         {events.map((event) => (
           <li key={event.id}>
             <time className="text-xs text-muted" dateTime={event.date}>

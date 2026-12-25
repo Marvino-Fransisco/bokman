@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useState } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { useInspection } from "../../common/chart/hook";
 import { axis } from "../../common/chart/scale";
@@ -11,7 +12,7 @@ import { barIndex, reading, stack } from "./scale";
 import type { StackedBarChartProps } from "./type";
 
 export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
-  ({ data, label, formatValue = String, className, ...props }, ref) => {
+  ({ loading, data, label, formatValue = String, className, ...props }, ref) => {
     const names = Array.from(new Set(data.flatMap((item) => Object.keys(item.values))));
     const [hidden, setHidden] = useState<readonly string[]>([]);
     const bars = data.map((item) => stack(item.values, names, hidden));
@@ -27,11 +28,25 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
     const step = 532 / data.length;
 
     if (!active || !names.length) {
-      return <EmptyState ref={ref} title="No data" description={label} className={className} {...props} />;
+      return (
+        <EmptyState
+          ref={ref}
+          title="No data"
+          description={label}
+          className={className}
+          {...resolveLoading(loading)}
+          {...props}
+        />
+      );
     }
 
     return (
-      <div ref={ref} className={cn("flex flex-col gap-2", className)} {...props}>
+      <div
+        ref={ref}
+        className={cn(resolveLoadingClass(loading), "flex flex-col gap-2", className)}
+        {...resolveLoading(loading)}
+        {...props}
+      >
         {names.length > 1 && <ChartLegend series={names} hiddenSeries={hidden} onHiddenChange={setHidden} />}
         <ChartTooltip
           label={active.label}

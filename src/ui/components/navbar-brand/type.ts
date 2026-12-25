@@ -1,1 +1,3 @@
-export type NavbarBrandProps = React.ComponentPropsWithoutRef<"div">;
+import type { LoadingProps } from "../../common/loading/type";
+
+export type NavbarBrandProps = LoadingProps & React.ComponentPropsWithoutRef<"div">;

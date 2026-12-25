@@ -1,4 +1,5 @@
 import { cva } from "class-variance-authority";
+import { controlHeight } from "../../common/control/variants";
 import { radiusOptions } from "../../common/radius/variants";
 
 export const inputVariants = cva(
@@ -24,9 +25,9 @@ export const inputVariants = cva(
         success: ["border-success", "focus-visible:border-success", "focus-visible:ring-success"],
       },
       size: {
-        sm: "h-8 px-2",
-        md: "h-9 px-2",
-        lg: "h-10 px-2",
+        sm: [controlHeight.sm, "px-2.5 text-xs"],
+        md: [controlHeight.md, "px-3"],
+        lg: [controlHeight.lg, "px-3.5"],
       },
     },
     defaultVariants: {

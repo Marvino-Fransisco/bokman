@@ -1,13 +1,14 @@
 "use client";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { Button } from "../button";
-import { PanelLeft } from "lucide-react";
+import { Icon } from "../icon";
 import { useSidebar } from "../sidebar-provider";
 import type { SidebarTriggerProps } from "./type";
 
 export const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>(
-  ({ children, onClick, className, ...props }, ref) => {
+  ({ loading, children, onClick, className, ...props }, ref) => {
     const { id, desktop, trigger, open, setOpen, collapsed, setCollapsed } = useSidebar();
 
     return (
@@ -18,9 +19,10 @@ export const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>
         aria-expanded={desktop ? !collapsed : open}
         aria-haspopup={desktop ? undefined : "dialog"}
         ref={ref}
-        className={cn(className)}
+        className={cn(resolveLoadingClass(loading), className)}
         size="icon"
         variant="ghost"
+        {...resolveLoading(loading)}
         {...props}
         onClick={(event) => {
           onClick?.(event);
@@ -36,7 +38,7 @@ export const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>
           }
         }}
       >
-        {children ?? <PanelLeft size={16} />}
+        {children ?? <Icon name="panel-left" size={16} />}
       </Button>
     );
   },

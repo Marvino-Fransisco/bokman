@@ -1,7 +1,9 @@
+import type { LoadingProps } from "../../common/loading/type";
 import type { ButtonProps } from "../button";
 
-export type NavbarLinkProps = React.ComponentPropsWithoutRef<"a"> & {
-  active?: boolean;
-  asChild?: boolean;
-  variant?: ButtonProps["variant"];
-};
+export type NavbarLinkProps = LoadingProps &
+  React.ComponentPropsWithoutRef<"a"> & {
+    active?: boolean;
+    asChild?: boolean;
+    variant?: ButtonProps["variant"];
+  };

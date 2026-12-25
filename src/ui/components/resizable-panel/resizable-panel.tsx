@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useId } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { useValue } from "../../common/value/hook";
 import { pointerSize, keySize } from "./resolver";
@@ -7,7 +8,20 @@ import type { ResizablePanelProps } from "./type";
 
 export const ResizablePanel = forwardRef<HTMLDivElement, ResizablePanelProps>(
   (
-    { first, second, label, min = 15, max = 85, size, defaultSize = 50, onSizeChange, style, className, ...props },
+    {
+      loading,
+      first,
+      second,
+      label,
+      min = 15,
+      max = 85,
+      size,
+      defaultSize = 50,
+      onSizeChange,
+      style,
+      className,
+      ...props
+    },
     ref,
   ) => {
     const [current, change] = useValue(size, defaultSize, onSizeChange);
@@ -21,10 +35,12 @@ export const ResizablePanel = forwardRef<HTMLDivElement, ResizablePanelProps>(
       <div
         ref={ref}
         className={cn(
+          resolveLoadingClass(loading),
           "grid min-w-0 grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,var(--first))_0.5rem_minmax(0,var(--second))]",
           className,
         )}
         style={{ "--first": position + "fr", "--second": 100 - position + "fr", ...style } as React.CSSProperties}
+        {...resolveLoading(loading)}
         {...props}
       >
         <div id={id} className="overflow-auto">

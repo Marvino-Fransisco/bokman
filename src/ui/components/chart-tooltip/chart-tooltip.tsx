@@ -1,16 +1,18 @@
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { swatch } from "../../common/chart/palette";
 import type { ChartTooltipProps } from "./type";
 
 export const ChartTooltip = forwardRef<HTMLDivElement, ChartTooltipProps>(
-  ({ label, items, className, ...props }, ref) => {
+  ({ loading, label, items, className, ...props }, ref) => {
     return (
       <div
         ref={ref}
         aria-live="polite"
         aria-atomic="true"
-        className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-sm", className)}
+        className={cn(resolveLoadingClass(loading), "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm", className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         <span className="text-muted">{label}</span>

@@ -1,3 +1,4 @@
+import type { LoadingProps } from "../../common/loading/type";
 import type { HTMLAttributes } from "react";
 
-export type AlertDescriptionProps = HTMLAttributes<HTMLDivElement>;
+export type AlertDescriptionProps = LoadingProps & HTMLAttributes<HTMLDivElement>;

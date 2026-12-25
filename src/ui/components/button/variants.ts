@@ -1,9 +1,10 @@
 import { cva } from "class-variance-authority";
+import { controlHeight, controlSquare } from "../../common/control/variants";
 import { radiusOptions } from "../../common/radius/variants";
 
 export const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center",
+    "inline-flex shrink-0 items-center justify-center gap-2",
     "whitespace-nowrap",
     "text-sm font-medium",
     "ui-press ui-target",
@@ -30,14 +31,16 @@ export const buttonVariants = cva(
         destructive: ["bg-error", "text-error", "hover:bg-error/90 active:bg-error/80"],
       },
       size: {
-        sm: "h-6 px-3.5",
-        md: "h-7 px-3.5",
-        lg: "h-8 px-3.5",
-        xl: "h-9 px-3.5",
-        icon: "size-7",
+        sm: [controlHeight.sm, "px-3 text-xs"],
+        md: [controlHeight.md, "px-3.5"],
+        lg: [controlHeight.lg, "px-4"],
+        xl: "h-11 px-5 text-base",
+        icon: [controlSquare.md, "px-0"],
+        "icon-sm": [controlSquare.sm, "px-0"],
+        "icon-lg": [controlSquare.lg, "px-0"],
       },
     },
-    compoundVariants: [{ variant: "link", class: "px-0" }],
+    compoundVariants: [{ variant: "link", class: "h-auto px-0" }],
     defaultVariants: {
       radius: "default",
       variant: "solid",

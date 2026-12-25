@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+### Icons
+
+- `Icon` is the library's own icon set: `<Icon name="calendar" />`. Every icon is one path on a 24 grid with a 2 px stroke, square caps and mitred corners. `ICON_NAMES` lists them. The library no longer depends on `lucide-react`.
+
+### One height for every control
+
+- Button, Input, Select, Toggle, the date and time fields and the pagination buttons share three heights: `sm` 32 px, `md` 36 px (default) and `lg` 40 px. Button adds `icon-sm` and `icon-lg`.
+
+### Loading skeletons
+
+- Components take `loading`. The component keeps its size, hides its content, shimmers, and is marked `aria-busy` and `inert`. Popover, Dialog, Sheet, HoverCard and DropdownMenu show skeleton lines in place of their content; DataTable shows skeleton rows (`loadingRows`); Breadcrumb shows skeleton items (`loadingItems`).
+- `SkeletonText` draws a paragraph of skeleton lines. `Skeleton` now shimmers like the rest.
+
+### Select
+
+- Select is a custom listbox with a search field. Turn the field off with `searchable={false}`.
+- `onSearch(query, { signal })` loads options from your server. Calls are debounced by 300 ms (`debounce` changes it) and an outdated request is aborted through `signal`.
+- New: `clearable`, `description` and `keywords` on an option, `emptyMessage`, `errorMessage`, `searchPlaceholder`.
+
+### Dates and times
+
+- No browser date or time control is used any more. `DateField` and `TimeField` are typed segment by segment (digits, arrow keys, Backspace), in the order of the `locale`.
+- `Calendar` picks a day or a range (`mode="range"`), shows one or two months, moves with the arrow keys and Page Up/Down, and has month and year screens. `min`, `max` and `isDateDisabled` limit it.
+- `DatePicker` and `TimePicker` have four variants: `field` (typed field with a popover), `button`, `icon` and `inline`. `DateRangePicker` has `field`, `button` and `inline`, and presets sit beside the calendar.
+- `SegmentedInput` is the field they are built on.
+
+### Breadcrumb
+
+- `BreadcrumbItem` takes `open`: `"same-tab"` (default), `"new-tab"` or `"both"` (opens a new tab and also navigates here). `onNavigate` hands the navigation to your router.
+- `menu` turns an item into a link with a dropdown of sibling pages; each entry has its own `href`, `open`, `icon` or `onSelect`. `icon` puts an icon before the label.
+
+### Table header menu
+
+- `TableHead` takes `menu`. The header then opens a menu with a filter field, sort ascending and descending, clear, hide column and your own `menuItems`. Without `menu` it is the plain header as before.
+- `DataTable` uses the menu on every column. Turn it off for the table with `columnMenu={false}` or for one column with `menu: false`; `sortable`, `filterable` and `hideable` switch single entries.
+
+### Sidebar
+
+- Double-click the resize edge (or press Enter on it) to return to the default width. `defaultWidth` sets that width and `onWidthChange` reports changes.
+
+### Upgrading
+
+- **`NativeSelect`, `NativeOption` and `NativeOptionGroup` are no longer used by the library**; use `Select` with `options`. Rule BKU006 now points `<select>` to `Select`.
+- **`DatePicker` is no longer an `<input type="date">`.** It takes `value`, `defaultValue` and `onValueChange` with an ISO date string (`"2026-03-18"`) instead of `onChange` with an event. `name` still submits the ISO date with a form.
+- **`Select` no longer forwards Radix Select props**; `value`, `defaultValue`, `onValueChange`, `name`, `required` and `options` are unchanged. It now has a search field by default.
+- `SidebarLink`'s `icon` also takes an icon name. Replace `lucide-react` icons with `Icon`, or add `lucide-react` to your own project if you keep using it.
+- Default heights changed slightly for Input, Select, Toggle and Button so that they line up.
+
 ### Data-intensive screens
 
 - `DataGrid` is a new grid for long tables: sort by several columns, filter each column, pin, resize, reorder, hide and group columns, open detail rows, select rows for bulk actions, move between cells with the keyboard and export CSV. Only the rows near the viewport are rendered. A view is plain JSON you can store and restore. `DataTable` is unchanged.

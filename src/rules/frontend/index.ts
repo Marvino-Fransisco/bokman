@@ -10,9 +10,7 @@ const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 const CONTROLS: Record<string, string> = {
   button: "Button",
   input: "Input",
-  select: "NativeSelect",
-  option: "NativeOption",
-  optgroup: "NativeOptionGroup",
+  select: "Select",
   textarea: "TextArea",
   label: "Label",
 };

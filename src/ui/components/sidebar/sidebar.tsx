@@ -2,6 +2,8 @@
 import { forwardRef } from "react";
 import { cn } from "../../util";
 import { elevationOptions } from "../../common/elevation/variants";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
+import { SIDEBAR_WIDTH } from "./constants";
 import { useSidebarResize } from "./hook";
 import { Sheet } from "../sheet";
 import { useSidebar } from "../sidebar-provider";
@@ -13,6 +15,9 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
       children,
       collapsible = true,
       resizable = true,
+      defaultWidth = SIDEBAR_WIDTH,
+      onWidthChange,
+      loading,
       style,
       label = "Navigation",
       elevation = "base",
@@ -22,7 +27,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
     ref,
   ) => {
     const { id, desktop, trigger, open, setOpen, collapsed } = useSidebar();
-    const { width, handle } = useSidebarResize();
+    const { width, resetting, settle, handle } = useSidebarResize(defaultWidth, onWidthChange);
     const small = collapsible && collapsed;
 
     return desktop ? (
@@ -30,14 +35,19 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         id={id}
         ref={ref}
         data-collapsed={small}
-        style={resizable && !small ? { width, ...style } : style}
+        data-resetting={resetting}
+        onTransitionEnd={settle}
+        style={{ ...style, "--sidebar-width": `${width}px` } as React.CSSProperties}
         aria-label={label}
         className={cn(
           "group/sidebar relative hidden max-w-full shrink-0 flex-col gap-3 p-2 text-primary lg:flex",
-          small ? "w-14" : "w-64",
+          "data-[resetting=true]:transition-[width] data-[resetting=true]:duration-200 data-[resetting=true]:ease-out motion-reduce:transition-none",
+          small ? "w-14" : resizable ? "w-(--sidebar-width)" : "w-64",
+          resolveLoadingClass(loading),
           elevationOptions[elevation],
           className,
         )}
+        {...resolveLoading(loading)}
         {...props}
       >
         {children}
@@ -45,6 +55,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
           <div
             role="separator"
             aria-label={`Resize ${label}`}
+            title="Drag to resize, double-click to reset"
             aria-controls={id}
             aria-orientation="vertical"
             tabIndex={0}

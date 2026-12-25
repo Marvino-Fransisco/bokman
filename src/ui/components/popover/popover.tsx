@@ -4,10 +4,14 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
 import { radiusVariants } from "../../common/radius/variants";
+import { SkeletonText } from "../skeleton-text";
 import type { PopoverProps } from "./type";
 
 export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
-  ({ label, trigger, open, defaultOpen, onOpenChange, className, radius, sideOffset = 4, ...props }, ref) => {
+  (
+    { label, trigger, open, defaultOpen, onOpenChange, loading, className, radius, sideOffset = 4, children, ...props },
+    ref,
+  ) => {
     return (
       <PopoverPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
         <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
@@ -22,8 +26,11 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(
               radiusVariants({ radius }),
               className,
             )}
+            aria-busy={loading || undefined}
             {...props}
-          />
+          >
+            {loading ? <SkeletonText radius={radius} /> : children}
+          </PopoverPrimitive.Content>
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
     );

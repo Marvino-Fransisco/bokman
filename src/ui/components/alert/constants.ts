@@ -1,8 +1,6 @@
-import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
-
 export const ICONS = {
-  neutral: Info,
-  success: CircleCheck,
-  warning: TriangleAlert,
-  destructive: CircleX,
+  neutral: "info",
+  success: "check-circle",
+  warning: "alert-triangle",
+  destructive: "x-circle",
 } as const;

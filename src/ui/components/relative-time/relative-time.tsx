@@ -1,11 +1,13 @@
 "use client";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
+import { cn } from "../../util";
 import { useNow } from "./hook";
 import { relativeLabel } from "./resolver";
 import type { RelativeTimeProps } from "./type";
 
 export const RelativeTime = forwardRef<HTMLTimeElement, RelativeTimeProps>(
-  ({ date, now, locale, live = true, ...props }, ref) => {
+  ({ loading, date, now, locale, live = true, className, ...props }, ref) => {
     const moment = new Date(date).getTime();
     const clock = useNow(now === undefined ? undefined : new Date(now).getTime(), live);
     const valid = Number.isFinite(moment);
@@ -26,6 +28,8 @@ export const RelativeTime = forwardRef<HTMLTimeElement, RelativeTimeProps>(
         dateTime={valid ? new Date(moment).toISOString() : undefined}
         title={valid ? new Date(moment).toISOString() : undefined}
         suppressHydrationWarning
+        className={cn(resolveLoadingClass(loading), className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         {relativeLabel(moment, clock.now, locale)}

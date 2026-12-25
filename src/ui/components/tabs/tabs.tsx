@@ -2,17 +2,19 @@
 
 import { Tabs as TabsPrimitive } from "radix-ui";
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { radiusVariants } from "../../common/radius/variants";
 import type { TabsProps } from "./type";
 
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
-  ({ label, items, defaultValue = items[0]?.value, className, radius, ...props }, ref) => {
+  ({ loading, label, items, defaultValue = items[0]?.value, className, radius, ...props }, ref) => {
     return (
       <TabsPrimitive.Root
         ref={ref}
         defaultValue={defaultValue}
-        className={cn("flex flex-col gap-4", className)}
+        className={cn(resolveLoadingClass(loading), "flex flex-col gap-4", className)}
+        {...resolveLoading(loading)}
         {...props}
       >
         <TabsPrimitive.List aria-label={label} className="flex flex-wrap gap-1">

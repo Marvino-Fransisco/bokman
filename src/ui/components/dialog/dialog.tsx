@@ -1,15 +1,29 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Icon } from "../icon";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { forwardRef } from "react";
 import { cn } from "../../util";
+import { SkeletonText } from "../skeleton-text";
 import type { DialogProps } from "./type";
 import { dialogVariants } from "./variants";
 
 export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
   (
-    { title, description, trigger, open, defaultOpen, onOpenChange, size, className, radius, children, ...props },
+    {
+      title,
+      description,
+      trigger,
+      open,
+      defaultOpen,
+      onOpenChange,
+      loading,
+      size,
+      className,
+      radius,
+      children,
+      ...props
+    },
     ref,
   ) => {
     const describedBy = description ? {} : { "aria-describedby": undefined };
@@ -22,6 +36,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
           <DialogPrimitive.Content
             ref={ref}
             className={cn(dialogVariants({ radius, size }), className)}
+            aria-busy={loading || undefined}
             {...describedBy}
             {...props}
           >
@@ -31,12 +46,12 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(
                 <DialogPrimitive.Description className="text-sm text-muted">{description}</DialogPrimitive.Description>
               )}
             </div>
-            {children}
+            {loading ? <SkeletonText radius={radius} lines={4} /> : children}
             <DialogPrimitive.Close
               aria-label="Close"
               className="absolute top-4 right-4 ui-press ui-target grid place-items-center cursor-pointer p-1 outline-none hover:bg-light focus-visible:ring-1 focus-visible:ring-primary"
             >
-              <X size={16} />
+              <Icon name="x" size={16} />
             </DialogPrimitive.Close>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>

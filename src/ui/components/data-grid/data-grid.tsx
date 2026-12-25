@@ -1,13 +1,14 @@
 "use client";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Icon } from "../icon";
 import { forwardRef, type CSSProperties } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { toneText } from "../../common/tone/variants";
 import { cn } from "../../util";
 import { Button } from "../button";
 import { Checkbox } from "../checkbox";
 import { EmptyState } from "../empty-state";
 import { Input } from "../input";
-import { NativeSelect } from "../native-select";
+import { Select } from "../select";
 import { Popover } from "../popover";
 import { HEIGHT, RESIZE_STEP, ROW_HEIGHT, SELECT, SORT_ICONS, SORT_NAMES } from "./constants";
 import { useActiveCell, useGrid, useWindow } from "./hook";
@@ -42,7 +43,7 @@ function headCell(header: GridHeader, grid: GridState, col: DataGridColumn | und
   const column = header.column;
   const order = column.getIsSorted();
   const sort = order ? SORT_NAMES[order] : "none";
-  const Icon = SORT_ICONS[sort];
+  const icon = SORT_ICONS[sort];
 
   return (
     <th
@@ -71,7 +72,7 @@ function headCell(header: GridHeader, grid: GridState, col: DataGridColumn | und
           )}
         >
           <span className="truncate">{col.label}</span>
-          <Icon size={14} aria-hidden className="shrink-0" />
+          <Icon name={icon} size={14} aria-hidden className="shrink-0" />
           {order && (grid.view.sort?.length ?? 0) > 1 && <span className="text-xs">{column.getSortIndex() + 1}</span>}
         </button>
       )}
@@ -160,26 +161,24 @@ function columnMenu(table: GridTable, columns: readonly DataGridColumn[], order:
         ))}
       </ul>
       {groups.length > 0 && (
-        <NativeSelect
-          aria-label="Group by"
-          className="mt-3 w-full"
-          value={grouped ?? ""}
-          onChange={(event) => table.setGrouping(event.target.value ? [event.target.value] : [])}
-        >
-          <option value="">No grouping</option>
-          {groups.map((col) => (
-            <option key={col.key} value={col.key}>
-              Group by {col.label}
-            </option>
-          ))}
-        </NativeSelect>
+        <div className="mt-3">
+          <Select
+            aria-label="Group by"
+            clearable
+            searchable={false}
+            placeholder="No grouping"
+            value={grouped ?? ""}
+            onValueChange={(key) => table.setGrouping(key ? [key] : [])}
+            options={groups.map((col) => ({ value: col.key, label: `Group by ${col.label}` }))}
+          />
+        </div>
       )}
     </Popover>
   );
 }
 
 function groupCell(row: GridRow, span: number, label: string | undefined, props: object) {
-  const Icon = row.getIsExpanded() ? ChevronDown : ChevronRight;
+  const icon = row.getIsExpanded() ? "chevron-down" : "chevron-right";
 
   return (
     <td colSpan={span} className={cn(CELL, "bg-light font-medium")} {...props}>
@@ -189,7 +188,7 @@ function groupCell(row: GridRow, span: number, label: string | undefined, props:
         onClick={row.getToggleExpandedHandler()}
         className="ui-press ui-target sticky start-3 inline-flex cursor-pointer items-center gap-1.5 outline-none focus-visible:ring-1 focus-visible:ring-primary"
       >
-        <Icon size={14} aria-hidden />
+        <Icon name={icon} size={14} aria-hidden />
         {label}: {String(row.groupingValue ?? "None")}
         <span className="font-normal text-muted">({countLeaves(row.subRows)})</span>
       </button>
@@ -199,7 +198,7 @@ function groupCell(row: GridRow, span: number, label: string | undefined, props:
 
 function detailToggle(grid: GridState, row: GridRow) {
   const open = grid.opened.includes(row.id);
-  const Icon = open ? ChevronDown : ChevronRight;
+  const icon = open ? "chevron-down" : "chevron-right";
 
   return (
     <Button
@@ -210,7 +209,7 @@ function detailToggle(grid: GridState, row: GridRow) {
       aria-expanded={open}
       onClick={() => grid.toggleDetail(row)}
     >
-      <Icon size={14} aria-hidden />
+      <Icon name={icon} size={14} aria-hidden />
     </Button>
   );
 }
@@ -349,6 +348,7 @@ function selectionBar(grid: GridState, bulkActions: DataGridProps["bulkActions"]
 export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(
   (
     {
+      loading,
       label,
       columns,
       rows,
@@ -391,7 +391,12 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(
     const find = (key: string) => columns.find((col) => col.key === key);
 
     return (
-      <div ref={ref} className={cn("flex min-w-0 flex-col gap-3", className)} {...props}>
+      <div
+        ref={ref}
+        className={cn(resolveLoadingClass(loading), "flex min-w-0 flex-col gap-3", className)}
+        {...resolveLoading(loading)}
+        {...props}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <Input
             type="search"

@@ -7,7 +7,6 @@ import { SidebarContent } from "../sidebar-content";
 import { SidebarGroup } from "../sidebar-group";
 import { SidebarLink } from "../sidebar-link";
 import { SidebarFooter } from "../sidebar-footer";
-import { Home } from "lucide-react";
 
 export default { component: Sidebar } satisfies Meta<typeof Sidebar>;
 export const Default = () => (
@@ -17,7 +16,7 @@ export const Default = () => (
       <SidebarHeader>Workspace</SidebarHeader>
       <SidebarContent>
         <SidebarGroup label="Markets">
-          <SidebarLink href="#home" active icon={Home}>
+          <SidebarLink href="#home" active icon="home">
             Home
           </SidebarLink>
         </SidebarGroup>

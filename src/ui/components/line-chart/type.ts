@@ -1,3 +1,4 @@
+import type { LoadingProps } from "../../common/loading/type";
 import type { HTMLAttributes } from "react";
 
 export type LineChartPoint = { date: string; value: number | null };
@@ -8,7 +9,7 @@ export type LineChartMarker = { label: string; date: string };
 export type LineChartPeriod = { label: string; from: string; to: string };
 export type LineChartRange = { start?: string; end?: string };
 
-export interface LineChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+export interface LineChartProps extends LoadingProps, Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   label: string;
   series: readonly LineChartSeries[];
   bands?: readonly LineChartBand[];

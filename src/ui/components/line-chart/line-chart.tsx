@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { fill, stroke } from "../../common/chart/palette";
 import { cn } from "../../util";
 import { BAND_LABEL_HEIGHT, DASHES, HEIGHT, PADDING } from "./constants";
@@ -156,6 +157,7 @@ function describeNotes({ references = [], markers = [], periods = [], formatValu
 export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
   (
     {
+      loading,
       className,
       label,
       series: all,
@@ -188,7 +190,12 @@ export const LineChart = forwardRef<HTMLDivElement, LineChartProps>(
 
     if (!scale || main.length === 0) {
       return (
-        <div ref={ref} className={cn("text-sm text-muted", className)} {...props}>
+        <div
+          ref={ref}
+          className={cn(resolveLoadingClass(loading), "text-sm text-muted", className)}
+          {...resolveLoading(loading)}
+          {...props}
+        >
           No data yet
         </div>
       );

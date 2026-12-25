@@ -1,15 +1,16 @@
 import { forwardRef } from "react";
+import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 
 import type { RangeBarProps } from "./type";
 
 export const RangeBar = forwardRef<HTMLDivElement, RangeBarProps>(
-  ({ label, min, max, value, references = [], formatValue = String, className, ...props }, ref) => {
+  ({ loading, label, min, max, value, references = [], formatValue = String, className, ...props }, ref) => {
     const percent = (n: number) => Math.min(100, Math.max(0, (100 * (n - min)) / (max - min))) + "%";
 
     if (![min, max, value].every(Number.isFinite) || max <= min) {
       return (
-        <div ref={ref} className={className} {...props}>
+        <div ref={ref} className={className} {...resolveLoading(loading)} {...props}>
           {label}: Invalid range
         </div>
       );
@@ -18,7 +19,7 @@ export const RangeBar = forwardRef<HTMLDivElement, RangeBarProps>(
     const position = value < min ? "below range" : value > max ? "above range" : "";
 
     return (
-      <div ref={ref} className={cn("flex flex-col gap-2 text-sm", className)} {...props}>
+      <div ref={ref} className={cn(resolveLoadingClass(loading), "flex flex-col gap-2 text-sm", className)} {...props}>
         <strong>{label}</strong>
         <div className="flex flex-wrap justify-between gap-2 text-muted">
           <span>{formatValue(min)}</span>
