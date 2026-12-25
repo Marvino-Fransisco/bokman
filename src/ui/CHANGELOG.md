@@ -48,6 +48,7 @@
 ### Sidebar links with a router
 
 - `SidebarLink` takes `asChild`, so a framework link keeps client-side navigation: `<SidebarLink asChild icon="box" active={active}><Link href="/stock">Stock</Link></SidebarLink>`. A plain `href` reloads the page, which also resets the collapsed state.
+- Collapsed, the header, footer and group labels shrink away and the icons close up into one list; the active mark follows.
 
 ### Motion
 

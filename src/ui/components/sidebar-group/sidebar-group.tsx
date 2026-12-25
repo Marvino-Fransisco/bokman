@@ -14,7 +14,14 @@ export const SidebarGroup = forwardRef<HTMLElement, SidebarGroupProps>(
         {...resolveLoading(loading)}
         {...props}
       >
-        <h3 className="truncate p-2 text-xs text-muted transition-[opacity,visibility] duration-200 ease-out group-data-[collapsed=true]/sidebar:invisible group-data-[collapsed=true]/sidebar:opacity-0 motion-reduce:transition-none">{label}</h3>
+        <h3
+          className={cn(
+            "h-8 truncate p-2 text-xs text-muted transition-[height,padding,opacity,visibility] duration-200 ease-out motion-reduce:transition-none",
+            "group-data-[collapsed=true]/sidebar:invisible group-data-[collapsed=true]/sidebar:h-0 group-data-[collapsed=true]/sidebar:py-0 group-data-[collapsed=true]/sidebar:opacity-0",
+          )}
+        >
+          {label}
+        </h3>
         {children}
       </section>
     );
