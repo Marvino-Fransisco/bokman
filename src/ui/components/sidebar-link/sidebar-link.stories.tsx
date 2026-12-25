@@ -7,3 +7,15 @@ export const Default = () => (
     Reports
   </SidebarLink>
 );
+export const WithIcon = () => (
+  <SidebarLink href="#orders" icon="receipt">
+    Orders
+  </SidebarLink>
+);
+export const AsChild = () => (
+  <SidebarLink asChild icon="box" active>
+    <a href="#stock" data-router-link>
+      Stock
+    </a>
+  </SidebarLink>
+);

@@ -116,7 +116,7 @@ Screens import `bokman-ui/button`, `bokman-ui/line-chart` and so on, which is th
 
 Start with the phone layout. Wrap or stack content by default, add tablet layouts at `md:` (768px) and desktop behavior at `lg:` (1024px). Fluid components need no breakpoints. Use `ui-target` on interactive controls for a minimum 44×44px hit area below desktop. Keep wide content such as tables in a local scroll container. The UI ESLint config rejects named `max-*:` breakpoint overrides.
 
-`Sidebar` opens in a drawer below desktop. On desktop, drag its outer edge or focus the separator and press Left/Right (16px), Home (192px) or End (480px). Collapsing animates and preserves the width. Under a full-width `<Navbar sticky>` it starts below the bar on its own. The desktop sidebar is sticky and as tall as the viewport; pass `className` to change that. Give each `SidebarLink` an `icon` name, otherwise it shows a circle. Use `resizable={false}` for fixed sizing.
+`Sidebar` opens in a drawer below desktop. On desktop, drag its outer edge or focus the separator and press Left/Right (16px), Home (192px) or End (480px). Collapsing animates and preserves the width. Under a full-width `<Navbar sticky>` it starts below the bar on its own. The desktop sidebar is sticky and as tall as the viewport; pass `className` to change that. Give each `SidebarLink` an `icon` name, otherwise it shows a circle, and wrap your router link with `asChild` (`<SidebarLink asChild icon="box"><Link href="/stock">Stock</Link></SidebarLink>`) so that a click does not reload the page. Use `resizable={false}` for fixed sizing.
 
 Add Storybook examples for new components and important states. To reproduce the UI workflow locally, start at the repository root:
 

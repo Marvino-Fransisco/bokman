@@ -45,6 +45,10 @@
 - Collapsing and expanding animates the width. Labels, the header and the footer fade instead of vanishing, links keep their place, and long labels are cut with an ellipsis.
 - Below a full-width `<Navbar sticky>` the sidebar starts under the bar by itself (the bar publishes its height as `--ui-sticky-top`). Set `--sidebar-top` to place it yourself. The sidebar is on layer 30, below the sticky navbar (40) and overlays (50).
 
+### Sidebar links with a router
+
+- `SidebarLink` takes `asChild`, so a framework link keeps client-side navigation: `<SidebarLink asChild icon="box" active={active}><Link href="/stock">Stock</Link></SidebarLink>`. A plain `href` reloads the page, which also resets the collapsed state.
+
 ### Motion
 
 - The active mark slides between items in `Tabs`, `SegmentedControl`, `SidebarContent` and `NavbarContent` instead of jumping.
