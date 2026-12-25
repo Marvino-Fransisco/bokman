@@ -1,6 +1,6 @@
 {
   "name": "bokman-ui",
-  "version": "0.8.0",
+  "version": "0.8.3",
   "private": true,
   "description": "React components for Next.js on Radix, written in the bokman component pattern",
   "sideEffects": [
