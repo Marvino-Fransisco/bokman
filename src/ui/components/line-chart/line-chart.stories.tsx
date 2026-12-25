@@ -20,6 +20,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const WithGaps: Story = {
+  args: {
+    series: [
+      {
+        name: "CPI inflation",
+        points: points.map((point, month) => (month === 3 ? { ...point, value: null } : point)),
+      },
+    ],
+  },
+};
+export const Annotated: Story = {
+  args: {
+    references: [{ label: "Target", value: 3 }],
+    markers: [{ label: "Rate decision", date: "2026-05-01" }],
+    periods: [{ label: "Slowdown", from: "2026-02-01", to: "2026-03-15" }],
+    range: { start: "2026-01-01", end: "2026-07-01" },
+  },
+};
 export const WithBands: Story = {
   args: {
     bands: [

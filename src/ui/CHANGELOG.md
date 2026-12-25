@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Data-intensive screens
+
+- `DataGrid` is a new grid for long tables: sort by several columns, filter each column, pin, resize, reorder, hide and group columns, open detail rows, select rows for bulk actions, move between cells with the keyboard and export CSV. Only the rows near the viewport are rendered. A view is plain JSON you can store and restore. `DataTable` is unchanged.
+- `FilterBar` builds conditions per field (is, is not, contains, greater than, less than, between, is empty) and `matchFilters` applies them to your rows.
+- `StatusIndicator` shows a state as a word with a tone dot, and `RelativeTime` shows a moment as "2 minutes ago" or "in 12 minutes" and keeps it current.
+
+### Command
+
+- Search is now fuzzy and also reads `keywords`, so "indonesia inflation" finds "Indonesia Consumer Price Index". Closer matches come first.
+- New: `onSearch`, `filter={false}` and `loading` for server search; `children` for nested pages; `recent`; `description` and `icon`; `renderItem`, `preview` and `footer`.
+- `onItemSelect` receives a second argument, `{ modifier }`, which is true when ⌘ or Ctrl was held.
+
+### Charts
+
+- `LineChart` and `AreaChart` break the line at a point whose `value` is `null` instead of drawing zero.
+- New on both: `references` (labelled horizontal lines), `markers` (labelled dates), `periods` (shaded spans) and `range` (visible dates).
+- `ChartSync` makes the charts inside it read the same date. `ChartBrush` picks a date range with two slider thumbs.
+
+### Upgrading
+
+Run `bokman add ui` and reinstall: the library now depends on `@tanstack/react-table` and `@tanstack/react-virtual`.
+
+**Command search now matches scattered letters too**, so a query can return more items than before. `LineChartPoint["value"]` is now `number | null`; code that reads points back from that type must handle `null`.
+
+### Fixes
+
 - `Table` no longer makes the page scroll sideways when a header holds a visually hidden label such as `sr-only`. The label now stays inside the table's own scroll area.
 
 ## 0.7.0 — Mobile-first layouts and a resizable sidebar

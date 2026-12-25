@@ -1,27 +1,30 @@
 import { useCallback, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useChartSync } from "../chart-sync";
 import { DEFAULT_WIDTH } from "./constants";
+import { indexAt } from "./scale";
 import type { Scale } from "./type";
 import type { LineChartPoint } from "./type";
 
 const KEYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 export function useActivePoint(points: readonly LineChartPoint[], scale: Scale | undefined) {
-  const [index, setIndex] = useState<number | null>(null);
+  const [own, setOwn] = useState<number | null>(null);
+  const sync = useChartSync();
   const last = points.length - 1;
+  const index = sync?.date ? indexAt(points, Date.parse(sync.date)) : own;
+
+  const setIndex = (next: number | null) => {
+    setOwn(next);
+    sync?.setDate(next === null ? null : (points[next]?.date ?? null));
+  };
 
   return {
     index,
     handlers: {
       onPointerMove(event: PointerEvent<SVGSVGElement>) {
         const box = event.currentTarget.getBoundingClientRect();
-        const time = scale?.dateAt(event.clientX - box.left) ?? 0;
 
-        setIndex(
-          Math.max(
-            0,
-            points.findLastIndex((point) => Date.parse(point.date) <= time),
-          ),
-        );
+        setIndex(indexAt(points, scale?.dateAt(event.clientX - box.left) ?? 0));
       },
       onPointerLeave() {
         setIndex(null);

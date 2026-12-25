@@ -1,6 +1,6 @@
 import { linearScale } from "../../common/chart/scale";
 import { DATE_TICKS, HEIGHT, MARGIN_SHARE, NARROW_DATE_TICKS, NARROW_WIDTH, PADDING, TICKS } from "./constants";
-import type { LineChartBand, LineChartPoint, LineChartSeries, Scale } from "./type";
+import type { LineChartBand, LineChartPoint, LineChartRange, LineChartSeries, Scale } from "./type";
 
 const STEPS = [1, 2, 2.5, 5, 10];
 
@@ -11,19 +11,31 @@ function tickStep(span: number): number {
   return (STEPS.find((step) => step * power >= rough) ?? 1) * power;
 }
 
+export function clipSeries(series: readonly LineChartSeries[], range: LineChartRange = {}): LineChartSeries[] {
+  const start = range.start ? Date.parse(range.start) : -Infinity;
+  const end = range.end ? Date.parse(range.end) : Infinity;
+
+  return series.map((item) => ({
+    name: item.name,
+    points: item.points.filter((point) => Date.parse(point.date) >= start && Date.parse(point.date) <= end),
+  }));
+}
+
 export function createScale(
   series: readonly LineChartSeries[],
   bands: readonly LineChartBand[],
   width: number,
+  references: readonly number[] = [],
 ): Scale | undefined {
   const points = series.flatMap((item) => item.points);
+  const readings = points.flatMap((point) => (point.value === null ? [] : [point.value]));
 
-  if (points.length === 0) {
+  if (readings.length === 0) {
     return undefined;
   }
 
   const edges = bands.flatMap((band) => [band.from, band.to]).filter((edge) => edge !== null);
-  const values = [...points.map((point) => point.value), ...edges];
+  const values = [...readings, ...edges, ...references];
   const times = points.map((point) => Date.parse(point.date));
   const [low, high] = [values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b))];
   const [start, end] = [times.reduce((a, b) => Math.min(a, b)), times.reduce((a, b) => Math.max(a, b))];
@@ -42,35 +54,62 @@ export function createScale(
     dateAt: (x) => start + ((x - PADDING.left) / plotWidth) * (end - start),
     ticks: Array.from({ length: Math.floor(top / step) - first + 1 }, (_, index) => (first + index) * step),
     dates: Array.from({ length: dateTicks }, (_, index) => PADDING.left + (index * plotWidth) / (dateTicks - 1)),
+    start,
+    end,
   };
 }
 
 export function linePath(points: readonly LineChartPoint[], scale: Scale, stepped: boolean): string {
-  return points
-    .map((point, index) => {
-      const [x, y] = [scale.x(point.date).toFixed(1), scale.y(point.value).toFixed(1)];
+  let drawing = false;
 
-      if (index === 0) {
-        return `M${x} ${y}`;
+  return points
+    .map((point) => {
+      if (point.value === null) {
+        drawing = false;
+
+        return "";
       }
 
-      return stepped ? `H${x}V${y}` : `L${x} ${y}`;
+      const [x, y] = [scale.x(point.date).toFixed(1), scale.y(point.value).toFixed(1)];
+      const next = stepped ? `H${x}V${y}` : `L${x} ${y}`;
+      const command = drawing ? next : `M${x} ${y}h0`;
+
+      drawing = true;
+
+      return command;
     })
     .join("");
 }
 
-export function areaPath(points: readonly LineChartPoint[], scale: Scale, stepped: boolean) {
-  const first = points[0];
+function runs(points: readonly LineChartPoint[]) {
+  const groups: LineChartPoint[][] = [[]];
 
-  if (!first) {
-    return "";
+  for (const point of points) {
+    if (point.value === null) {
+      groups.push([]);
+    } else {
+      groups.at(-1)!.push(point);
+    }
   }
 
+  return groups.filter((group) => group.length > 0);
+}
+
+export function areaPath(points: readonly LineChartPoint[], scale: Scale, stepped: boolean) {
   const bottom = HEIGHT - PADDING.bottom;
 
-  return linePath(points, scale, stepped) + "V" + bottom + "H" + scale.x(first.date) + "Z";
+  return runs(points)
+    .map((run) => linePath(run, scale, stepped) + "V" + bottom + "H" + scale.x(run[0]!.date) + "Z")
+    .join("");
 }
 
 export function pointAt(points: readonly LineChartPoint[], time: number): LineChartPoint | undefined {
   return points.findLast((point) => Date.parse(point.date) <= time) ?? points[0];
+}
+
+export function indexAt(points: readonly LineChartPoint[], time: number) {
+  return Math.max(
+    0,
+    points.findLastIndex((point) => Date.parse(point.date) <= time),
+  );
 }
