@@ -32,6 +32,7 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
             disabled={disabled}
             key={item.id}
             variant="outline"
+            className="animate-ui-pop-in"
             aria-label={"Remove " + item.label}
             onClick={() => toggle(item.id)}
           >

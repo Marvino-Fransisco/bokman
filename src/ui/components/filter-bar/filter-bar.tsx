@@ -115,7 +115,7 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
           </Popover>
           <ul className="contents">
             {state.filters.map((filter) => (
-              <li key={filter.id} className="inline-flex items-center border border-border bg-base ps-2 text-sm">
+              <li key={filter.id} className="inline-flex animate-ui-pop-in items-center border border-border bg-base ps-2 text-sm">
                 {describeFilter(filter, fields)}
                 <Button
                   variant="ghost"

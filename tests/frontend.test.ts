@@ -178,6 +178,26 @@ const cases: Record<string, { bad: Source[]; good: Source[] }> = {
       { path: "src/common/type.ts", code: "export type Options = {};" },
     ],
   },
+  BKU019: {
+    bad: [
+      { path: "components/button/button.stories.tsx", code: "" },
+      {
+        path: "components/button/button.stories.tsx",
+        code: 'import { Button } from ".";\nexport default { component: Button };',
+      },
+      {
+        path: "components/button/button.stories.tsx",
+        code: 'import { Card } from "../card";\nexport default { component: Card };\nexport const Default = {};',
+      },
+    ],
+    good: [
+      {
+        path: "components/button/button.stories.tsx",
+        code: 'import { Button } from ".";\nexport default { component: Button };\nexport const Default = {};',
+      },
+      { path: "src/modules/macro/views/home.stories.tsx", code: "" },
+    ],
+  },
 };
 
 function lint({ path: file, code, also = [] }: Source): string[] {

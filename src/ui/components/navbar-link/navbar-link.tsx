@@ -17,7 +17,7 @@ export const NavbarLink = forwardRef<HTMLAnchorElement, NavbarLinkProps>(
         className={cn(
           resolveLoadingClass(loading),
           buttonVariants({ variant }),
-          active && variant === "ghost" && "bg-light font-semibold",
+          active && variant === "ghost" && "bg-light font-semibold in-data-indicator:bg-transparent",
           className,
         )}
         {...resolveLoading(loading)}

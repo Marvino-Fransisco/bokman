@@ -16,14 +16,14 @@ export const SidebarLink = forwardRef<HTMLAnchorElement, SidebarLinkProps>(
         title={typeof children === "string" ? children : undefined}
         className={cn(
           resolveLoadingClass(loading),
-          "w-full justify-start gap-2 px-2 group-data-[collapsed=true]/sidebar:justify-center",
+          "w-full justify-start gap-2 overflow-hidden px-3",
           className,
         )}
         {...resolveLoading(loading)}
         {...props}
       >
         {Custom ? <Custom size={16} /> : <Icon name={icon as IconName} size={16} />}
-        <span className="group-data-[collapsed=true]/sidebar:sr-only">{children}</span>
+        <span className="min-w-0 truncate transition-opacity duration-200 ease-out group-data-[collapsed=true]/sidebar:opacity-0 motion-reduce:transition-none">{children}</span>
       </NavbarLink>
     );
   },

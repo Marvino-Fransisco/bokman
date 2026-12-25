@@ -629,3 +629,9 @@
 **Why:** Keeping each shared concern together makes its types and variants easy to find.
 
 **Fix:** Use common/<name>/<file>, for example common/radius/variants.ts and common/radius/type.ts
+
+## BKU019: A story file shows its own component
+
+**Why:** The story is where a component is seen, clicked and measured in every state; an empty story file leaves the component unchecked.
+
+**Fix:** Import the component from ".", set component: <Name> on the default export and export one story per variant and state

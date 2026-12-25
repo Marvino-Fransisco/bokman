@@ -16,7 +16,7 @@ function BreadcrumbMenu({ label, items, radius, onNavigate }: BreadcrumbMenuProp
       <DropdownMenuPrimitive.Trigger
         aria-label={label}
         className={cn(
-          "group/menu ui-target inline-grid size-5 cursor-pointer place-items-center text-muted outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-primary data-[state=open]:text-primary",
+          "group/menu ui-target inline-grid size-5 cursor-pointer place-items-center text-muted transition-colors duration-150 outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-primary data-[state=open]:text-primary",
           radiusVariants({ radius }),
         )}
       >

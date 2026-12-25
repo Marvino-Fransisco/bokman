@@ -23,8 +23,8 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(
         {...props}
       >
         <span>
-          <CheckboxPrimitive.Indicator className="animate-ui-pop-in">
-            <Icon name="check" className="hidden size-3.5 group-data-[state=checked]:block" strokeWidth={3} />
+          <CheckboxPrimitive.Indicator className="animate-ui-pop-in data-[state=unchecked]:animate-ui-pop-out">
+            <Icon name="check" className="size-3.5 group-data-[state=indeterminate]:hidden" strokeWidth={3} />
             <Icon name="minus" className="hidden size-3.5 group-data-[state=indeterminate]:block" strokeWidth={3} />
           </CheckboxPrimitive.Indicator>
         </span>

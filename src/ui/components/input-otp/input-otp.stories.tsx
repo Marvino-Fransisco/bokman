@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { InputOTP } from ".";
+import { InputOtp } from ".";
 
-export default { component: InputOTP } satisfies Meta<typeof InputOTP>;
-export const Default = () => <InputOTP aria-label="Verification code" />;
+export default { component: InputOtp } satisfies Meta<typeof InputOtp>;
+export const Default = () => <InputOtp aria-label="Verification code" />;

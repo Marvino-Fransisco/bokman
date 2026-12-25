@@ -376,4 +376,20 @@ export const frontendRules: BokmanRule[] = [
         scope.report(scope.program, `'${file}' is not directly inside a named common folder.`);
     },
   }),
+  define({
+    id: "BKU019",
+    title: "A story file shows its own component",
+    why: "The story is where a component is seen, clicked and measured in every state; an empty story file leaves the component unchecked.",
+    fix: 'Import the component from ".", set component: <Name> on the default export and export one story per variant and state',
+    check(scope) {
+      const part = libraryPart(scope.place.path);
+      if (!part || part[2] !== `${part[1]}.stories.tsx`) return;
+      const name = pascal(part[1]!);
+      if (!scope.imports.some(({ source }) => source === "."))
+        scope.report(scope.program, `The story does not import ${name} from ".".`);
+      if (!new RegExp(`\\bcomponent:\\s*${name}\\b`).test(scope.text(scope.program)))
+        scope.report(scope.program, `The default export does not set component: ${name}.`);
+      if (exportedNames(scope.program).length === 0) scope.report(scope.program, "The file exports no story.");
+    },
+  }),
 ];

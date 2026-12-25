@@ -8,7 +8,7 @@ export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(({ l
   return (
     <div
       ref={ref}
-      className={cn(resolveLoadingClass(loading), "p-2 group-data-[collapsed=true]/sidebar:hidden", className)}
+      className={cn(resolveLoadingClass(loading), "truncate p-2 transition-[opacity,visibility] duration-200 ease-out group-data-[collapsed=true]/sidebar:invisible group-data-[collapsed=true]/sidebar:opacity-0 motion-reduce:transition-none", className)}
       {...resolveLoading(loading)}
       {...props}
     />

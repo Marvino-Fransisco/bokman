@@ -4,6 +4,8 @@ import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolv
 import { cn } from "../../util";
 import { Button } from "../button";
 import { Icon } from "../icon";
+import { useIndicator } from "../../common/indicator/hook";
+import { indicatorVariants } from "../../common/indicator/variants";
 import type { NavbarContentProps } from "./type";
 
 export const NavbarContent = forwardRef<HTMLDivElement, NavbarContentProps>(
@@ -11,6 +13,7 @@ export const NavbarContent = forwardRef<HTMLDivElement, NavbarContentProps>(
     const [open, setOpen] = useState(false);
     const id = useId();
     const trigger = useRef<HTMLButtonElement>(null);
+    const list = useIndicator<HTMLDivElement>("[aria-current=page]");
 
     return (
       <div
@@ -42,9 +45,12 @@ export const NavbarContent = forwardRef<HTMLDivElement, NavbarContentProps>(
         </Button>
         <div
           id={id}
+          ref={list}
           className={cn(
-            "order-last w-full flex-col gap-1 md:order-none md:flex md:w-auto md:flex-row md:flex-wrap",
-            open ? "flex" : "hidden",
+            indicatorVariants(),
+            "order-last w-full flex-col gap-1 md:order-none md:flex md:w-auto md:flex-row md:flex-wrap md:opacity-100",
+            "transition-[opacity,translate,display] transition-discrete duration-150 ease-out motion-reduce:transition-none",
+            open ? "flex starting:-translate-y-1 starting:opacity-0" : "hidden -translate-y-1 opacity-0 md:translate-y-0",
           )}
           onClick={(event) => {
             if (open && (event.target as Element).closest("a")) {

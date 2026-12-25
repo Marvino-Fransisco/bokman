@@ -9,7 +9,7 @@ export const SegmentedControlItem = forwardRef<HTMLButtonElement, SegmentedContr
     return (
       <ToggleGroupItem
         ref={ref}
-        className={cn(resolveLoadingClass(loading), "data-[state=on]:font-semibold", className)}
+        className={cn(resolveLoadingClass(loading), "h-auto data-[state=on]:font-semibold in-data-indicator:data-[state=on]:bg-transparent", className)}
         {...resolveLoading(loading)}
         {...props}
       />

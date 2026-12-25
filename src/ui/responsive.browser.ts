@@ -60,6 +60,34 @@ async function measure() {
   return [...new Set(errors)];
 }
 
+function measureControls() {
+  const scale: Record<string, number> = { "h-8": 32, "h-9": 36, "h-10": 40, "size-8": 32, "size-9": 36, "size-10": 40 };
+
+  if (innerWidth < 1024) {
+    return [];
+  }
+
+  const tokens = [...document.querySelectorAll<HTMLElement>("button, input, [role=combobox], [role=group]")].flatMap(
+    (control) => {
+      const token = [...control.classList].find((name) => name in scale);
+      const wrong = token && control.offsetHeight && control.offsetHeight !== scale[token];
+
+      return wrong ? [`${control.getAttribute("role") ?? control.tagName} ${token} is ${control.offsetHeight}px high`] : [];
+    },
+  );
+
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-control-row] > *")].flatMap((control) => {
+    const expected = control.parentElement?.dataset["controlRow"];
+    const height = control.getBoundingClientRect().height;
+
+    return height === Number(expected)
+      ? []
+      : [`control row ${expected}: ${control.tagName}.${control.className.slice(0, 40)} is ${height}px high`];
+  });
+
+  return [...new Set([...tokens, ...rows])];
+}
+
 async function checkSidebar(page: import("playwright-core").Page, width: number) {
   const trigger = page.getByRole("button", { name: "Toggle sidebar" });
   const handle = page.getByRole("separator", { name: "Resize Navigation" });
@@ -95,7 +123,11 @@ async function checkSidebar(page: import("playwright-core").Page, width: number)
   await handle.press("ArrowLeft");
   await trigger.click();
   assert.equal(await handle.count(), 0);
+  await page.waitForTimeout(400);
+  assert.equal((await sidebar.boundingBox())?.width, 56);
+  assert.equal((await sidebar.boundingBox())?.height, 800);
   await trigger.click();
+  await page.waitForTimeout(400);
   assert.equal((await sidebar.boundingBox())?.width, 464);
   await handle.dblclick();
   await page.waitForTimeout(400);
@@ -110,7 +142,7 @@ async function check(page: import("playwright-core").Page, id: string) {
   for (const width of [320, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 });
 
-    const problems = await page.evaluate(measure);
+    const problems = [...(await page.evaluate(measure)), ...(await page.evaluate(measureControls))];
 
     if (problems.length) {
       failures.push(`${id} ${width}: ${problems.join(", ")}`);

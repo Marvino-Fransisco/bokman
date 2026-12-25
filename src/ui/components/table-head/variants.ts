@@ -15,7 +15,7 @@ export const tableHeadTriggerVariants = cva(
 
 export const tableHeadActionVariants = cva(
   [
-    "ui-target flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-start text-sm font-normal outline-none select-none",
+    "ui-target flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-start text-sm font-normal transition-colors duration-100 outline-none select-none",
     "hover:bg-light focus-visible:bg-light",
     "disabled:pointer-events-none disabled:opacity-50",
   ],

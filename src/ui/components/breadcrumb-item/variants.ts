@@ -20,7 +20,7 @@ export const breadcrumbItemVariants = cva(
 
 export const breadcrumbMenuItemVariants = cva(
   [
-    "ui-target flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm outline-none select-none",
+    "ui-target flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm transition-colors duration-100 outline-none select-none",
     "data-[highlighted]:bg-light data-[highlighted]:text-primary",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
     "aria-[current=page]:font-medium",

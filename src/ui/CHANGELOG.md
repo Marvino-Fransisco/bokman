@@ -41,6 +41,28 @@
 ### Sidebar
 
 - Double-click the resize edge (or press Enter on it) to return to the default width. `defaultWidth` sets that width and `onWidthChange` reports changes.
+- The desktop sidebar fills the viewport height and stays in place while the page scrolls (`sticky top-0 h-dvh`). Override with `className` when it sits below a fixed header, for example `top-14 h-[calc(100dvh-3.5rem)]`.
+- Collapsing and expanding animates the width. Labels, the header and the footer fade instead of vanishing, links keep their place, and long labels are cut with an ellipsis.
+- Below a full-width `<Navbar sticky>` the sidebar starts under the bar by itself (the bar publishes its height as `--ui-sticky-top`). Set `--sidebar-top` to place it yourself. The sidebar is on layer 30, below the sticky navbar (40) and overlays (50).
+
+### Motion
+
+- The active mark slides between items in `Tabs`, `SegmentedControl`, `SidebarContent` and `NavbarContent` instead of jumping.
+- Checkbox and radio marks animate out as well as in. Menu items, command options, the breadcrumb menu button and the Select clear button fade their hover colors.
+- The mobile navbar menu fades in and out. Filter chips and MultiSelect chips pop in.
+
+### SegmentedControl
+
+- It is now as high as a Button of the same `size` (32, 36 or 40 px); before it was 10 px higher.
+
+### Checks
+
+- Rule `BKU019`: a story file imports its component from `"."`, sets `component` on the default export and exports at least one story.
+- `bun run test:responsive` measures control heights at 1024 px: an element with a control height class must render at that height, and every child of `[data-control-row="36"]` must be exactly that high. The Button story `ControlHeights` lines up every control in the three sizes.
+
+### More icons
+
+- `bag`, `cart`, `percent`, `receipt`, `store`, `truck` and `wallet`. `SidebarLink` shows `circle` until you pass `icon`.
 
 ### Upgrading
 

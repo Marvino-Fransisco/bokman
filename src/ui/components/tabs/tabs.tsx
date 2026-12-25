@@ -5,10 +5,14 @@ import { forwardRef } from "react";
 import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { radiusVariants } from "../../common/radius/variants";
+import { useIndicator } from "../../common/indicator/hook";
+import { indicatorVariants } from "../../common/indicator/variants";
 import type { TabsProps } from "./type";
 
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
   ({ loading, label, items, defaultValue = items[0]?.value, className, radius, ...props }, ref) => {
+    const list = useIndicator<HTMLDivElement>("[data-state=active]");
+
     return (
       <TabsPrimitive.Root
         ref={ref}
@@ -17,7 +21,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
         {...resolveLoading(loading)}
         {...props}
       >
-        <TabsPrimitive.List aria-label={label} className="flex flex-wrap gap-1">
+        <TabsPrimitive.List ref={list} aria-label={label} className={cn(indicatorVariants(), "flex flex-wrap gap-1")}>
           {items.map((item) => (
             <TabsPrimitive.Trigger
               key={item.value}
@@ -27,7 +31,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(
                 radiusVariants({ radius }),
                 "ui-press ui-target cursor-pointer px-3 py-1.5 text-sm font-medium outline-none hover:bg-light",
                 "focus-visible:ring-1 focus-visible:ring-primary",
-                "data-[state=active]:bg-light data-[state=inactive]:text-muted hover:data-[state=inactive]:text-primary",
+                "data-[state=active]:bg-light in-data-indicator:data-[state=active]:bg-transparent data-[state=inactive]:text-muted hover:data-[state=inactive]:text-primary",
                 "disabled:cursor-not-allowed disabled:opacity-50",
               )}
             >

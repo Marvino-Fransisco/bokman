@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Icon } from "../icon";
 import { Button } from ".";
+import { DatePicker } from "../date-picker";
+import { Input } from "../input";
+import { SegmentedControl } from "../segmented-control";
+import { SegmentedControlItem } from "../segmented-control-item";
+import { Select } from "../select";
+import { TimePicker } from "../time-picker";
+import { Toggle } from "../toggle";
 
 const meta = { component: Button, args: { children: "Fetch data" } } satisfies Meta<typeof Button>;
 
@@ -32,3 +39,31 @@ export const IconOnly: Story = {
 };
 export const Disabled: Story = { args: { disabled: true } };
 export const AsLink: Story = { args: { asChild: true, children: <a href="#top">A link that looks like a button</a> } };
+
+const heights = { sm: 32, md: 36, lg: 40 } as const;
+
+export const ControlHeights = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(["sm", "md", "lg"] as const).map((size) => (
+        <div key={size} data-control-row={heights[size]} className="flex flex-wrap items-center gap-2">
+          <Button size={size}>Button</Button>
+          <Button size={size} variant="outline">
+            Outline
+          </Button>
+          <Toggle size={size} variant="outline" aria-label="Toggle">
+            Toggle
+          </Toggle>
+          <SegmentedControl size={size} aria-label="Period" defaultValue="day">
+            <SegmentedControlItem value="day">Day</SegmentedControlItem>
+            <SegmentedControlItem value="week">Week</SegmentedControlItem>
+          </SegmentedControl>
+          <Input size={size} aria-label="Name" placeholder="Input" className="w-32" />
+          <Select size={size} aria-label="Market" placeholder="Select" options={[{ value: "a", label: "A" }]} />
+          <DatePicker size={size} aria-label="Date" />
+          <TimePicker size={size} aria-label="Time" />
+        </div>
+      ))}
+    </div>
+  ),
+};

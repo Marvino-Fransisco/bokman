@@ -1,14 +1,18 @@
+"use client";
 import { forwardRef } from "react";
 import { resolveLoading, resolveLoadingClass } from "../../common/loading/resolver";
 import { cn } from "../../util";
 import { elevationOptions } from "../../common/elevation/variants";
+import { useStickyTop } from "./hook";
 import type { NavbarProps } from "./type";
 
 export const Navbar = forwardRef<HTMLElement, NavbarProps>(
   ({ loading, sticky = false, elevation = "base", className, ...props }, ref) => {
+    const bar = useStickyTop(sticky, ref);
+
     return (
       <nav
-        ref={ref}
+        ref={bar}
         aria-label="Main"
         className={cn(
           resolveLoadingClass(loading),

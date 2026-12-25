@@ -7,10 +7,16 @@ function direction(handle: HTMLElement) {
 
 const clamp = (value: number) => Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, Math.round(value)));
 
-export function useSidebarResize(defaultWidth: number, onWidthChange?: (width: number) => void) {
+export function useSidebarResize(defaultWidth: number, small: boolean, onWidthChange?: (width: number) => void) {
   const [width, setWidth] = useState(() => clamp(defaultWidth));
-  const [resetting, setResetting] = useState(false);
+  const [animating, setAnimating] = useState(false);
+  const [previous, setPrevious] = useState(small);
   const origin = useRef<{ x: number; width: number } | null>(null);
+
+  if (previous !== small) {
+    setPrevious(small);
+    setAnimating(true);
+  }
 
   function resize(value: number) {
     const next = clamp(value);
@@ -29,7 +35,7 @@ export function useSidebarResize(defaultWidth: number, onWidthChange?: (width: n
         return;
       }
 
-      setResetting(false);
+      setAnimating(false);
       event.currentTarget.setPointerCapture(event.pointerId);
       origin.current = { x: event.clientX, width };
     },
@@ -44,7 +50,7 @@ export function useSidebarResize(defaultWidth: number, onWidthChange?: (width: n
       origin.current = null;
     },
     onDoubleClick() {
-      setResetting(true);
+      setAnimating(true);
       resize(defaultWidth);
     },
     onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -60,10 +66,11 @@ export function useSidebarResize(defaultWidth: number, onWidthChange?: (width: n
 
       if (Object.hasOwn(keys, event.key)) {
         event.preventDefault();
+        setAnimating(false);
         resize(keys[event.key]!);
       }
     },
   };
 
-  return { width, resetting, settle: () => setResetting(false), handle };
+  return { width, animating, settle: () => setAnimating(false), handle };
 }

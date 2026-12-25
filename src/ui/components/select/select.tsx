@@ -160,7 +160,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>((properties, re
             aria-label="Clear"
             onClick={() => change("")}
             className={cn(
-              "ui-target absolute inset-y-0 end-8 my-auto grid size-6 cursor-pointer place-items-center text-muted outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-primary",
+              "ui-target absolute inset-y-0 end-8 my-auto grid size-6 animate-ui-fade-in cursor-pointer place-items-center text-muted transition-colors duration-150 outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-primary",
               radiusVariants({ radius }),
             )}
           >

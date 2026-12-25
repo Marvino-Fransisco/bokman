@@ -21,7 +21,7 @@ export const RadioItem = forwardRef<HTMLButtonElement, RadioItemProps>(
         {...props}
       >
         <span>
-          <RadioGroupPrimitive.Indicator className="size-2.5 rounded-[inherit] animate-ui-pop-in bg-primary" />
+          <RadioGroupPrimitive.Indicator className="size-2.5 rounded-[inherit] animate-ui-pop-in bg-primary data-[state=unchecked]:animate-ui-pop-out" />
         </span>
       </RadioGroupPrimitive.Item>
     );
