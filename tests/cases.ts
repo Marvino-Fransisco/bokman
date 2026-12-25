@@ -257,9 +257,13 @@ export const cases: Record<string, Case> = {
   ),
   BKM061: {
     bad: source(pg + "/queries/a.query.ts", "db.select().from(ordersTable).where(sql`${ordersTable.name} % ${term}`);"),
-    good: source(pg + "/queries/a.query.ts", "db.select().from(ordersTable).where(sql`${ordersTable.name} % ${term}`);", {
-      [pg + "/configurations/order.schema.ts"]: 'index("i").using("gin", t.name.op("gin_trgm_ops"))',
-    }),
+    good: source(
+      pg + "/queries/a.query.ts",
+      "db.select().from(ordersTable).where(sql`${ordersTable.name} % ${term}`);",
+      {
+        [pg + "/configurations/order.schema.ts"]: 'index("i").using("gin", t.name.op("gin_trgm_ops"))',
+      },
+    ),
   },
   BKM062: of(
     pg + "/configurations/order.schema.ts",
@@ -334,7 +338,10 @@ export const cases: Record<string, Case> = {
     "modules/shipping/application/shipments/commands/order-runner.ts",
     'import type { OrderRunner } from "@/modules/order/api/public/order-runner"; export function createOrderRunner(): OrderRunner { return x; }',
     'import type { OrderModule } from "@/modules/order/api/public/order-module"; export function createShipHandler(orders: OrderModule) { return { handleAsync: async () => orders }; }',
-    { "modules/order/api/public/order-runner.ts": "export interface OrderRunner {}", "modules/order/api/public/order-module.ts": "export interface OrderModule {}" },
+    {
+      "modules/order/api/public/order-runner.ts": "export interface OrderRunner {}",
+      "modules/order/api/public/order-module.ts": "export interface OrderModule {}",
+    },
   ),
   BKM076: of(
     handler,
@@ -363,7 +370,8 @@ export const cases: Record<string, Case> = {
   BKM083: {
     bad: source(app + "/contracts/outbound/payment-gateway.ts", "export interface PaymentGateway {}"),
     good: source(app + "/contracts/outbound/payment-gateway.ts", "export interface PaymentGateway {}", {
-      [handler]: "export const createCancelOrderHandler = (payments: PaymentGateway) => ({ handleAsync: async () => payments });",
+      [handler]:
+        "export const createCancelOrderHandler = (payments: PaymentGateway) => ({ handleAsync: async () => payments });",
     }),
   },
   BKM084: of(

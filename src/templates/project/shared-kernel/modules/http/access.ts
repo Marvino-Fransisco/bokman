@@ -20,11 +20,7 @@ export const hasPermission = (permission: string): AccessPolicy => ({
   permission,
 });
 
-async function enforceAsync(
-  checker: AccessChecker,
-  policy: AccessPolicy,
-  request: Request,
-): Promise<void> {
+async function enforceAsync(checker: AccessChecker, policy: AccessPolicy, request: Request): Promise<void> {
   if (policy.isPublic) {
     return;
   }
@@ -33,10 +29,7 @@ async function enforceAsync(
     throw new ErrorException(ApiError.unauthorized);
   }
 
-  if (
-    policy.permission !== null &&
-    !(await checker.hasPermissionAsync(request, policy.permission))
-  ) {
+  if (policy.permission !== null && !(await checker.hasPermissionAsync(request, policy.permission))) {
     throw new ErrorException(ApiError.forbidden);
   }
 }

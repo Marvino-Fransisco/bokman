@@ -1,9 +1,6 @@
 import type { Clock } from "@/shared-kernel/application/contracts/outbound/clock";
 import { createClientIdentifier } from "../../../domain/shared/value-objects/client-identifier";
-import {
-  type FirewallSettings,
-  passesWhenStoreIsDown,
-} from "../../../domain/shared/value-objects/firewall-settings";
+import { type FirewallSettings, passesWhenStoreIsDown } from "../../../domain/shared/value-objects/firewall-settings";
 import { FAIL_OPEN_WARNING_MS, UNAVAILABLE_RETRY_MS } from "../constants/gate";
 import type { FirewallStore } from "../contracts/outbound/firewall-store";
 import type { ViolationQueue } from "../contracts/outbound/violation-queue";

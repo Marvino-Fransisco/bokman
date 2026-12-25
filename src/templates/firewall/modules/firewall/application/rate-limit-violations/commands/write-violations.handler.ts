@@ -1,10 +1,7 @@
 import type { Clock } from "@/shared-kernel/application/contracts/outbound/clock";
 import type { UnitOfWork } from "@/shared-kernel/application/contracts/outbound/unit-of-work";
 import type { RateLimitViolationRepository } from "../../../domain/rate-limit-violations/rate-limit-violation-repository";
-import {
-  createRateLimitViolation,
-  supersede,
-} from "../../../domain/rate-limit-violations/rate-limit-violation.entity";
+import { createRateLimitViolation, supersede } from "../../../domain/rate-limit-violations/rate-limit-violation.entity";
 import type { ViolationQueue } from "../../common/contracts/outbound/violation-queue";
 import type { WriteViolationsRequest } from "../dtos/request/write-violations.request";
 
@@ -32,14 +29,7 @@ export function createWriteViolationsHandler(
             }
 
             await violations.addAsync(
-              createRateLimitViolation(
-                crypto.randomUUID(),
-                identifier,
-                strike,
-                banSeconds,
-                banExpiresAt,
-                now,
-              ),
+              createRateLimitViolation(crypto.randomUUID(), identifier, strike, banSeconds, banExpiresAt, now),
               signal,
             );
           }

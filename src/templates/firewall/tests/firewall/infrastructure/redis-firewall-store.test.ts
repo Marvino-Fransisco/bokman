@@ -2,10 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { setTimeout } from "node:timers/promises";
 import type { FirewallStore } from "@/modules/firewall/application/common/contracts/outbound/firewall-store";
 import { createRedisFirewallStore } from "@/modules/firewall/infrastructure/redis/redis-firewall-store";
-import {
-  createRedisConnectionAsync,
-  type RedisConnection,
-} from "@/modules/key-value/api/public/redis-connection";
+import { createRedisConnectionAsync, type RedisConnection } from "@/modules/key-value/api/public/redis-connection";
 import { createSystemClock } from "@/shared-kernel/modules/time/system-clock";
 
 const url = process.env["TEST_REDIS_URL"];
@@ -48,12 +45,7 @@ describe.skipIf(!url)("redis firewall store", () => {
       decisions.push(await enterAsync(visitor, { tokenLimit: 3 }));
     }
 
-    expect(decisions.map((item) => item.decision)).toEqual([
-      "Allowed",
-      "Allowed",
-      "Allowed",
-      "RateLimited",
-    ]);
+    expect(decisions.map((item) => item.decision)).toEqual(["Allowed", "Allowed", "Allowed", "RateLimited"]);
 
     expect(decisions[3]!.retryAfterMs).toBeWithin(1, 1001);
   });
@@ -64,9 +56,7 @@ describe.skipIf(!url)("redis firewall store", () => {
 
     expect((await store.enterAsync(gate)).isTracked).toBe(true);
 
-    expect((await store.enterAsync({ ...gate, requestId: "second" })).decision).toBe(
-      "ConcurrencyLimited",
-    );
+    expect((await store.enterAsync({ ...gate, requestId: "second" })).decision).toBe("ConcurrencyLimited");
 
     await store.releaseAsync({ identifier, requestId: "first" });
     expect((await store.enterAsync({ ...gate, requestId: "third" })).decision).toBe("Allowed");

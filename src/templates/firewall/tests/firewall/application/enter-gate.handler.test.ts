@@ -17,10 +17,7 @@ const banned: GateCheckModel = {
   isTracked: false,
 };
 
-function createHandler(
-  enterAsync: FirewallStore["enterAsync"],
-  environment: Record<string, string> = {},
-) {
+function createHandler(enterAsync: FirewallStore["enterAsync"], environment: Record<string, string> = {}) {
   const queue = createMemoryViolationQueue();
 
   const store: FirewallStore = {

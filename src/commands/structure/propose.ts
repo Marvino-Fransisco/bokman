@@ -161,7 +161,11 @@ export function propose(project: Project, pluralize: Pluralize): StructurePlan {
       if (roots.has(name))
         to(`modules/${home}/infrastructure/postgresql/${pluralize(name)}/configurations/${name}.schema.ts`);
       else if (home) to(`modules/${home}/infrastructure/postgresql/configurations/${name}.schema.ts`);
-      else to(`modules/persistence/infrastructure/postgresql/configurations/${name}.schema.ts`, "shared columns, or a table without an entity?");
+      else
+        to(
+          `modules/persistence/infrastructure/postgresql/configurations/${name}.schema.ts`,
+          "shared columns, or a table without an entity?",
+        );
     } else if (/\.controller\.ts$/.test(file) && businessModule(file))
       to(`modules/${businessModule(file)}/api/http/controllers/${name}.controller.ts`);
     else if (/(^|\/)workers\/[^/]+\.worker\.ts$/.test(file) && businessModule(file))

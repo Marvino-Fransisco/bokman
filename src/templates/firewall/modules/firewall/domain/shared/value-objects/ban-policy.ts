@@ -15,11 +15,7 @@ export function createBanPolicy(
 ): BanPolicy {
   const steps = durationsSeconds.length > 0 ? durationsSeconds : DEFAULT_BAN_DURATIONS_SECONDS;
 
-  if (
-    [requestsPerMinute, strikeResetSeconds, ...steps].some(
-      (value) => !Number.isInteger(value) || value < 1,
-    )
-  ) {
+  if ([requestsPerMinute, strikeResetSeconds, ...steps].some((value) => !Number.isInteger(value) || value < 1)) {
     throw new ErrorException(FirewallError.invalidSettings);
   }
 

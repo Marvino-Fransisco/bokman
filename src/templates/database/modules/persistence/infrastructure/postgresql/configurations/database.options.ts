@@ -6,8 +6,6 @@ export type DatabaseOptions = {
   readonly url: string;
 };
 
-export function readDatabaseOptions(
-  environment: Readonly<Record<string, string | undefined>>,
-): DatabaseOptions {
+export function readDatabaseOptions(environment: Readonly<Record<string, string | undefined>>): DatabaseOptions {
   return { url: schema.parse(environment).DATABASE_URL };
 }

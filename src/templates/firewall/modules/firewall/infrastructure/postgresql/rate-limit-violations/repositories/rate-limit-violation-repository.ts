@@ -10,12 +10,7 @@ export function createRateLimitViolationRepository(db: Database): RateLimitViola
       return getConnection(db)
         .select()
         .from(rateLimitViolationsTable)
-        .where(
-          and(
-            eq(rateLimitViolationsTable.identifier, identifier),
-            eq(rateLimitViolationsTable.isActive, true),
-          ),
-        );
+        .where(and(eq(rateLimitViolationsTable.identifier, identifier), eq(rateLimitViolationsTable.isActive, true)));
     },
 
     async addAsync(violation) {

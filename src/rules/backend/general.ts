@@ -249,7 +249,9 @@ export const generalRules = [
       for (const item of scope.imports) {
         const { place } = scope;
         if (item.target) {
-          const reason = isRegistration(place) ? undefined : forbidden(place, item.target, scope.settings.technicalModules);
+          const reason = isRegistration(place)
+            ? undefined
+            : forbidden(place, item.target, scope.settings.technicalModules);
           if (reason) scope.report(item.node, `${reason}; '${item.source}' is not allowed.`);
           else if (cycleBetween(place, item.target, scope.files(), scope.settings))
             scope.report(item.node, `This folder and the folder of '${item.source}' depend on each other.`);
@@ -286,10 +288,7 @@ export const generalRules = [
     check(scope) {
       const { place } = scope;
       if (place.area === "other" && !/^(scripts|types)$/.test(place.areaName))
-        return scope.report(
-          scope.program,
-          `'${place.areaName}' is not one of hosts, modules and shared-kernel.`,
-        );
+        return scope.report(scope.program, `'${place.areaName}' is not one of hosts, modules and shared-kernel.`);
       if (
         place.area === "modules" &&
         !/^(domain|application|infrastructure|api)$/.test(place.layer) &&

@@ -5,8 +5,6 @@ import { createRoutes } from "./routes";
 
 const options = readHttpOptions(process.env);
 
-createApi(options.prefix, createDenyAllAccessChecker(), (access) => createRoutes(access)).listen(
-  options.port,
-);
+createApi(options.prefix, createDenyAllAccessChecker(), (access) => createRoutes(access)).listen(options.port);
 
 console.info(`API listening on port ${options.port}`);

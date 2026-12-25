@@ -9,18 +9,14 @@ const get = (path: string) => new Request(`http://localhost${path}`);
 
 describe("http pipeline", () => {
   test("health answers in the envelope", async () => {
-    const response = await createApi("/api", createDenyAllAccessChecker()).handle(
-      get("/api/health"),
-    );
+    const response = await createApi("/api", createDenyAllAccessChecker()).handle(get("/api/health"));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { status: "ok" }, error: null });
   });
 
   test("an unknown route answers 404 in the envelope", async () => {
-    const response = await createApi("/api", createDenyAllAccessChecker()).handle(
-      get("/api/missing"),
-    );
+    const response = await createApi("/api", createDenyAllAccessChecker()).handle(get("/api/missing"));
 
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ data: null, error: { code: "Api.NotFound" } });

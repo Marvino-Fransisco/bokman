@@ -58,7 +58,10 @@ export const boundaryRules = [
       for (const item of scope.declarations.filter((entry) => entry.kind === "interface"))
         for (const member of item.node.body.body as Node[]) {
           const type = member.typeAnnotation?.typeAnnotation?.type;
-          if (member.type === "TSIndexSignature" || (member.type === "TSPropertySignature" && type !== "TSFunctionType"))
+          if (
+            member.type === "TSIndexSignature" ||
+            (member.type === "TSPropertySignature" && type !== "TSFunctionType")
+          )
             scope.report(member, `'${item.name}' declares ${nameOf(member.key) || "an index"} as data.`);
         }
     },
@@ -163,7 +166,10 @@ export const boundaryRules = [
         .forEach((item) => {
           const target = item.target!;
           if (!technical(target.module))
-            scope.report(item.node, `The technical module '${place.module}' uses the business module '${target.module}'.`);
+            scope.report(
+              item.node,
+              `The technical module '${place.module}' uses the business module '${target.module}'.`,
+            );
           else if (!isPublicApi(target))
             scope.report(item.node, `'${place.module}' uses '${target.module}' outside its api/public.`);
         });
@@ -205,7 +211,10 @@ export const boundaryRules = [
             if (call.type !== "CallExpression") return;
             const contract = holders.get(receiver(call));
             if (contract && !joins(contract, callee(call)))
-              scope.report(call, `${receiver(call)}.${callee(call)} of ${contract} runs inside a transaction it does not join.`);
+              scope.report(
+                call,
+                `${receiver(call)}.${callee(call)} of ${contract} runs inside a transaction it does not join.`,
+              );
           });
         },
       };
@@ -215,7 +224,7 @@ export const boundaryRules = [
     id: "BKM089",
     title: "An enumeration is stored by the name of its member",
     why: "A number in a column means nothing without the code, and it changes meaning when a member is inserted or reordered.",
-    fix: "Declare the members as text, such as [\"Draft\", \"Paid\"] as const or Draft = \"Draft\", and store the column as text; a column that holds numbers needs a migration that also rewrites the rows.",
+    fix: 'Declare the members as text, such as ["Draft", "Paid"] as const or Draft = "Draft", and store the column as text; a column that holds numbers needs a migration that also rewrites the rows.',
     check(scope) {
       const { place } = scope;
       if (place.area !== "modules" && place.area !== "shared-kernel") return;

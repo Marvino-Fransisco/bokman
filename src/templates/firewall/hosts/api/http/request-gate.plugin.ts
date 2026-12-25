@@ -32,10 +32,7 @@ export function createRequestGatePlugin(
 
       const visitor: GateRequest = {
         userId: await resolveUserAsync(request),
-        address:
-          forwardedAddress(request, options.addressHeader) ??
-          server?.requestIP(request)?.address ??
-          null,
+        address: forwardedAddress(request, options.addressHeader) ?? server?.requestIP(request)?.address ?? null,
         requestId: crypto.randomUUID(),
         isRateLimited: !options.unlimitedPaths.includes(path),
       };
@@ -53,9 +50,7 @@ export function createRequestGatePlugin(
       set.status = ERROR_STATUS[result.rejection.category];
 
       if (result.retryAfterMs !== null) {
-        set.headers["retry-after"] = String(
-          Math.max(1, Math.ceil(result.retryAfterMs / MS_PER_SECOND)),
-        );
+        set.headers["retry-after"] = String(Math.max(1, Math.ceil(result.retryAfterMs / MS_PER_SECOND)));
       }
 
       const failure = {

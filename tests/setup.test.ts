@@ -101,7 +101,9 @@ describe("setup", () => {
     addDatabase(fresh, false);
     expect(read(fresh, "package.json")).toContain("bun src/hosts/api/main.ts");
     expect(read(fresh, "tsconfig.json")).toContain('"./src/*"');
-    expect(read(fresh, "drizzle.config.ts")).toContain('"./src/modules/persistence/infrastructure/postgresql/migrations"');
+    expect(read(fresh, "drizzle.config.ts")).toContain(
+      '"./src/modules/persistence/infrastructure/postgresql/migrations"',
+    );
     expect(read(fresh, "drizzle.config.ts")).toContain('"./src/modules/*/infrastructure');
     expect(existsSync(path.join(fresh, "tests/hosts/api/http-error.test.ts"))).toBe(true);
     for (const folder of ["hosts", "modules", "shared-kernel"])
@@ -206,7 +208,9 @@ describe("setup", () => {
     expect(read(root, `${base}/domain/notes/note.entity.ts`)).toContain(
       "createNote(id: string, ownerId: string, title: string, now: Date)",
     );
-    expect(read(root, `${base}/domain/notes/note.entity.ts`)).toContain("updateNote(note: Note, title: string, now: Date)");
+    expect(read(root, `${base}/domain/notes/note.entity.ts`)).toContain(
+      "updateNote(note: Note, title: string, now: Date)",
+    );
     expect(read(root, `${base}/infrastructure/postgresql/notes/configurations/note.schema.ts`)).toContain(
       'index("ix_notes_owner_id").on(table.ownerId)',
     );

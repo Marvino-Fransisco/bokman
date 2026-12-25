@@ -1,8 +1,4 @@
-import {
-  ATTACHMENT_DISPOSITION,
-  BINARY_CONTENT_TYPE,
-  INLINE_DISPOSITION,
-} from "./constants/reply";
+import { ATTACHMENT_DISPOSITION, BINARY_CONTENT_TYPE, INLINE_DISPOSITION } from "./constants/reply";
 
 export type FileReply = {
   readonly content: ReadableStream<Uint8Array> | Blob;

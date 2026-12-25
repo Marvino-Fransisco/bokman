@@ -14,15 +14,10 @@ const identifierParams = t.Object({ identifier: t.String() });
 export function createFirewallBansController(firewall: FirewallModule, access: AccessPlugin) {
   return new Elysia({ prefix: "/firewall/bans" })
     .use(access)
-    .get(
-      "",
-      async ({ query, request }) =>
-        apiResponses.of(await firewall.listBansAsync(query, request.signal)),
-      {
-        access: hasPermission(FirewallPermissions.manage),
-        query: pageQuery,
-      },
-    )
+    .get("", async ({ query, request }) => apiResponses.of(await firewall.listBansAsync(query, request.signal)), {
+      access: hasPermission(FirewallPermissions.manage),
+      query: pageQuery,
+    })
     .delete(
       "/:identifier",
       async ({ params, request }) => {

@@ -17,8 +17,6 @@ describe("client identifier", () => {
   });
 
   test("rejects an identifier that is too long", () => {
-    expect(() => createClientIdentifier("x".repeat(200), null)).toThrow(
-      "Firewall.InvalidIdentifier",
-    );
+    expect(() => createClientIdentifier("x".repeat(200), null)).toThrow("Firewall.InvalidIdentifier");
   });
 });

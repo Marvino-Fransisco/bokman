@@ -438,7 +438,9 @@ export const infrastructureRules = [
           .files()
           .some(
             (file) =>
-              file.place.module === scope.place.module && file.place.layer === "infrastructure" && pattern.test(file.text),
+              file.place.module === scope.place.module &&
+              file.place.layer === "infrastructure" &&
+              pattern.test(file.text),
           );
       };
       const inspect = (root: Node) =>
